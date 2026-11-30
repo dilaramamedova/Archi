@@ -107,7 +107,7 @@ class ElektrikCardTest extends TestCase
     /** A complete power socket (E01_01) card. */
     private function socket(array $override = []): array
     {
-        return $this->card($this->schema('rozetkalar-ve-acarlar'), array_merge([
+        return $this->card($this->schema('elektrik-rozetkalari'), array_merge([
             'kart-e01-01-nov' => 'adi', 'kart-el-montaj-qurasdirma' => 'gizli', 'kart-e01-01-standart' => 'schuko',
             'kart-e01-01-yuva' => '1', 'kart-e01-01-torpaqlama' => 'var',
             'kart-el-gerginlik' => '230', 'kart-el-cereyan-novu' => 'ac', 'kart-el-cereyan' => '16',
@@ -115,85 +115,88 @@ class ElektrikCardTest extends TestCase
         ], $override));
     }
 
-    public function test_import_builds_the_four_blocks_with_forty_three_cards(): void
+    public function test_import_builds_the_five_groups_with_fifty_two_cards(): void
     {
         $groups = Category::where('parent_id', $this->section->id)->where('is_active', true)->get();
         $cards = SubCategory::whereIn('category_id', $groups->pluck('id'))->where('card_enabled', true)->get();
 
-        $this->assertSame(43, $cards->count());
+        // 43 workbook cards + E05_01–E05_09 «Güc elektrik sistemləri» (TZ 30.11.2026).
+        $this->assertSame(52, $cards->count());
         $this->assertSame(
             ['elektrik-qurasdirma-mehsullari', 'isiqlandirma', 'internet-rabite-ve-tehlukesizlik', 'agilli-ev-ve-avtomatlasdirma', 'guc-elektrik-sistemleri'],
             $groups->sortBy('sort_order')->pluck('slug')->all(),
         );
 
         // Old classes keep their slug and move into the workbook's blocks; their old groups close.
-        $socket = $cards->firstWhere('slug', 'rozetkalar-ve-acarlar');
+        $socket = $cards->firstWhere('slug', 'elektrik-rozetkalari');
         $this->assertSame(['E01_01', 'elektrik-qurasdirma-mehsullari'], [$socket->card_settings['code'], $socket->category->slug]);
-        $this->assertSame('E03_06', $cards->firstWhere('slug', 'videomusahide-cctv')->card_settings['code']);
+        $this->assertSame('E03_06', $cards->firstWhere('slug', 'musahide-kameralari')->card_settings['code']);
         $this->assertSame(0, Category::whereIn('slug', ['rozetkalar-ve-acarlar', 'zeif-cereyan-sistemleri-ve-agilli-ev'])->where('is_active', true)->count());
         $this->assertSame('E04_07', $cards->firstWhere('slug', 'perde-avtomatikasi-destleri')->card_settings['code']);
 
         // Running it again changes nothing.
         app(CardImporter::class)->importFile('elektrik');
-        $this->assertSame(43, SubCategory::where('card_enabled', true)->count());
+        $this->assertSame(52, SubCategory::where('card_enabled', true)->count());
     }
 
     public function test_card_filters_are_open_on_the_class_page(): void
     {
-        $socket = SubCategory::where('slug', 'rozetkalar-ve-acarlar')->firstOrFail();
+        $socket = SubCategory::where('slug', 'elektrik-rozetkalari')->firstOrFail();
         $pivot = $socket->attributes()->where('slug', 'kart-e01-01-standart')->firstOrFail()->pivot;
         $this->assertTrue((bool) $pivot->is_filterable);
         $this->assertSame('top', $pivot->filter_priority?->value ?? $pivot->filter_priority);
         $this->assertFalse((bool) $socket->attributes()->where('slug', 'kart-el-seriya')->firstOrFail()->pivot->is_filterable);
 
-        $this->get('/catalog?class=rozetkalar-ve-acarlar')->assertOk()->assertSee('data-attr="kart-e01-01-standart"', false);
-        $this->get('/catalog?class=rozetkalar-ve-acarlar&attr[kart-e01-01-standart]=schuko')->assertOk();
+        $this->get('/catalog?class=elektrik-rozetkalari')->assertOk()->assertSee('data-attr="kart-e01-01-standart"', false);
+        // The old slug (TZ 30.11.2026 §4) moves permanently to the new one.
+        $this->get('/catalog?class=rozetkalar-ve-acarlar')->assertStatus(301)->assertRedirect(route('catalog', ['class' => 'elektrik-rozetkalari']));
+        $this->get('/catalog?class=elektrik-rozetkalari&attr[kart-e01-01-standart]=schuko')->assertOk();
     }
 
     public function test_a_socket_sells_by_the_piece_or_set_and_needs_its_series_colour_and_brand_country(): void
     {
-        $this->save($this->payload('rozetkalar-ve-acarlar', $this->socket()))->assertOk();
+        $this->save($this->payload('elektrik-rozetkalari', $this->socket()))->assertOk();
         $this->assertSame(['piece', 18.0], [Product::latest('id')->firstOrFail()->sale_unit, Product::latest('id')->firstOrFail()->salePrice()]);
 
-        $this->save($this->payload('rozetkalar-ve-acarlar', $this->socket(), ['price_basis' => 'set']))->assertOk();
+        $this->save($this->payload('elektrik-rozetkalari', $this->socket(), ['price_basis' => 'set']))->assertOk();
         $this->assertSame('set', Product::latest('id')->firstOrFail()->sale_unit);
 
-        $schema = $this->schema('rozetkalar-ve-acarlar');
+        $schema = $this->schema('elektrik-rozetkalari');
         $card = $this->socket();
         unset($card[$this->field($schema, 'kart-el-seriya')['id']], $card[$this->field($schema, 'kart-el-reng')['id']]);
-        $this->save($this->payload('rozetkalar-ve-acarlar', $card, ['origin_country' => '', 'price_basis' => 'lm']))
+        $this->save($this->payload('elektrik-rozetkalari', $card, ['origin_country' => '', 'price_basis' => 'lm']))
             ->assertStatus(422)
             ->assertJsonValidationErrors([$this->error($schema, 'kart-el-seriya'), $this->error($schema, 'kart-el-reng'), 'origin_country', 'price_basis']);
     }
 
     public function test_voltage_range_and_usb_details_follow_their_rules(): void
     {
-        $schema = $this->schema('rozetkalar-ve-acarlar');
+        $schema = $this->schema('elektrik-rozetkalari');
 
-        $this->save($this->payload('rozetkalar-ve-acarlar', $this->socket(['kart-el-gerginlik' => '250', 'kart-el-gerginlik-maks' => '220'])))
+        $this->save($this->payload('elektrik-rozetkalari', $this->socket(['kart-el-gerginlik' => '250', 'kart-el-gerginlik-maks' => '220'])))
             ->assertStatus(422)->assertJsonValidationErrors([$this->error($schema, 'kart-el-gerginlik')]);
 
         // USB power counts only when the socket has a USB output.
         $watts = $this->field($schema, 'kart-e01-01-usb-guc')['id'];
-        $this->save($this->payload('rozetkalar-ve-acarlar', $this->socket(['kart-e01-01-usb' => 'yoxdur', 'kart-e01-01-usb-guc' => '20'])))->assertOk();
+        $this->save($this->payload('elektrik-rozetkalari', $this->socket(['kart-e01-01-usb' => 'yoxdur', 'kart-e01-01-usb-guc' => '20'])))->assertOk();
         $this->assertFalse(Product::latest('id')->firstOrFail()->attributeValues()->where('attribute_id', $watts)->exists());
 
-        $this->save($this->payload('rozetkalar-ve-acarlar', $this->socket(['kart-e01-01-usb' => ['usb-a', 'usb-c'], 'kart-e01-01-usb-guc' => '20'])))->assertOk();
+        $this->save($this->payload('elektrik-rozetkalari', $this->socket(['kart-e01-01-usb' => ['usb-a', 'usb-c'], 'kart-e01-01-usb-guc' => '20'])))->assertOk();
         $this->assertSame(20.0, (float) Product::latest('id')->firstOrFail()->attributeValues()->where('attribute_id', $watts)->value('value_numeric'));
 
         // «Yoxdur» does not mix with a USB type.
-        $this->save($this->payload('rozetkalar-ve-acarlar', $this->socket(['kart-e01-01-usb' => ['yoxdur', 'usb-c']])))
+        $this->save($this->payload('elektrik-rozetkalari', $this->socket(['kart-e01-01-usb' => ['yoxdur', 'usb-c']])))
             ->assertStatus(422)->assertJsonValidationErrors([$this->error($schema, 'kart-e01-01-usb')]);
     }
 
     public function test_a_smart_device_names_its_system_only_when_compatible(): void
     {
-        $schema = $this->schema('rozetkalar-ve-acarlar');
+        $schema = $this->schema('elektrik-rozetkalari');
 
-        $this->save($this->payload('rozetkalar-ve-acarlar', $this->socket(['kart-el-agilli' => 'yoxdur'])))->assertOk();
-        $this->save($this->payload('rozetkalar-ve-acarlar', $this->socket(['kart-el-agilli' => 'var'])))
+        $this->save($this->payload('elektrik-rozetkalari', $this->socket(['kart-el-agilli' => 'yoxdur'])))->assertOk();
+        $this->save($this->payload('elektrik-rozetkalari', $this->socket(['kart-el-agilli' => 'var'])))
             ->assertStatus(422)->assertJsonValidationErrors([$this->error($schema, 'kart-el-agilli-sistem')]);
-        $this->save($this->payload('rozetkalar-ve-acarlar', $this->socket([
+        $this->save($this->payload('elektrik-rozetkalari', $this->socket([
             'kart-el-agilli' => 'var', 'kart-el-agilli-sistem' => 'Wiser', 'kart-el-matter' => 'beli',
             'kart-el-rabite' => ['options' => ['wi-fi'], 'text' => '2,4 GHz'],
         ])))->assertOk();

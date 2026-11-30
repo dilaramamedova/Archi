@@ -33,7 +33,7 @@
     $onOrder = $sale && $sale['availability'] === 'on_order';
     $quote = $sale && $sale['quote'];
     $canBuy = ! $sale || (! $quote && ($inStock || $onOrder));
-    $cartUnit = $sale && $sale['sold_unit'] ? $unitName($sale['sold_unit']) : $unitLabel;
+    $cartUnit = $sale && $sale['sold_unit'] ? $unitName($sale['sold_unit']) : $unitName($product->unit);
 
     // Only the specs the seller actually filled in; rows without data are omitted.
     $specLabelKeys = [
@@ -73,11 +73,21 @@
   <div class="wrap"><div class="inner">
 
     {{-- breadcrumb --}}
+    {{-- Home / Catalog / Section / Group / Class / Product, each a catalog link (TZ
+         Elektrik 30.11.2026 §3). A product without a class keeps its own category. --}}
+    @php
+        $crumbClass = $product->subCategory?->is_active ? $product->subCategory : null;
+        $crumbGroup = $crumbClass?->category ?? $product->category;
+        $crumbSection = $crumbGroup?->parent;
+    @endphp
     <x-ui.breadcrumbs class="pd-crumb" :items="array_values(array_filter([
         ['label' => t('common.home'), 'href' => route('home')],
-        $product->category
-            ? ['label' => $product->category->name, 'href' => route('catalog', ['category' => $product->category->slug ?? $product->category->id])]
+        ['label' => $tOr('catalog.head.eyebrow', 'Kataloq'), 'href' => route('catalog')],
+        $crumbSection ? ['label' => $crumbSection->name, 'href' => route('catalog', ['section' => $crumbSection->slug])] : null,
+        $crumbGroup
+            ? ['label' => $crumbGroup->name, 'href' => route('catalog', $crumbGroup->parent_id ? ['group' => $crumbGroup->slug] : ['section' => $crumbGroup->slug])]
             : null,
+        $crumbClass ? ['label' => $crumbClass->name, 'href' => route('catalog', ['class' => $crumbClass->slug])] : null,
         ['label' => $product->name],
     ]))" />
 
@@ -152,7 +162,8 @@
             <span class="off">-{{ round((1 - $product->price / $product->old_price) * 100) }}%</span>
           @endif
         </div>
-        @if ($unitLabel)<div class="pd-unit">{{ $sale ? '/ '.$unitName($product->unit) : $unitLabel }}</div>@endif
+        {{-- One format for every product: «10.00 ₼ / ədəd» (TZ İqlim 30.11.2026 §3). --}}
+        @if ($unitLabel)<div class="pd-unit">/ {{ $unitName($product->unit) }}</div>@endif
         @if ($sale && $sale['sold_price'] !== null)
           <div class="pd-price-alt">
             1 {{ $unitName($sale['sold_unit']) }}@if ($sale['sold_area']) ({{ $num($sale['sold_area'], 4) }} m²)@endif:

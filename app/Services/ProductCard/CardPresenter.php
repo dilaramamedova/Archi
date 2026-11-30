@@ -45,7 +45,34 @@ final class CardPresenter
             $rows[] = ['name' => CardText::get('page.sku', 'Artikul'), 'value' => $product->sku];
         }
 
+        // A min field tied to its max (rules lte / lt) shows as one range row when both
+        // are filled: «Nominal gərginlik — 220–240 V»; equal values show once.
+        $bySlug = collect($schema['fields'])->keyBy('slug');
+        $merged = [];
+
         foreach ($schema['fields'] as $field) {
+            if (isset($merged[$field['slug']])) {
+                continue;
+            }
+
+            $maxSlug = $field['rules']['lte'] ?? $field['rules']['lt'] ?? null;
+            $max = is_string($maxSlug) ? $bySlug->get($maxSlug) : null;
+            if ($max && in_array($field['type'], ['decimal', 'numeric'], true) && in_array($max['type'], ['decimal', 'numeric'], true)) {
+                $low = $values->get($field['id'])?->first()?->value_numeric;
+                $high = $values->get($max['id'])?->first()?->value_numeric;
+                if ($low !== null && $high !== null) {
+                    $num = fn ($v) => str_replace('.', ',', (string) CardProduct::trim($v));
+                    $unit = ($field['unit'] ?: $max['unit']) ? ' '.($field['unit'] ?: $max['unit']) : '';
+                    $rows[] = [
+                        'name' => self::rangeName($field['name']),
+                        'value' => ((float) $low === (float) $high ? $num($low) : $num($low).'–'.$num($high)).$unit,
+                    ];
+                    $merged[$max['slug']] = true;
+
+                    continue;
+                }
+            }
+
             // A document is a link: an uploaded file on the public disk or the URL.
             if ($field['type'] === 'document') {
                 $doc = (string) ($values->get($field['id'])?->first()?->value_text ?? '');
@@ -67,6 +94,12 @@ final class CardPresenter
         }
 
         return ['rows' => $rows, 'sale' => self::sale($product)];
+    }
+
+    /** «Asqı hündürlüyü, min» → «Asqı hündürlüyü»: the range row is named by the measure. */
+    private static function rangeName(string $name): string
+    {
+        return trim((string) preg_replace('/[,(]?\s*(min\.?|minimum|мин\.?|минимум)\)?\s*$/iu', '', $name)) ?: $name;
     }
 
     private static function value(array $field, $rows): ?string
@@ -115,7 +148,8 @@ final class CardPresenter
     {
         $factor = $product->sale_factor !== null ? (float) $product->sale_factor : null;
         $soldUnit = $product->sale_unit;
-        $area = $product->unit === 'm2' && $soldUnit && $soldUnit !== 'lm' ? $factor : null;
+        // Sold by the m² itself (or the running metre): no «≈ m²» beside the stock.
+        $area = $product->unit === 'm2' && $soldUnit && ! in_array($soldUnit, ['lm', 'm2'], true) ? $factor : null;
 
         return [
             'quote' => (bool) $product->quote_only,

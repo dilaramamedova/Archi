@@ -337,8 +337,9 @@
         </div>
       @endif
 
-      @if ($selectedClass && ! $laminateFacets && ($filterGroups['top']->isNotEmpty() || $filterGroups['secondary']->isNotEmpty() || $filterGroups['advanced']->isNotEmpty()))
-        {{-- Dynamic filters from the class's filterable attributes. Top priority
+      @if (! $laminateFacets && ($filterGroups['top']->isNotEmpty() || $filterGroups['secondary']->isNotEmpty() || $filterGroups['advanced']->isNotEmpty()))
+        {{-- Dynamic filters: a class page shows its class's filterable attributes, a
+             section / group page the card attributes its products carry. Top priority
              renders immediately; "secondary" sits in a collapsed group; "advanced"
              hides behind the "Bütün filtrlər" expander. --}}
         <div id="attrFilters">
@@ -377,9 +378,9 @@
         <div class="fs-div"></div>
       @endif
 
-      @unless ($selectedClass)
-      {{-- Legacy demo filters (they grep the flat specifications JSON) — a class
-           page gets real attribute filters above instead. --}}
+      @unless ($selectedClass || $selectedGroup || $selectedSection)
+      {{-- Legacy tile filters (surface, size) — only on the unfiltered catalog; a
+           section, group or class page gets its card attributes above instead. --}}
       <div class="fs-block" id="surfBlock">
         <p class="fs-title">{{ t('catalog.filters.surface') }}</p>
         @foreach ($surfaces as $slug => $labelKey)

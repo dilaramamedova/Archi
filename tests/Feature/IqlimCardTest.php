@@ -100,50 +100,51 @@ class IqlimCardTest extends TestCase
 
     public function test_outdoor_temperatures_may_be_negative_within_the_card_limits(): void
     {
-        $schema = $this->schema('kondisioner-split-sistem-multi-split-vrf');
+        $schema = $this->schema('divar-tipli-split-kondisionerler');
         $min = $this->field($schema, 'kart-iq-xarici-isitme-min')['id'];
 
         // «−15» with a typographic minus and «-25» both store as negatives.
-        $this->save('kondisioner-split-sistem-multi-split-vrf', $this->card($schema, $this->split()))->assertOk();
+        $this->save('divar-tipli-split-kondisionerler', $this->card($schema, $this->split()))->assertOk();
         $this->assertSame(-25.0, (float) Product::latest('id')->firstOrFail()->attributeValues()->where('attribute_id', $min)->value('value_numeric'));
 
         // Below the card's floor (−60), or a minimum above the maximum, is refused.
-        $this->save('kondisioner-split-sistem-multi-split-vrf', $this->card($schema, $this->split(['kart-iq-xarici-isitme-min' => '-70'])))
+        $this->save('divar-tipli-split-kondisionerler', $this->card($schema, $this->split(['kart-iq-xarici-isitme-min' => '-70'])))
             ->assertStatus(422)->assertJsonValidationErrors(['card.'.$min]);
-        $this->save('kondisioner-split-sistem-multi-split-vrf', $this->card($schema, $this->split(['kart-iq-xarici-isitme-min' => '30'])))
+        $this->save('divar-tipli-split-kondisionerler', $this->card($schema, $this->split(['kart-iq-xarici-isitme-min' => '30'])))
             ->assertStatus(422)->assertJsonValidationErrors(['card.'.$min]);
 
         // A plain measure stays positive.
-        $this->save('kondisioner-split-sistem-multi-split-vrf', $this->card($schema, $this->split(['kart-iq-en' => '-805'])))
+        $this->save('divar-tipli-split-kondisionerler', $this->card($schema, $this->split(['kart-iq-en' => '-805'])))
             ->assertStatus(422)->assertJsonValidationErrors(['card.'.$this->field($schema, 'kart-iq-en')['id']]);
     }
 
-    public function test_import_builds_four_blocks_with_thirty_seven_cards(): void
+    public function test_import_builds_six_groups_with_forty_six_cards(): void
     {
         $groups = Category::where('parent_id', $this->section->id)->where('is_active', true)->get();
         $cards = SubCategory::whereIn('category_id', $groups->pluck('id'))->where('card_enabled', true)->get();
 
-        $this->assertSame(37, $cards->count());
-        $this->assertSame(4, $cards->pluck('category_id')->unique()->count());
-        $this->assertSame('H07_1', $cards->firstWhere('slug', 'kondisioner-split-sistem-multi-split-vrf')->card_settings['code']);
+        // 37 workbook cards in 4 blocks + H16–H18 (TZ 30.11.2026) in the pipes, ventilation and industrial groups.
+        $this->assertSame(46, $cards->count());
+        $this->assertSame(6, $cards->pluck('category_id')->unique()->count());
+        $this->assertSame('H07_1', $cards->firstWhere('slug', 'divar-tipli-split-kondisionerler')->card_settings['code']);
 
         app(CardImporter::class)->importFile('iqlim');
-        $this->assertSame(37, SubCategory::where('card_enabled', true)->count());
+        $this->assertSame(46, SubCategory::where('card_enabled', true)->count());
     }
 
     public function test_a_split_sells_as_a_set_and_asks_heating_only_when_it_heats(): void
     {
-        $schema = $this->schema('kondisioner-split-sistem-multi-split-vrf');
+        $schema = $this->schema('divar-tipli-split-kondisionerler');
 
-        $this->save('kondisioner-split-sistem-multi-split-vrf', $this->card($schema, $this->split()))->assertOk();
+        $this->save('divar-tipli-split-kondisionerler', $this->card($schema, $this->split()))->assertOk();
         $this->assertSame('set', Product::latest('id')->firstOrFail()->sale_unit);
 
-        $this->save('kondisioner-split-sistem-multi-split-vrf', $this->card($schema, $this->split()), ['price_basis' => 'piece'])
+        $this->save('divar-tipli-split-kondisionerler', $this->card($schema, $this->split()), ['price_basis' => 'piece'])
             ->assertStatus(422)->assertJsonValidationErrors(['price_basis']);
 
         $missing = $this->split();
         unset($missing['kart-iq-soyuducu-agent'], $missing['kart-iq-isitme-gucu']);
-        $this->save('kondisioner-split-sistem-multi-split-vrf', $this->card($schema, $missing))->assertStatus(422)->assertJsonValidationErrors([
+        $this->save('divar-tipli-split-kondisionerler', $this->card($schema, $missing))->assertStatus(422)->assertJsonValidationErrors([
             'card.'.$this->field($schema, 'kart-iq-soyuducu-agent')['id'],
             'card.'.$this->field($schema, 'kart-iq-isitme-gucu')['id'],
         ]);
@@ -151,7 +152,7 @@ class IqlimCardTest extends TestCase
         // Cooling only: no heating capacity asked.
         $cool = $this->split(['kart-iq-isitme-rejimi' => 'yoxdur']);
         unset($cool['kart-iq-isitme-gucu'], $cool['kart-iq-giris-isitme']);
-        $this->save('kondisioner-split-sistem-multi-split-vrf', $this->card($schema, $cool))->assertOk();
+        $this->save('divar-tipli-split-kondisionerler', $this->card($schema, $cool))->assertOk();
     }
 
     public function test_a_heating_cable_sold_by_the_metre_follows_its_sales_form(): void

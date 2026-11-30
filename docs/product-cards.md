@@ -388,6 +388,29 @@ Qruplar Excel-in 27 alt bölməsidir. Fayl öz qrupuna `sort_order` yazırsa, o 
 
 **Gözləyir.** Bağ mebeli (M15) Landşaftın L08 kartları ilə təkrarlanır. Excel bağ mebelinin burada qalmasını, Landşaftdan isə keçid verilməsini istəyir. Hansının saxlanacağına qərar verilməlidir.
 
+## İqlim və Elektrik auditi (30.11.2026)
+
+Mənbə: `TZ_Istilik_ventilyasiya_bolmesi_30.11.2026.docx`, `TZ_Elektrik_bolmesi_30.11.2026.docx`.
+
+**Kartsız siniflər.**
+- İqlimdə 9 sinfə kart əlavə olundu: H16_1–H16_4 (borular, çənlər, komplektləşdiricilər, kollektorlar), H17_1–H17_3 (kanallar, damperlər, filtrlər), H18_1–H18_2 (çiller, sənaye nəmləndiricisi; «Layihə üzrə» seçiləndə qiymət sorğu ilə verilir). Passiv 120-ci sinif olduğu kimi qaldı.
+- Elektrikdə «Güc elektrik sistemləri» qrupuna E05_01–E05_09 kartları əlavə olundu. Kabel metrlə və ya rulonla satılır (vahid «Satış forması» cavabına bağlıdır); nominal cərəyan, kəsik, kA və mA standart dəyərlər siyahısından seçilir.
+
+**Slug-lar.** İqlimdə 3 qrupun və 12 sinfin, Elektrikdə 8 sinfin slug-ı dəyişdi. Bunlara 118-ci sinfin uzun slug-ı da daxildir: indi `istilik-sistemi-ucun-komplektlesdiriciler`.
+- **Redirekt.** Köhnə slug `catalog_slug_redirects` cədvəlinə yazılır. `CatalogController::mergedTarget` köhnə linki 301 ilə yeni slug-a göndərir.
+- **Import.** Kart faylları yeni slug-ları işlədir. Bazada sinif və ya qrup hələ köhnə slug-dadırsa (məsələn, sıfırdan qurulmuş ağac), `CardImporter::renamed()` onu redirekt cədvəlindən tapıb adını dəyişir. Belə olanda yeni slug-la ikinci nüsxə yaranmır.
+- **Növbəti dəyişikliklər.** Slug-ı dəyişmək üçün `CatalogSlugRedirect::rename($type, $old, $new)` çağırılır, sonra faylda slug yenilənir.
+
+**Kataloq filtrləri.**
+- **Bölmə və qrup səhifəsi.** Filtrlər səhifədəki məhsulların cavab verdiyi kart atributlarından qurulur: məhsulun öz sinfində filtr kimi işarələnmiş atributlar, ən çox istifadə olunan 8-i (`CatalogController::scopeAttributes`). Seçimlərdən yalnız hansısa məhsulda olanlar göstərilir.
+- **Köhnə çiplər.** Kafel üçün «Səth» və «Ölçü» çipləri yalnız süzgəcsiz kataloqda qalır.
+- **Brend siyahısı.** Yalnız cari seçimdə məhsulu olan brendlər göstərilir, sayları da həmin seçimə görədir. Seçilmiş brend siyahıdan düşmür ki, işarəni götürmək mümkün olsun.
+
+**Məhsul səhifəsi.**
+- **Breadcrumb.** Ana səhifə / Kataloq / Bölmə / Qrup / Sinif / Məhsul; hər biri `?section=` / `?group=` / `?class=` linkidir.
+- **Aralıq.** `lte`/`lt` ilə bağlı min–maks cütü bir sətirdə göstərilir: «Nominal gərginlik — 220–240 V». Dəyərlər bərabərdirsə, bir dəyər yazılır.
+- **Vahid.** Bütün məhsullarda «/ ədəd» formatında, kiçik hərflə yazılır. m² ilə satılan məhsulda stokun yanında «≈ m²» göstərilmir.
+
 ## Agent yoxlaması (18.11.2026)
 
 Üç Excel üzrə 6 agent (3 admin, 3 satıcı+alıcı) lokal saytda məhsul əlavə etdi. Düzəlişlər

@@ -44,7 +44,7 @@ final class AttributesRelationManager extends RelationManager
             Forms\Components\TextInput::make('unit')
                 ->label('Ölçü vahidi')
                 ->maxLength(20)
-                ->helperText('Göstərilən vahid, məs. "мм", "кг/м²".'),
+                ->helperText('Göstərilən vahid, latın hərfləri ilə: məs. "mm", "kg/m²".'),
 
             Forms\Components\TextInput::make('sort_order')
                 ->label('Sıra')

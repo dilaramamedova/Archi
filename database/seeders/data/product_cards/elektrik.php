@@ -2,15 +2,16 @@
 
 /*
 |--------------------------------------------------------------------------
-| Elektrik, işıqlandırma və ağıllı ev — 43 cards in the workbook's 4 blocks
+| Elektrik, işıqlandırma və ağıllı ev — 52 cards in 5 groups
 |--------------------------------------------------------------------------
 |
 | Source: Archi_AZ_Elektrik_Kataloq_AZ.xlsx (client, 23.11.2026). Format and decisions:
 | docs/product-cards.md. Section «Elektrik, işıqlandırma, zəif cərəyan sistemləri və
 | ağıllı ev»: the workbook's 4 blocks (E01 quraşdırma, E02 işıqlandırma, E03 internet /
 | rabitə / təhlükəsizlik, E04 ağıllı ev) are the groups; their «Alt qrup» column stays
-| inside the block. «Güc elektrik sistemləri» (shields, cable, breakers — «sonraya
-| saxlanılıb» in the workbook) keeps its plain form.
+| inside the block. «Güc elektrik sistemləri» («sonraya saxlanılıb» in the workbook)
+| got its 9 cards E05_01–E05_09 from the client TZ (30.11.2026, no workbook).
+| Group and class names follow the prod admin (the client edited them there).
 |
 | Repeated blocks («Nominal gərginlik», «Ağıllı ev uyğunluğu», «Rabitə və qoşulma»,
 | «Əlavə idarəetmə cihazı», «Qidalanma», «PoE», «İşıq göstəriciləri» …) are one shared
@@ -211,6 +212,29 @@ $card = fn (string $code, array $name, array $units, array $fields): array => ['
 $installKit = [['Mexanizm', 'mexanizm'], ['Üzlük', 'uzluk'], ['Çərçivə', 'cercive']];
 $ps = ['piece', 'set'];
 
+// ── Güc elektrik sistemləri (E05, client TZ without a workbook) ──────────────
+// Protection devices: poles, rated current list, trip curve, breaking capacity, width.
+$poles = ['slug' => 'kart-el-qutb', 'name' => $n('Qütb sayı', 'Число полюсов', 'Poles'), 'type' => 'dropdown', 'filter' => true, 'required' => true,
+    'options' => $opts([['1P', '1p'], ['1P+N', '1p-n'], ['2P', '2p'], ['3P', '3p'], ['3P+N', '3p-n'], ['4P', '4p']])];
+$ratedCurrents = [0.5, 1, 2, 3, 4, 6, 10, 13, 16, 20, 25, 32, 40, 50, 63, 80, 100, 125, 160, 200, 250, 315, 400, 500, 630];
+$protCurrent = ['filter' => true, 'presets' => $ratedCurrents] + $current(true, $n('Nominal cərəyan (In), siyahıdan.', 'Номинальный ток (In), из списка.', 'Rated current (In), from the list.'));
+$curve = ['slug' => 'kart-el-xarakteristika', 'name' => $n('Açma xarakteristikası', 'Время-токовая характеристика', 'Trip curve'), 'type' => 'dropdown', 'filter' => true, 'required' => true,
+    'options' => $opts([['B', 'b'], ['C', 'c'], ['D', 'd'], ['K', 'k'], ['Z', 'z']])];
+$breaking = ['slug' => 'kart-el-acma-qabiliyyeti', 'name' => $n('Açma qabiliyyəti', 'Отключающая способность', 'Breaking capacity'), 'type' => 'decimal', 'unit' => 'kA',
+    'presets' => [3, 4.5, 6, 10, 15, 20, 25, 36, 50, 70, 100]]
+    + $hint('Icn / Icu, istehsalçının etiketinə görə.', 'Icn / Icu по маркировке производителя.', 'Icn / Icu from the maker’s marking.');
+$modules = ['slug' => 'kart-el-modul-sayi', 'name' => $n('Modul sayı', 'Число модулей', 'Modules'), 'type' => 'decimal', 'unit' => 'modul', 'rules' => ['integer' => true]]
+    + $hint('DIN-rels modulu, 1 modul = 17,5–18 mm.', 'Модуль DIN, 1 модуль = 17,5–18 мм.', 'DIN module, 1 module = 17.5–18 mm.');
+// Power equipment: phases, apparent power.
+$phase = ['slug' => 'kart-el-faza', 'name' => $n('Faza', 'Фазность', 'Phases'), 'type' => 'dropdown', 'filter' => true, 'required' => true,
+    'options' => $opts([['Birfazalı', 'birfazali'], ['Üçfazalı', 'ucfazali'], ['Üçfazalı giriş, birfazalı çıxış', 'uc-bir']])];
+$apparent = ['slug' => 'kart-el-tam-guc', 'name' => $n('Tam güc', 'Полная мощность', 'Apparent power'), 'type' => 'decimal', 'filter' => true, 'required' => true, 'unit' => 'VA'];
+// Enclosures, trunking, conduits: one material list.
+$caseMaterial = ['slug' => 'kart-el-material-korpus', 'name' => $n('Material', 'Материал', 'Material'), 'type' => 'dropdown', 'filter' => true, 'options' => [...$opts([
+    ['Plastik (PVC)', 'pvc'], ['Plastik (PP / PE)', 'pp-pe'], ['Plastik (ABS / polikarbonat)', 'abs-pc'], ['Sinklənmiş polad', 'sinklenmis-polad'],
+    ['Boyanmış polad', 'boyanmis-polad'], ['Paslanmayan polad', 'paslanmayan-polad'], ['Alüminium', 'aluminium'],
+]), $other()]];
+
 return [
     'section' => 'elektrik-isiqlandirma-zeif-cereyan-sistemleri-ve-agilli-ev',
 
@@ -220,7 +244,7 @@ return [
             'slug' => 'elektrik-qurasdirma-mehsullari',
             'name' => $n('Elektrik quraşdırma məhsulları', 'Электроустановочные изделия', 'Wiring devices'),
             'classes' => [
-                'rozetkalar-ve-acarlar' => $card('E01_01', $n('Elektrik rozetkaları', 'Электрические розетки', 'Power sockets'), $ps, [
+                'elektrik-rozetkalari' => $card('E01_01', $n('Elektrik rozetkaları', 'Электрические розетки', 'Power sockets'), $ps, [
                     $f('E01_01', 'nov', $n('Növ', 'Тип', 'Type'), 'dropdown', ['filter' => true, 'required' => true, 'options' => [...$opts([
                         ['Adi', 'adi'], ['USB şarjlı', 'usb'], ['Adi və USB', 'adi-usb'], ['Ağıllı adapter', 'agilli-adapter'],
                     ]), $other()]] + $hint('Ağıllı rozetka da bu kartda yerləşdirilir.', 'Умная розетка тоже размещается здесь.', 'Smart sockets are listed here too.')),
@@ -334,7 +358,7 @@ return [
                     $f('E02_01', 'asqi-maks', $n('Asqı hündürlüyü, maks', 'Высота подвеса, макс.', 'Suspension height, max'), 'decimal', ['unit' => 'mm']),
                     $kit('E02_01', [['Lampa', 'lampa'], ['LED modul', 'led'], ['Drayver', 'drayver'], ['Asqı', 'asqi'], ['Bərkitmə', 'berkitme']]),
                 ]),
-                'isiqlandirma-cihazi-led-iceriqurasdirilanustequrasdirilantrek' => $card('E02_02', $n('Tavan işıqlandırıcıları', 'Потолочные светильники', 'Ceiling lights'), $ps, [
+                'tavan-isiqlandiricilari' => $card('E02_02', $n('Tavan işıqlandırıcıları', 'Потолочные светильники', 'Ceiling lights'), $ps, [
                     ...$lightCore([
                         $f('E02_02', 'nov', $n('Növ', 'Тип', 'Type'), 'dropdown', ['filter' => true, 'required' => true, 'options' => [...$opts([['Plafon', 'plafon'], ['LED panel', 'panel'], ['Xətti', 'xetti']]), $other()]]),
                         $f('E02_02', 'montaj', $n('Montaj', 'Монтаж', 'Mounting'), 'dropdown', ['filter' => true, 'required' => true, 'options' => $opts([['Səthüstü', 'sethustu'], ['Gömülən', 'gomulen'], ['Asma', 'asma']])]),
@@ -573,7 +597,7 @@ return [
                     $f('E03_05', 'dc', $n('DC keçidi', 'Пропуск DC', 'DC pass'), 'dropdown', ['options' => $ynn]),
                     $kit('E03_05', [['Paylayıcı', 'paylayici'], ['Gücləndirici', 'guclendirici'], ['Adapter', 'adapter']]),
                 ]),
-                'videomusahide-cctv' => $card('E03_06', $n('Müşahidə kameraları', 'Камеры видеонаблюдения', 'Security cameras'), $ps, [
+                'musahide-kameralari' => $card('E03_06', $n('Müşahidə kameraları', 'Камеры видеонаблюдения', 'Security cameras'), $ps, [
                     $f('E03_06', 'sistem', $n('Sistem', 'Система', 'System'), 'dropdown', ['filter' => true, 'required' => true, 'options' => $opts([['IP', 'ip'], ['Analoq', 'analoq']])]),
                     $f('E03_06', 'format', $n('Analoq format', 'Аналоговый формат', 'Analogue format'), 'text', ['when' => $when('kart-e03-06-sistem', 'analoq')] + $hint('Məs. AHD, TVI, CVI.', 'Напр. AHD, TVI, CVI.', 'E.g. AHD, TVI, CVI.')),
                     $f('E03_06', 'korpus', $n('Korpus və montaj', 'Корпус и монтаж', 'Housing'), 'dropdown', ['filter' => true, 'options' => [...$opts([['Dome', 'dome'], ['Bullet', 'bullet'], ['PTZ', 'ptz'], ['Masaüstü', 'masaustu']]), $other()]]),
@@ -625,7 +649,7 @@ return [
                     $kit('E03_08', [['Kameralar', 'kameralar'], ['Registrator', 'registrator'], ['Disk', 'disk'], ['Adapterlər', 'adapterler'], ['Kabellər', 'kabeller'], ['Bərkitmə', 'berkitme']]),
                     ...$guarantee,
                 ]),
-                'domofon-sistemi-sks-siqnalizasiya' => $card('E03_09', $n('Domofonlar', 'Домофоны', 'Intercoms'), $ps, [
+                'domofonlar' => $card('E03_09', $n('Domofonlar', 'Домофоны', 'Intercoms'), $ps, [
                     $f('E03_09', 'nov', $n('Növ', 'Тип', 'Type'), 'dropdown', ['filter' => true, 'required' => true, 'options' => $opts([
                         ['Audio, daxili blok', 'audio-blok'], ['Audio, hazır dəst', 'audio-dest'], ['Video, daxili blok', 'video-blok'], ['Video, hazır dəst', 'video-dest'],
                     ])]),
@@ -773,7 +797,7 @@ return [
             'slug' => 'agilli-ev-ve-avtomatlasdirma',
             'name' => $n('Ağıllı ev və avtomatlaşdırma', 'Умный дом и автоматизация', 'Smart home and automation'),
             'classes' => [
-                'agilli-ev-sistemi' => $card('E04_01', $n('Ağıllı ev kontrollerləri və şlüzləri', 'Контроллеры и шлюзы умного дома', 'Smart-home hubs and gateways'), $ps, [
+                'agilli-ev-kontrollerleri-ve-sluzleri' => $card('E04_01', $n('Ağıllı ev kontrollerləri və şlüzləri', 'Контроллеры и шлюзы умного дома', 'Smart-home hubs and gateways'), $ps, [
                     $f('E04_01', 'funksiya', $n('Funksiya', 'Функция', 'Function'), 'multiselect', ['filter' => true, 'required' => true, 'options' => $opts([
                         ['Mərkəzi kontroller', 'kontroller'], ['Şlüz', 'sluz'], ['Körpü', 'korpu'], ['Thread Border Router', 'tbr'],
                     ])] + $hint('Matter kontrolleri və Thread Border Router eyni funksiya deyil.', 'Контроллер Matter и Thread Border Router — разные функции.', 'A Matter controller and a Thread Border Router are different functions.')),
@@ -892,13 +916,203 @@ return [
             ],
         ],
 
-        // ════ Not in the workbook — «sonraya saxlanılıb» ═══════════════════
+        // ════ 5. Güc elektrik sistemləri (client TZ, no workbook) ══════════
         [
             'slug' => 'guc-elektrik-sistemleri',
             'name' => $n('Güc elektrik sistemləri', 'Силовые электросистемы', 'Power distribution'),
-            'plain' => [
-                'avtomatik-acar', 'elektrik-lovhesi', 'kabel-ve-naqil', 'montaj-komponentleri-podrozetnikler-klemmnikler-gofra-krablar',
-                'uzo-diferensial-avtomat', 'gerginlik-stabilizatoru', 'generator-ehtiyat-enerji-menbeyi', 'ibp-fasilesiz-enerji-techizati-menbeyi', 'kabel-kanallar-ve-lotoklar',
+            'classes' => [
+                'avtomatik-acar' => $card('E05_01', $n('Avtomatik açar', 'Автоматические выключатели', 'Circuit breakers'), ['piece'], [
+                    $f('E05_01', 'nov', $n('Növ', 'Тип', 'Type'), 'dropdown', ['filter' => true, 'required' => true, 'options' => [...$opts([
+                        ['Modul avtomat (MCB)', 'mcb'], ['Güc avtomatı (MCCB)', 'mccb'], ['Motor qoruyucu avtomat', 'motor'],
+                    ]), $other()]] + $hint('Diferensial avtomat (RCBO) ayrıca kartdadır.', 'Дифавтомат (RCBO) — в отдельной карточке.', 'RCBOs have their own card.')),
+                    $poles,
+                    $protCurrent,
+                    ['when' => $when('kart-e05-01-nov', 'mcb')] + $curve,
+                    ['required' => true, 'filter' => true] + $breaking,
+                    ['when' => $when('kart-e05-01-nov', 'mcb', 'motor')] + $modules,
+                    ...$voltage(false),
+                    $f('E05_01', 'standart', $n('Standart', 'Стандарт', 'Standard'), 'dropdown', ['options' => [...$opts([
+                        ['IEC 60898-1', 'iec-60898'], ['IEC 60947-2', 'iec-60947'],
+                    ]), $other(), $ns]]),
+                    ...$guarantee,
+                ]),
+                'elektrik-lovhesi' => $card('E05_02', $n('Elektrik lövhəsi', 'Электрические щиты', 'Distribution boards'), ['piece'], [
+                    $f('E05_02', 'qurasdirma', $n('Quraşdırma', 'Монтаж', 'Mounting'), 'dropdown', ['filter' => true, 'required' => true, 'options' => [...$opts([
+                        ['Daxili (divara gömülən)', 'daxili'], ['Xarici (səthüstü)', 'xarici'], ['Döşəməyə qoyulan', 'doseme'],
+                    ]), $other()]]),
+                    ['required' => true, 'filter' => true, 'hint' => $n('Lövhənin ümumi tutumu, modul.', 'Общая вместимость щита, модулей.', 'Total board capacity, modules.')] + $modules,
+                    $f('E05_02', 'sira', $n('Sıra sayı', 'Число рядов', 'Rows'), 'decimal', ['unit' => 'ədəd', 'rules' => ['integer' => true]]),
+                    ['required' => true] + $caseMaterial,
+                    $ip,
+                    $f('E05_02', 'qapi', $n('Qapı', 'Дверца', 'Door'), 'dropdown', ['filter' => true, 'options' => $opts([
+                        ['Şəffaf', 'seffaf'], ['Qeyri-şəffaf', 'qeyri-seffaf'], ['Yoxdur', 'yoxdur'],
+                    ])]),
+                    $dims,
+                    $kit('E05_02', [['DIN-rels', 'din'], ['N şinası', 'n-sina'], ['PE şinası', 'pe-sina'], ['Qapı kilidi', 'kilid'], ['Kabel girişləri', 'girisler']]),
+                    ...$guarantee,
+                ]),
+                'kabel-ve-naqil' => $card('E05_03', $n('Kabel və naqil', 'Кабели и провода', 'Cables and wires'), ['lm', 'roll'], [
+                    $f('E05_03', 'marka', $n('Növ / marka', 'Тип / марка', 'Type / grade'), 'dropdown', ['filter' => true, 'required' => true, 'options' => [...$opts([
+                        ['VVG', 'vvg'], ['VVGng-LS', 'vvgng-ls'], ['NYM', 'nym'], ['AVVG (alüminium)', 'avvg'], ['PV1 (tək damarlı, monolit)', 'pv1'],
+                        ['PV3 (tək damarlı, çevik)', 'pv3'], ['PVS (çevik, çoxdamarlı)', 'pvs'], ['ŞVVP (yastı, çevik)', 'svvp'], ['KG (rezin izolyasiyalı)', 'kg'],
+                        ['H07RN-F', 'h07rn-f'], ['UTP / FTP (şəbəkə kabeli)', 'utp-ftp'], ['Koaksial', 'koaksial'],
+                    ]), $other()]]),
+                    $f('E05_03', 'damar', $n('Damar sayı', 'Число жил', 'Cores'), 'decimal', ['filter' => true, 'required' => true, 'unit' => 'ədəd', 'rules' => ['integer' => true]]),
+                    $f('E05_03', 'kesik', $n('Damarın kəsiyi', 'Сечение жилы', 'Core cross-section'), 'decimal', ['filter' => true, 'required' => true, 'unit' => 'mm²',
+                        'presets' => [0.35, 0.5, 0.75, 1, 1.5, 2.5, 4, 6, 10, 16, 25, 35, 50, 70, 95, 120, 150, 185, 240]]
+                        + $hint('Bir damarın kəsiyi; şəbəkə və koaksial kabeldə təsvirdə yazın.', 'Сечение одной жилы; для сетевого и коаксиального — в описании.', 'One core; for data and coaxial cable, in the description.')),
+                    $f('E05_03', 'damar-material', $n('Damar materialı', 'Материал жилы', 'Conductor material'), 'dropdown', ['filter' => true, 'required' => true, 'options' => $opts([
+                        ['Mis', 'mis'], ['Alüminium', 'aluminium'], ['Mislənmiş alüminium (CCA)', 'cca'],
+                    ])]),
+                    $f('E05_03', 'qurulus', $n('Damarın quruluşu', 'Конструкция жилы', 'Conductor type'), 'dropdown', ['options' => $opts([
+                        ['Monolit', 'monolit'], ['Çoxməftilli', 'coxmeftilli'], ['Çevik', 'cevik'],
+                    ])]),
+                    $f('E05_03', 'izolyasiya', $n('İzolyasiya', 'Изоляция', 'Insulation'), 'dropdown', ['options' => [...$opts([
+                        ['PVC', 'pvc'], ['Rezin', 'rezin'], ['XLPE (tikilmiş polietilen)', 'xlpe'], ['Halogensiz (LSZH)', 'lszh'], ['Silikon', 'silikon'],
+                    ]), $other()]]),
+                    $f('E05_03', 'yangin', $n('Yanğın təhlükəsizliyi', 'Пожарная безопасность', 'Fire performance'), 'multiselect', ['filter' => true, 'options' => [$noneX(), ...$opts([
+                        ['ng — yanmanı yaymır', 'ng'], ['LS — az tüstü', 'ls'], ['HF — halogensiz', 'hf'], ['FR — odadavamlı', 'fr'],
+                    ])]]),
+                    $f('E05_03', 'gerginlik', $n('Nominal gərginlik', 'Номинальное напряжение', 'Rated voltage'), 'text', $hint('Məs. 0,66 kV, 1 kV, 300/500 V, 450/750 V.', 'Напр. 0,66 кВ, 1 кВ, 300/500 В, 450/750 В.', 'E.g. 0.66 kV, 1 kV, 300/500 V, 450/750 V.')),
+                    $f('E05_03', 'satis', $n('Satış forması', 'Форма продажи', 'Sold as'), 'dropdown', ['required' => true, 'options' => $opts([
+                        ['Metrlə (kəsimlə)', 'metr'], ['Rulonla (buxta / baraban)', 'rulon'],
+                    ])]),
+                    $f('E05_03', 'rulon', $n('Rulonun uzunluğu', 'Длина бухты', 'Coil length'), 'decimal', ['required' => true, 'unit' => 'm', 'when' => $when('kart-e05-03-satis', 'rulon')]),
+                ]) + ['unit_when' => ['lm' => $when('kart-e05-03-satis', 'metr'), 'roll' => $when('kart-e05-03-satis', 'rulon')]],
+                'montaj-komponentleri' => $card('E05_04', $n(
+                    'Montaj komponentləri (montaj qutuları, klemmalar, qofrolu borular, bərkidicilər)',
+                    'Монтажные комплектующие (подрозетники, клеммники, гофра, крепёж)',
+                    'Installation accessories (junction boxes, terminals, conduits, fasteners)',
+                ), ['piece', 'pack', 'lm', 'roll'], [
+                    $f('E05_04', 'element', $n('Element növü', 'Тип изделия', 'Item type'), 'dropdown', ['filter' => true, 'required' => true, 'options' => [...$opts([
+                        ['Montaj qutusu', 'montaj-qutusu'], ['Paylayıcı qutu', 'paylayici-qutu'], ['Klemma', 'klemma'], ['Qofrolu boru', 'qofrolu-boru'],
+                        ['Hamar boru', 'hamar-boru'], ['Bərkidici (krab, klips, xamut)', 'berkidici'], ['Kabel ucluğu və gilza', 'ucluq'],
+                    ]), $other()]]),
+                    // Boxes.
+                    $f('E05_04', 'qutu-montaj', $n('Quraşdırma', 'Монтаж', 'Mounting'), 'dropdown', ['required' => true, 'when' => $when('kart-e05-04-element', 'montaj-qutusu', 'paylayici-qutu'),
+                        'options' => $opts([['Beton / kərpic divar', 'beton'], ['Gipskarton', 'gipskarton'], ['Səthüstü', 'sethustu']])]),
+                    ['when' => $when('kart-e05-04-element', 'montaj-qutusu', 'paylayici-qutu')] + $ip,
+                    // Terminals.
+                    $f('E05_04', 'klemma-nov', $n('Klemmanın növü', 'Тип клеммы', 'Terminal type'), 'dropdown', ['required' => true, 'when' => $when('kart-e05-04-element', 'klemma'),
+                        'options' => [...$opts([['Yaylı (sıxıcı)', 'yayli'], ['Vintli', 'vintli'], ['Klemma bloku', 'blok'], ['DIN-rels klemması', 'din']]), $other()]]),
+                    $f('E05_04', 'kontakt', $n('Kontakt sayı', 'Число контактов', 'Poles / ways'), 'decimal', ['required' => true, 'unit' => 'ədəd', 'rules' => ['integer' => true],
+                        'when' => $when('kart-e05-04-element', 'klemma')]),
+                    $f('E05_04', 'klemma-kesik', $n('Naqilin kəsiyi', 'Сечение провода', 'Wire size'), 'text', ['when' => $when('kart-e05-04-element', 'klemma', 'ucluq')]
+                        + $hint('Aralıq, mm², məs. 0,2–4 mm².', 'Диапазон, мм², напр. 0,2–4 мм².', 'Range, mm², e.g. 0.2–4 mm².')),
+                    ['when' => $when('kart-e05-04-element', 'klemma')] + $current(),
+                    // Conduits and fasteners.
+                    $f('E05_04', 'diametr', $n('Diametr', 'Диаметр', 'Diameter'), 'decimal', ['filter' => true, 'required' => true, 'unit' => 'mm',
+                        'when' => $when('kart-e05-04-element', 'qofrolu-boru', 'hamar-boru', 'berkidici')]
+                        + $hint('Borunun xarici diametri və ya bərkidicinin uyğun boru / kabel diametri.', 'Наружный диаметр трубы или диаметр под крепёж.', 'Conduit outer diameter or the diameter the fastener fits.')),
+                    $f('E05_04', 'zond', $n('Çəkmə məftili (zond)', 'Протяжка (зонд)', 'Draw wire'), 'dropdown', ['when' => $when('kart-e05-04-element', 'qofrolu-boru'),
+                        'options' => $opts([['Var', 'var'], ['Yoxdur', 'yoxdur']])]),
+                    $f('E05_04', 'uzunluq', $n('Rulonun və ya borunun uzunluğu', 'Длина бухты или трубы', 'Coil or pipe length'), 'decimal', ['unit' => 'm',
+                        'when' => $when('kart-e05-04-element', 'qofrolu-boru', 'hamar-boru')]),
+                    $f('E05_04', 'berkidici-nov', $n('Bərkidicinin növü', 'Тип крепежа', 'Fastener type'), 'dropdown', ['when' => $when('kart-e05-04-element', 'berkidici'),
+                        'options' => [...$opts([['Klips (krab)', 'klips'], ['Xamut', 'xamut'], ['Dübel-xamut', 'dubel-xamut'], ['Kabel bağı', 'kabel-bagi']]), $other()]]),
+                    ['when' => $when('kart-e05-04-element', 'montaj-qutusu', 'paylayici-qutu', 'qofrolu-boru', 'hamar-boru', 'berkidici', 'diger')] + $caseMaterial,
+                    ['when' => $when('kart-e05-04-element', 'montaj-qutusu', 'paylayici-qutu', 'ucluq', 'diger')] + $dims,
+                    $packCount,
+                ]) + ['unit_when' => [
+                    'lm' => $when('kart-e05-04-element', 'qofrolu-boru', 'hamar-boru'),
+                    'roll' => $when('kart-e05-04-element', 'qofrolu-boru'),
+                ]],
+                'diferensial-qoruyucu-acarlar' => $card('E05_05', $n('Diferensial qoruyucu açarlar (RCD / diferensial avtomat)', 'УЗО и дифференциальные автоматы', 'RCDs and RCBOs'), ['piece'], [
+                    $f('E05_05', 'nov', $n('Növ', 'Тип', 'Type'), 'dropdown', ['filter' => true, 'required' => true, 'options' => $opts([
+                        ['RCD — diferensial açar', 'rcd'], ['RCBO — diferensial avtomat', 'rcbo'],
+                    ])] + $hint('RCBO həm sızmadan, həm də yüklənmə və qısa qapanmadan qoruyur.', 'RCBO защищает и от утечки, и от перегрузки / КЗ.', 'An RCBO also protects against overload and short circuit.')),
+                    $poles,
+                    $protCurrent,
+                    $f('E05_05', 'sizma', $n('Sızma cərəyanı', 'Ток утечки', 'Residual current'), 'decimal', ['filter' => true, 'required' => true, 'unit' => 'mA',
+                        'presets' => [10, 30, 100, 300, 500]] + $hint('Nominal diferensial cərəyan (IΔn).', 'Номинальный дифференциальный ток (IΔn).', 'Rated residual current (IΔn).')),
+                    $f('E05_05', 'tip', $n('Sızma cərəyanının tipi', 'Тип по току утечки', 'Residual current type'), 'dropdown', ['filter' => true, 'required' => true, 'options' => $opts([
+                        ['AC', 'ac'], ['A', 'a'], ['F', 'f'], ['B', 'b'],
+                    ])]),
+                    $f('E05_05', 'selektiv', $n('Selektiv (S)', 'Селективный (S)', 'Selective (S)'), 'dropdown', ['options' => $ynn]),
+                    ['when' => $when('kart-e05-05-nov', 'rcbo')] + $curve,
+                    $breaking,
+                    $modules,
+                    ...$voltage(false),
+                    ...$guarantee,
+                ]),
+                'gerginlik-stabilizatoru' => $card('E05_06', $n('Gərginlik stabilizatoru', 'Стабилизаторы напряжения', 'Voltage stabilizers'), ['piece'], [
+                    $f('E05_06', 'nov', $n('Növ', 'Тип', 'Type'), 'dropdown', ['filter' => true, 'required' => true, 'options' => [...$opts([
+                        ['Releli', 'releli'], ['Servomotorlu (elektromexaniki)', 'servo'], ['Elektron (triak)', 'elektron'], ['Tiristorlu', 'tiristorlu'], ['İnvertorlu (ikiqat çevirmə)', 'invertorlu'],
+                    ]), $other()]]),
+                    $phase,
+                    $apparent,
+                    ['hint' => $n('Aktiv güc, W; varsa.', 'Активная мощность, Вт; если указана.', 'Active power, W, if given.')] + $wattage(null, false),
+                    ...(function () use ($voltage, $n) {
+                        $v = $voltage(false);
+                        $v[0] = ['required' => true, 'hint' => $n('Giriş gərginliyi aralığının minimumu.', 'Минимум диапазона входного напряжения.', 'Input voltage range, minimum.')] + $v[0];
+                        $v[1] = ['required' => true, 'hint' => $n('Giriş gərginliyi aralığının maksimumu.', 'Максимум диапазона входного напряжения.', 'Input voltage range, maximum.')] + $v[1];
+
+                        return $v;
+                    })(),
+                    $f('E05_06', 'cixis', $n('Çıxış gərginliyi', 'Выходное напряжение', 'Output voltage'), 'decimal', ['unit' => 'V']),
+                    $f('E05_06', 'deqiqlik', $n('Stabilləşdirmə dəqiqliyi', 'Точность стабилизации', 'Regulation accuracy'), 'decimal', ['filter' => true, 'unit' => '±%']),
+                    $f('E05_06', 'montaj', $n('Quraşdırma', 'Монтаж', 'Mounting'), 'dropdown', ['options' => [...$opts([['Divara', 'divar'], ['Döşəməyə', 'doseme'], ['Rack (19″)', 'rack']]), $other()]]),
+                    $dims,
+                    ...$guarantee,
+                ]),
+                'generator-ehtiyat-enerji-menbeyi' => $card('E05_07', $n('Generator (ehtiyat enerji mənbəyi)', 'Генераторы (резервное электропитание)', 'Generators (backup power)'), ['piece'], [
+                    $f('E05_07', 'yanacaq', $n('Yanacaq', 'Топливо', 'Fuel'), 'dropdown', ['filter' => true, 'required' => true, 'options' => [...$opts([
+                        ['Benzin', 'benzin'], ['Dizel', 'dizel'], ['Qaz', 'qaz'], ['Benzin / qaz', 'benzin-qaz'],
+                    ]), $other()]]),
+                    $f('E05_07', 'nov', $n('Generatorun tipi', 'Тип генератора', 'Generator type'), 'dropdown', ['filter' => true, 'options' => $opts([['Adi', 'adi'], ['İnvertorlu', 'invertorlu']])]),
+                    ['unit' => 'kW', 'rules' => ['lte' => 'kart-e05-07-guc-maks']] + $wattage($n('Nominal (davamlı) güc, kW.', 'Номинальная (длительная) мощность, кВт.', 'Rated (continuous) power, kW.')),
+                    $f('E05_07', 'guc-maks', $n('Maksimum güc', 'Максимальная мощность', 'Maximum power'), 'decimal', ['unit' => 'kW']),
+                    $phase,
+                    $f('E05_07', 'isesalma', $n('İşəsalma', 'Запуск', 'Starting'), 'multiselect', ['filter' => true, 'required' => true, 'options' => $opts([
+                        ['Əl ilə', 'el'], ['Elektrik başladıcı', 'elektrik'], ['Avtomatik (ATS)', 'ats'],
+                    ])] + $hint('ATS paneli qiymətə daxildirsə, «Komplektə daxildir»də qeyd edin.', 'Если щит АВР входит в цену — отметьте в «В комплекте».', 'If the ATS panel is in the price, tick it under «Included».')),
+                    $f('E05_07', 'ses', $n('Səs səviyyəsi', 'Уровень шума', 'Noise level'), 'decimal', ['unit' => 'dB(A)']
+                        + $hint('İstehsalçının göstərdiyi məsafədə, adətən 7 m.', 'На расстоянии по данным производителя, обычно 7 м.', 'At the maker’s distance, usually 7 m.')),
+                    $f('E05_07', 'cen', $n('Yanacaq çəni', 'Топливный бак', 'Fuel tank'), 'decimal', ['unit' => 'l']),
+                    $f('E05_07', 'icra', $n('İcra', 'Исполнение', 'Build'), 'dropdown', ['options' => $opts([
+                        ['Açıq çərçivə', 'aciq'], ['Səs keçirməyən kojux', 'kojux'], ['Konteyner', 'konteyner'],
+                    ])]),
+                    $dims,
+                    $kit('E05_07', [['ATS paneli', 'ats'], ['Akkumulyator', 'akkumulyator'], ['Təkərlər', 'tekerler']]),
+                    ...$guarantee,
+                ]),
+                'fasilesiz-enerji-techizati-menbeyi-ups' => $card('E05_08', $n('Fasiləsiz enerji təchizatı mənbəyi (UPS)', 'ИБП (источники бесперебойного питания)', 'Uninterruptible power supplies (UPS)'), ['piece'], [
+                    $f('E05_08', 'topologiya', $n('Topologiya', 'Топология', 'Topology'), 'dropdown', ['filter' => true, 'required' => true, 'options' => $opts([
+                        ['Offline (ehtiyat)', 'offline'], ['Line-interactive', 'line-interactive'], ['Online (ikiqat çevirmə)', 'online'],
+                    ])]),
+                    $apparent,
+                    ['hint' => $n('Aktiv çıxış gücü, W.', 'Активная выходная мощность, Вт.', 'Active output power, W.')] + $wattage(),
+                    ['required' => false] + $phase,
+                    $f('E05_08', 'dalga', $n('Çıxış dalğasının forması', 'Форма выходного сигнала', 'Output waveform'), 'dropdown', ['options' => $opts([
+                        ['Sinusoidal', 'sinus'], ['Approksimasiya edilmiş sinusoid', 'approks'],
+                    ])]),
+                    $f('E05_08', 'batareya', $n('Batareya', 'Батареи', 'Batteries'), 'dropdown', ['required' => true, 'options' => $opts([
+                        ['Daxili', 'daxili'], ['Xarici', 'xarici'], ['Daxili, xarici ilə genişlənir', 'daxili-xarici'],
+                    ])]),
+                    $f('E05_08', 'avtonomluq', $n('Avtonom iş müddəti', 'Время автономной работы', 'Runtime'), 'decimal', ['filter' => true, 'unit' => 'dəq']
+                        + $hint('Daxili batareya ilə, yarım yükdə.', 'Со встроенными батареями при половинной нагрузке.', 'With internal batteries at half load.')),
+                    $f('E05_08', 'rozetka', $n('Çıxış rozetkaları', 'Выходные розетки', 'Output sockets'), 'text', $hint('Növ və say: məs. 4 × Schuko, 2 × IEC C13; klemma.', 'Тип и число: напр. 4 × Schuko, 2 × IEC C13; клеммы.', 'Type and count: e.g. 4 × Schuko, 2 × IEC C13; terminals.')),
+                    $f('E05_08', 'forma', $n('Korpus forması', 'Форм-фактор', 'Form factor'), 'dropdown', ['filter' => true, 'options' => $opts([
+                        ['Tower', 'tower'], ['Rack (19″)', 'rack'], ['Tower / Rack', 'tower-rack'],
+                    ])]),
+                    $dims,
+                    ...$guarantee,
+                ]),
+                'kabel-kanallar-ve-lotoklar' => $card('E05_09', $n('Kabel-kanallar və lotoklar', 'Кабель-каналы и лотки', 'Cable trunking and trays'), ['piece', 'lm'], [
+                    $f('E05_09', 'nov', $n('Növ', 'Тип', 'Type'), 'dropdown', ['filter' => true, 'required' => true, 'options' => [...$opts([
+                        ['Kabel kanalı', 'kanal'], ['Döşəmə kanalı', 'doseme-kanali'], ['Plintus-kanal', 'plintus'], ['Perforasiyalı lotok', 'perforasiyali'],
+                        ['Bərk lotok', 'berk'], ['Məftil (tor) lotok', 'meftil'], ['Nərdivan lotok', 'nerdivan'],
+                    ]), $other()]]),
+                    ['required' => true] + $caseMaterial,
+                    $f('E05_09', 'en', $n('En', 'Ширина', 'Width'), 'decimal', ['filter' => true, 'required' => true, 'unit' => 'mm']),
+                    $f('E05_09', 'hundurluk', $n('Hündürlük', 'Высота', 'Height'), 'decimal', ['filter' => true, 'required' => true, 'unit' => 'mm']),
+                    $f('E05_09', 'uzunluq', $n('Seksiyanın uzunluğu', 'Длина секции', 'Section length'), 'decimal', ['unit' => 'm']),
+                    $f('E05_09', 'bolme', $n('Bölmə sayı', 'Число отсеков', 'Compartments'), 'decimal', ['unit' => 'ədəd', 'rules' => ['integer' => true]]),
+                    $f('E05_09', 'qapaq', $n('Qapaq', 'Крышка', 'Cover'), 'dropdown', ['options' => $opts([
+                        ['Komplektdədir', 'komplektde'], ['Ayrıca alınır', 'ayrica'], ['Yoxdur', 'yoxdur'],
+                    ])]),
+                    $lookOptional[0],
+                ]),
             ],
         ],
     ],

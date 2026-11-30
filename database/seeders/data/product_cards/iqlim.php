@@ -10,7 +10,10 @@
 | workbook's «Kateqoriyalar» sheet says «4 əsas blok. 15 alt bölmə» (like the textile
 | workbook), so the 4 blocks are the groups and the 15 numbered sub-sections stay inside
 | them. Pipes, fittings, expansion tanks, collectors («ayrı borular və kollektorlar
-| sonraya saxlanılır») and the industrial chiller / humidifier keep their plain form.
+| sonraya saxlanılır»), ducts, dampers, air filters and the industrial chiller /
+| humidifier were not in the workbook; the client TZ of 30.11.2026 asked for their cards
+| (H16_1–H16_4, H17_1–H17_3, H18_1–H18_2, 46 cards in all). Group and class names follow
+| the production admin (the client added RU / EN there).
 |
 | Repeated blocks («Ölçülər», «Rəng və səth», «Elektrik qidalanması», «Ağıllı ev və
 | tətbiq uyğunluğu», «Rabitə və əlavə modul», «Səs göstəricisi», «Soyutma və isitmə
@@ -289,16 +292,39 @@ $materialLabel = $n('Material', 'Материал', 'Material');
 $mountLabel = $n('Montaj', 'Монтаж', 'Mounting');
 $incSep = [['Daxildir', 'daxildir'], ['Ayrıca alınır', 'ayrica']];
 
+// ── H16–H18 (30.11.2026): the 9 classes the workbook left plain ─────────────────
+// Client TZ «10 sinifdə kart yoxdur», no attribute list: lean cards built from the old
+// classifier attributes plus normal trade parameters.
+// Pipes: santexnika.php's definitions, byte-identical, so one attribute serves both sections.
+$pipeDiameter = ['slug' => 'kart-san-diametr', 'name' => $n('Diametr', 'Диаметр', 'Diameter'), 'type' => 'decimal', 'filter' => true, 'required' => true, 'unit' => 'mm'];
+$pipeWall = ['slug' => 'kart-san-divar-qalinligi', 'name' => $n('Divar qalınlığı', 'Толщина стенки', 'Wall thickness'), 'type' => 'decimal', 'unit' => 'mm'];
+$rodLength = ['slug' => 'kart-san-cubuq-uzunlugu', 'name' => $n('Çubuğun uzunluğu', 'Длина хлыста', 'Rod length'), 'type' => 'decimal', 'required' => true, 'unit' => 'm']
+    + $hint('Ədədlə satışda bir çubuq; metrlə qiymətə keçid üçün.', 'При продаже штуками — один хлыст; для пересчёта в метры.', 'One rod when sold by the piece; lets buyers convert to metres.');
+$coilLength = ['slug' => 'kart-san-bux-uzunlugu', 'name' => $n('Buxtanın uzunluğu', 'Длина бухты', 'Coil length'), 'type' => 'decimal', 'required' => true, 'unit' => 'm']
+    + $hint('Rulonla (buxta) satışda bir buxtadakı metr.', 'Метров в одной бухте при продаже бухтами.', 'Metres in one coil when sold by the coil.');
+$volume = ['slug' => 'kart-iq-hecm', 'name' => $n('Həcm', 'Объём', 'Volume'), 'type' => 'decimal', 'unit' => 'l'];
+// Chillers and industrial humidifiers are often priced per project: «Layihə üzrə» → no price, «Hesablama tələb et».
+$offer = ['slug' => 'kart-iq-teklif-novu', 'name' => $n('Təklif növü', 'Тип предложения', 'Offer type'), 'type' => 'dropdown', 'required' => true,
+    'options' => [$a('Hazır model, qiymət göstərilir', ['slug' => 'hazir']), $a('Layihə üzrə, qiymət sorğu ilə', ['slug' => 'layihe'])]]
+    + $hint('Layihə üzrə: qiymət yoxdur, alıcı «Hesablama tələb et» göndərir.', 'По проекту: цены нет, покупатель отправляет «Запросить расчёт».', 'Per project: no price, the buyer sends «Request an estimate».');
+$byProject = ['quote_when' => $when('kart-iq-teklif-novu', 'layihe')];
+$yivNovu = fn (string $code, ?array $w = null): array => $f($code, 'yiv-novu', $n('Yiv', 'Резьба', 'Thread'), 'dropdown', ['options' => $opts([
+    ['Daxili', 'daxili'], ['Xarici', 'xarici'], ['Daxili – xarici', 'daxili-xarici'],
+])] + ($w ? ['when' => $w] : []));
+$h163 = ['avtomatik-havacixarici', 'el-havacixarici', 'kurevi-kran', 'ventil', 'eks-klapan', 'tehlukesizlik-klapani', 'tehlukesizlik-qrupu', 'termostatik-basliq', 'manometr', 'termometr', 'termomanometr', 'kronsteyn', 'diger'];
+$h163Fitted = $when('kart-h16-3-nov', ...array_values(array_diff($h163, ['kronsteyn'])));
+$h163Gauge = fn (string ...$in): array => $when('kart-h16-3-nov', ...$in);
+
 return [
     'section' => 'istilik-ventilyasiya-ve-kondisionerlesdirme',
 
     'groups' => [
         // ════ 1. İsitmə (alt bölmələr 1–6) ══════════════════════════════════
         [
-            'slug' => 'radiatorlar-konvektorlar-ve-isti-doseme',
+            'slug' => 'isitme',
             'name' => $n('İsitmə', 'Отопление', 'Heating'),
             'classes' => [
-                'istilik-radiatoru' => $card('H01', $n('İsitmə radiatorları', 'Радиаторы отопления', 'Heating radiators'), ['piece'], [
+                'isitme-radiatorlari' => $card('H01', $n('İsitmə radiatorları', 'Радиаторы отопления', 'Heating radiators'), ['piece'], [
                     $f('H01', 'konstruksiya', $n('Konstruksiya', 'Конструкция', 'Design'), 'dropdown', ['required' => true, 'filter' => true, 'options' => [...$opts([
                         ['Panel', 'panel'], ['Seksiyalı', 'seksiyali'], ['Borulu', 'borulu'],
                     ]), $other()]]),
@@ -398,7 +424,7 @@ return [
                     $kit('H04', [['Ayaqlar', 'ayaqlar'], ['Təkərlər', 'tekerler'], ['Kronşteyn', 'kronsteyn'], ['Pult', 'pult']]),
                     ...$guarantee,
                 ]),
-                'qazan' => $card('H05_1', $n('Qaz isitmə qazanları', 'Газовые котлы отопления', 'Gas boilers'), $ps, [
+                'qaz-isitme-qazanlari' => $card('H05_1', $n('Qaz isitmə qazanları', 'Газовые котлы отопления', 'Gas boilers'), $ps, [
                     $f('H05_1', 'texnologiya', $n('Texnologiya', 'Технология', 'Technology'), 'dropdown', ['required' => true, 'filter' => true, 'options' => $opts([
                         ['Kondensasiyalı', 'kondensasiyali'], ['Ənənəvi', 'eneneevi'],
                     ])]),
@@ -443,7 +469,7 @@ return [
                     $kit('H05_2', [['Nasos', 'nasos'], ['Genişlənmə çəni', 'genislenme-ceni'], ['İdarəetmə', 'idareetme']]),
                     ...$guarantee,
                 ]),
-                'istilik-nasosu' => $card('H05_3', $n('İsitmə üçün istilik nasosları', 'Тепловые насосы для отопления', 'Heat pumps for heating'), $ps, [
+                'isitme-ucun-istilik-nasoslari' => $card('H05_3', $n('İsitmə üçün istilik nasosları', 'Тепловые насосы для отопления', 'Heat pumps for heating'), $ps, [
                     $f('H05_3', 'nov', $typeLabel, 'dropdown', ['required' => true, 'filter' => true, 'options' => [...$opts([
                         ['Hava-su', 'hava-su'], ['Torpaq-su', 'torpaq-su'], ['Su-su', 'su-su'],
                     ]), $other()]]),
@@ -472,7 +498,7 @@ return [
                     $kit('H05_3', [['Xarici blok', 'xarici-blok'], ['Hidromodul', 'hidromodul'], ['İdarəetmə', 'idareetme'], ['Ehtiyat qızdırıcı', 'ehtiyat-qizdirici'], ['Çən', 'cen']]),
                     ...$guarantee,
                 ]),
-                'isti-doseme' => $card('H06_1', $n('Elektrik isti döşəmə matları', 'Электрические нагревательные маты', 'Electric heating mats'), ['set', 'piece'], [
+                'elektrik-isti-doseme-matlari' => $card('H06_1', $n('Elektrik isti döşəmə matları', 'Электрические нагревательные маты', 'Electric heating mats'), ['set', 'piece'], [
                     $heatArea + $hint('Matın faktiki sahəsi; otağın ümumi sahəsi deyil.', 'Фактическая площадь мата, не площадь комнаты.', 'The mat’s actual area, not the room’s.'),
                     ['required' => true] + $totalPower,
                     ['unit' => 'W/m²'] + $specPower,
@@ -552,7 +578,7 @@ return [
             'slug' => 'kondisionerlesdirme',
             'name' => $n('Kondisionerləşdirmə', 'Кондиционирование', 'Air conditioning'),
             'classes' => [
-                'kondisioner-split-sistem-multi-split-vrf' => $card('H07_1', $n('Divar tipli split kondisionerlər', 'Настенные сплит-системы', 'Wall split air conditioners'), ['set'], [
+                'divar-tipli-split-kondisionerler' => $card('H07_1', $n('Divar tipli split kondisionerlər', 'Настенные сплит-системы', 'Wall split air conditioners'), ['set'], [
                     $indoorModel,
                     $outdoorModel,
                     ...$capacity(),
@@ -610,7 +636,7 @@ return [
                     $kit('H07_3', [['Daxili blok', 'daxili-blok'], ['Xarici blok', 'xarici-blok'], ['Dekorativ panel', 'panel'], ['Drenaj pompası', 'pompa'], ['Pult', 'pult']]),
                     ...$guarantee,
                 ]),
-                'vrfvrv-sistemi-xarici-blok' => $card('H08_1', $n('Multisplit və VRF xarici blokları', 'Наружные блоки мультисплит и VRF', 'Multi-split and VRF outdoor units'), ['piece'], [
+                'multisplit-ve-vrf-xarici-bloklari' => $card('H08_1', $n('Multisplit və VRF xarici blokları', 'Наружные блоки мультисплит и VRF', 'Multi-split and VRF outdoor units'), ['piece'], [
                     $system,
                     $hint('Brend, seriya və model / kod. Uyğunluq istehsalçının kombinasiya cədvəli ilə müəyyən edilir.', 'Бренд, серия и модель. Совместимость — по таблице комбинаций производителя.', 'Brand, series and model. Compatibility follows the maker’s combination table.') + $compat(),
                     ...$capacity(),
@@ -673,7 +699,7 @@ return [
                         + $hint('Bloklar, pultlar, panellər və bölüşdürücülər; yalnız qiymətə daxil olanlar.', 'Блоки, пульты, панели и разветвители; только входящие в цену.', 'Units, remotes, panels and branch joints; only what the price includes.')),
                     ...$guarantee,
                 ]),
-                'fankoyl' => $card('H09', $n('Fankoyllar', 'Фанкойлы', 'Fan coil units'), $ps, [
+                'fankoyllar' => $card('H09', $n('Fankoyllar', 'Фанкойлы', 'Fan coil units'), $ps, [
                     $f('H09', 'tip', $n('Tip', 'Тип', 'Type'), 'dropdown', ['required' => true, 'filter' => true, 'options' => $opts([
                         ['Divar', 'divar'], ['Kaset', 'kaset'], ['Kanal', 'kanal'], ['Döşəmə-tavan', 'doseme-tavan'],
                     ])] + $hint('Su ilə işləyir; soyuducu agentli daxili blok deyil.', 'Работает на воде; не фреоновый внутренний блок.', 'Water-based; not a refrigerant indoor unit.')),
@@ -706,10 +732,10 @@ return [
 
         // ════ 3. Havalandırma (alt bölmələr 10–12) ═════════════════════════
         [
-            'slug' => 'ventilyasiya-avadanligi',
+            'slug' => 'havalandirma',
             'name' => $n('Havalandırma', 'Вентиляция', 'Ventilation'),
             'classes' => [
-                'ventilyatorlar-ve-ventilyasiya-qurgulari' => $card('H10', $n('Sorucu ventilyatorlar', 'Вытяжные вентиляторы', 'Extract fans'), $ps, [
+                'sorucu-ventilyatorlar' => $card('H10', $n('Sorucu ventilyatorlar', 'Вытяжные вентиляторы', 'Extract fans'), $ps, [
                     $f('H10', 'tip', $n('Tip', 'Тип', 'Type'), 'dropdown', ['required' => true, 'filter' => true, 'options' => $opts([
                         ['Divar / tavan üçün', 'divar-tavan'], ['Kanal üçün', 'kanal'],
                     ])]),
@@ -825,7 +851,7 @@ return [
                     $kit('H11_4', [['Qurğu', 'qurgu'], ['Filtrlər', 'filtrler'], ['İdarəetmə', 'idareetme'], ['Divar dəsti', 'divar-desti'], ['Qızdırıcı', 'qizdirici']]),
                     ...$guarantee,
                 ]),
-                'barmaqliqlar-diffuzorlar-hava-qebuledicileri' => $card('H12_1', $n('Havalandırma barmaqlıqları', 'Вентиляционные решётки', 'Ventilation grilles'), ['piece'], [
+                'havalandirma-barmaqliqlari' => $card('H12_1', $n('Havalandırma barmaqlıqları', 'Вентиляционные решётки', 'Ventilation grilles'), ['piece'], [
                     $f('H12_1', 'tip', $n('Tip', 'Тип', 'Type'), 'dropdown', ['required' => true, 'filter' => true, 'options' => [...$opts([
                         ['Təchizat', 'techizat'], ['Sorucu', 'sorucu'], ['Keçid', 'kecid'], ['Xarici fasad', 'fasad'],
                     ]), $other()]]),
@@ -848,7 +874,7 @@ return [
                     ]), $other()]]),
                     $kit('H12_1', [['Barmaqlıq', 'barmaqliq'], ['Çərçivə', 'cercive'], ['Bərkitmə', 'berkitme']]),
                 ]),
-                'anemostatlar' => $card('H12_2', $n('Diffuzorlar və anemostatlar', 'Диффузоры и анемостаты', 'Diffusers and air valves'), $ps, [
+                'diffuzorlar-ve-anemostatlar' => $card('H12_2', $n('Diffuzorlar və anemostatlar', 'Диффузоры и анемостаты', 'Diffusers and air valves'), $ps, [
                     $f('H12_2', 'tip', $n('Tip', 'Тип', 'Type'), 'dropdown', ['required' => true, 'filter' => true, 'options' => $opts([
                         ['Tavan diffuzoru', 'tavan'], ['Yarıqlı diffuzor', 'yariqli'], ['Burulğanlı diffuzor', 'burulganli'], ['Anemostat', 'anemostat'],
                     ])]),
@@ -875,9 +901,85 @@ return [
                     $airMode,
                     $kit('H12_2', [['Diffuzor', 'diffuzor'], ['Plenum', 'plenum'], ['Damper', 'damper'], ['Bərkitmə', 'berkitme']]),
                 ]),
+                // ── H17: duct network, dampers, filters (30.11.2026, not in the workbook) ──
+                // Straight ducts by the metre or the piece; fittings, joints and hangers by the piece or the pack.
+                'hava-kanallari-ve-komponentler' => $card('H17_1', $n('Hava kanalları və komponentlər', 'Воздуховоды и комплектующие', 'Air ducts and components'), ['lm', 'piece', 'pack'], [
+                    $f('H17_1', 'nov', $typeLabel, 'dropdown', ['required' => true, 'filter' => true, 'options' => [...$opts([
+                        ['Sərt kanal (düz hissə)', 'sert'], ['Elastik kanal', 'elastik'], ['Fasonlu hissə', 'fasonlu'], ['Birləşdirici (nipel, muft)', 'birlesdirici'], ['Bərkitmə və asqı', 'berkitme'],
+                    ]), $other()]] + $hint('Dirsək, keçid, üçlük — fasonlu hissədir. Barmaqlıq, diffuzor və klapanlar öz siniflərindədir.', 'Отвод, переход, тройник — фасонные изделия. Решётки, диффузоры и клапаны — в своих классах.', 'Bends, reducers and tees are fittings. Grilles, diffusers and dampers have their own classes.')),
+                    $f('H17_1', 'fason', $n('Fasonlu hissənin növü', 'Тип фасонного изделия', 'Fitting type'), 'dropdown', ['required' => true, 'when' => $when('kart-h17-1-nov', 'fasonlu'), 'options' => [...$opts([
+                        ['Dirsək', 'dirsek'], ['Üçlük', 'ucluk'], ['Keçid', 'kecid'], ['Tıxac', 'tixac'], ['Qolçaq (çıxış)', 'qolcaq'],
+                    ]), $other()]]),
+                    $f('H17_1', 'bucaq', $n('Bucaq', 'Угол', 'Angle'), 'dropdown', ['when' => $when('kart-h17-1-fason', 'dirsek'), 'options' => [
+                        $a('15°', ['slug' => '15']), $a('30°', ['slug' => '30']), $a('45°', ['slug' => '45']), $a('90°', ['slug' => '90']), $other(),
+                    ]]),
+                    $f('H17_1', 'material', $materialLabel, 'dropdown', ['required' => true, 'filter' => true, 'options' => [...$opts([
+                        ['Sinklənmiş polad', 'sinklenmis-polad'], ['Paslanmayan polad', 'paslanmayan-polad'], ['Alüminium', 'aluminium'], ['Alüminium folqa', 'folqa'], ['PVC / plastik', 'plastik'],
+                    ]), $other()]]),
+                    ...$duct,
+                    $f('H17_1', 'ikinci-olcu', $n('Keçidin ikinci ölçüsü', 'Второй размер перехода', 'Reducer’s second size'), 'text', ['required' => true, 'when' => $when('kart-h17-1-fason', 'kecid')]
+                        + $hint('Diametr və ya en × hündürlük, mm.', 'Диаметр или ширина × высота, мм.', 'Diameter or width × height, mm.')),
+                    ['unit' => 'm', 'when' => $when('kart-h17-1-nov', 'sert', 'elastik')] + $length
+                        + $hint('Bir ədədin uzunluğu; elastik kanalda dartılmış halda.', 'Длина одной штуки; для гибкого — в растянутом виде.', 'Length of one piece; a flexible duct stretched.'),
+                    ['when' => $when('kart-h17-1-material', 'sinklenmis-polad', 'paslanmayan-polad', 'aluminium')] + $thickness
+                        + $hint('Metalın qalınlığı.', 'Толщина металла.', 'Metal thickness.'),
+                    $f('H17_1', 'izolyasiya', $n('İzolyasiya', 'Изоляция', 'Insulation'), 'dropdown', ['when' => $when('kart-h17-1-nov', 'sert', 'elastik'), 'options' => $opts([
+                        ['Yoxdur', 'yoxdur'], ['İstilik izolyasiyalı', 'istilik'], ['Səs udan', 'ses'], ['İstilik və səs', 'istilik-ses'],
+                    ])]),
+                    $f('H17_1', 'birlesme', $n('Birləşmə növü', 'Тип соединения', 'Joint type'), 'dropdown', ['options' => [...$opts([
+                        ['Nipel / muft', 'nipel'], ['Flanes', 'flanes'], ['Rezin contalı', 'contali'], ['Xamut / lent', 'xamut'],
+                    ]), $other()]]),
+                    ['when' => $when('kart-h17-1-nov', 'fasonlu', 'birlesdirici', 'berkitme', 'diger')] + $packCount,
+                ], ['unit_when' => ['lm' => $when('kart-h17-1-nov', 'sert', 'elastik'), 'pack' => $when('kart-h17-1-nov', 'fasonlu', 'birlesdirici', 'berkitme', 'diger')]]),
+                'ventilyasiya-damperleri-ve-klapanlari' => $card('H17_2', $n('Ventilyasiya damperləri və klapanları', 'Вентиляционные заслонки и клапаны', 'Ventilation dampers and valves'), $ps, [
+                    $f('H17_2', 'nov', $typeLabel, 'dropdown', ['required' => true, 'filter' => true, 'options' => [...$opts([
+                        ['Tənzimləyici damper (drossel)', 'tenzimleyici'], ['Geri axın klapanı', 'geri-axin'], ['Hava bağlayıcı klapan', 'baglayici'], ['Yanğın əleyhinə klapan', 'yangin'],
+                        ['Sabit sərf tənzimləyicisi (CAV / VAV)', 'cav-vav'],
+                    ]), $other()]]),
+                    $f('H17_2', 'idareetme', $n('İdarəetmə', 'Управление', 'Control'), 'dropdown', ['required' => true, 'filter' => true, 'options' => $opts([
+                        ['Əl ilə', 'el-ile'], ['Elektrik ötürücü', 'elektrik'], ['Avtomatik (qravitasiya / yay)', 'avtomatik'],
+                    ])]),
+                    ...$duct,
+                    $f('H17_2', 'material', $materialLabel, 'dropdown', ['options' => [...$opts([
+                        ['Sinklənmiş polad', 'sinklenmis-polad'], ['Paslanmayan polad', 'paslanmayan-polad'], ['Alüminium', 'aluminium'], ['Plastik', 'plastik'],
+                    ]), $other()]]),
+                    $f('H17_2', 'oturucu', $n('Elektrik ötürücü', 'Электропривод', 'Actuator'), 'dropdown', ['required' => true, 'when' => $when('kart-h17-2-idareetme', 'elektrik'), 'options' => $opts($incSep)]),
+                    $f('H17_2', 'oturucu-qeyd', $n('Ötürücünün gərginliyi və idarə siqnalı', 'Напряжение и сигнал управления привода', 'Actuator voltage and control signal'), 'text', ['when' => $when('kart-h17-2-idareetme', 'elektrik')]
+                        + $hint('Məs. 24 V, açıb-bağlama və ya 0–10 V; fırlanma momenti N·m.', 'Напр. 24 В, открыто/закрыто или 0–10 В; момент Н·м.', 'E.g. 24 V, open/close or 0–10 V; torque N·m.')),
+                    $f('H17_2', 'veziyyet', $n('Normal vəziyyət', 'Нормальное положение', 'Normal position'), 'dropdown', ['when' => $when('kart-h17-2-nov', 'yangin', 'baglayici'), 'options' => $opts([
+                        ['Normal açıq', 'aciq'], ['Normal qapalı', 'qapali'],
+                    ])]),
+                    $f('H17_2', 'yangin-heddi', $n('Yanğına davamlılıq həddi', 'Предел огнестойкости', 'Fire resistance'), 'text', ['required' => true, 'when' => $when('kart-h17-2-nov', 'yangin')]
+                        + $hint('Məs. EI 60, EI 90.', 'Напр. EI 60, EI 90.', 'E.g. EI 60, EI 90.')),
+                    ...$guarantee,
+                ]),
+                // Duct filters and room air purifiers; replacement filters for a device are H15_4.
+                'hava-filtrleri-ve-temizleyicileri' => $card('H17_3', $n('Hava filtrləri və təmizləyiciləri', 'Воздушные фильтры и очистители', 'Air filters and purifiers'), ['piece', 'pack', 'set'], [
+                    $f('H17_3', 'nov', $typeLabel, 'dropdown', ['required' => true, 'filter' => true, 'options' => [...$opts([
+                        ['Kanal filtri: kaset / torba', 'kaset'], ['Kanal filtr bloku (korpus ilə)', 'blok'], ['Otaq hava təmizləyicisi', 'cihaz'],
+                    ]), $other()]] + $hint('Konkret cihaz üçün dəyişmə filtri «İqlim avadanlığı üçün dəyişmə filtrləri» sinfindədir.', 'Сменный фильтр для конкретного прибора — в классе «Сменные фильтры».', 'A replacement filter for a given device belongs to «Replacement filters».')),
+                    $f('H17_3', 'texnologiya', $n('Təmizləmə texnologiyası', 'Технология очистки', 'Cleaning technology'), 'multiselect', ['required' => true, 'filter' => true, 'options' => [...$opts([
+                        ['Mexaniki', 'mexaniki'], ['HEPA', 'hepa'], ['Aktiv karbon', 'karbon'], ['Elektrostatik', 'elektrostatik'], ['İonizasiya', 'ionizasiya'], ['UV lampa', 'uv'], ['Fotokataliz', 'fotokataliz'],
+                    ]), $other()]]),
+                    ['required' => true] + $filterClass,
+                    ['when' => $when('kart-h17-3-nov', 'blok')] + $duct[0],
+                    $duct[1],
+                    $duct[2],
+                    ...$dims(),
+                    ['required' => true] + $hint('Nominal; otaq təmizləyicisində CADR.', 'Номинальный; для очистителя — CADR.', 'Rated; CADR for a room purifier.') + $airRate,
+                    $f('H17_3', 'tezyiq-itkisi', $n('Başlanğıc təzyiq itkisi', 'Начальное сопротивление', 'Initial pressure drop'), 'decimal', ['unit' => 'Pa', 'when' => $when('kart-h17-3-nov', 'kaset', 'blok')]),
+                    $f('H17_3', 'sahe', $n('Tövsiyə olunan otaq sahəsi', 'Рекомендуемая площадь помещения', 'Recommended room area'), 'decimal', ['unit' => 'm²', 'when' => $when('kart-h17-3-nov', 'cihaz')]),
+                    ...$supply(true, $when('kart-h17-3-nov', 'cihaz')),
+                    ['required' => true, 'unit' => 'W', 'when' => $when('kart-h17-3-nov', 'cihaz')] + $elPower,
+                    ['when' => $when('kart-h17-3-nov', 'cihaz')] + $noiseLevel,
+                    ['when' => $when('kart-h17-3-nov', 'cihaz')] + $control,
+                    ['when' => $when('kart-h17-3-nov', 'cihaz')] + $smart[0],
+                    $smart[1],
+                    ['when' => $when('kart-h17-3-nov', 'blok', 'cihaz')] + $filterModel,
+                    ['when' => $when('kart-h17-3-nov', 'kaset', 'diger')] + $packCount,
+                    ...$guarantee,
+                ], ['unit_when' => ['pack' => $when('kart-h17-3-nov', 'kaset', 'diger')]]),
             ],
-            // Duct network and dampers: «hava kanalı şəbəkəsi bu kataloqa daxil deyil»; air purifiers — no card.
-            'plain' => ['hava-kanallari-ve-komponentler', 'ventilyasiya-damperleri-ve-klapanlari', 'hava-filtrleri-ve-temizleyicileri'],
         ],
 
         // ════ 4. İdarəetmə və komplektləşdiricilər (alt bölmələr 13–15) ═════
@@ -885,7 +987,7 @@ return [
             'slug' => 'iqlim-idareetme-ve-komplektlesdiriciler',
             'name' => $n('İdarəetmə və komplektləşdiricilər', 'Управление и комплектующие', 'Controls and accessories'),
             'classes' => [
-                'termorequlyatorlar-ve-kontrollerler' => $card('H13_1', $n('Termostatlar və temperatur tənzimləyiciləri', 'Термостаты и терморегуляторы', 'Thermostats and temperature controllers'), $ps, [
+                'termostatlar-ve-temperatur-tenzimleyicileri' => $card('H13_1', $n('Termostatlar və temperatur tənzimləyiciləri', 'Термостаты и терморегуляторы', 'Thermostats and temperature controllers'), $ps, [
                     $f('H13_1', 'teyinat', $n('Təyinat', 'Назначение', 'Purpose'), 'dropdown', ['required' => true, 'filter' => true, 'options' => [...$opts([
                         ['Otaq isitmə', 'otaq'], ['Elektrik isti döşəmə', 'elektrik-doseme'], ['Su isti döşəmə', 'su-doseme'], ['Fankoyl', 'fankoyl'],
                     ]), $other()]] + $hint('Ağıllı termostat da burada yerləşdirilir.', 'Умный термостат тоже размещается здесь.', 'Smart thermostats are listed here too.')),
@@ -1108,27 +1210,217 @@ return [
             ],
         ],
 
-        // ════ Not in the workbook — «ayrı borular və kollektorlar sonraya saxlanılır» ══
+        // ════ H16. Borular, armatur və kollektorlar (30.11.2026, not in the workbook) ══
         [
-            'slug' => 'istilik-ucun-borular-armatur-ve-nasos-avadanligi',
+            'slug' => 'borular-armatur-ve-kollektorlar',
             'name' => $n('Borular, armatur və kollektorlar', 'Трубы, арматура и коллекторы', 'Pipes, fittings and manifolds'),
-            'plain' => [
-                'istilik-ucun-borular-ve-fitinqler',
-                'genislenme-cenleri',
-                'istilik-sistemi-ucun-komplektlesdiriciler-havacixaricilar-baglayici-armatur-termo-basliqlar-manometrler-kronsteynler',
-                'isti-doseme-istilik-ucun-kollektor-paylayici',
+            'classes' => [
+                // Pipe: «Tədarük forması» sets the unit (coil → roll, rod → piece; metre always). Fitting: piece or pack.
+                'istilik-ucun-borular-ve-fitinqler' => $card('H16_1', $n('İstilik üçün borular və fitinqlər', 'Трубы и фитинги для отопления', 'Heating pipes and fittings'), ['lm', 'roll', 'piece', 'pack'], [
+                    $f('H16_1', 'mehsul', $n('Məhsul', 'Изделие', 'Product'), 'dropdown', ['required' => true, 'filter' => true, 'options' => $opts([['Boru', 'boru'], ['Fitinq', 'fitinq']])]),
+                    $f('H16_1', 'boru-materiali', $n('Borunun materialı', 'Материал трубы', 'Pipe material'), 'dropdown', ['required' => true, 'filter' => true, 'when' => $when('kart-h16-1-mehsul', 'boru'), 'options' => [...$opts([
+                        ['PEX (tikilmiş polietilen)', 'pex'], ['PE-RT', 'pe-rt'], ['Metal-plastik (PEX-AL-PEX, PERT-AL-PERT)', 'metal-plastik'], ['Polipropilen (PPR)', 'ppr'],
+                        ['Mis', 'mis'], ['Qara polad', 'qara-polad'], ['Sinklənmiş polad', 'sinklenmis-polad'], ['Paslanmayan polad (büzməli)', 'paslanmayan-buzmeli'],
+                    ]), $other()]]),
+                    $f('H16_1', 'baryer', $n('Oksigen baryeri', 'Кислородный барьер', 'Oxygen barrier'), 'dropdown', ['when' => $when('kart-h16-1-boru-materiali', 'pex', 'pe-rt'), 'options' => $opts([
+                        ['Var', 'var'], ['Yoxdur', 'yoxdur'],
+                    ])]),
+                    $f('H16_1', 'forma', $n('Tədarük forması', 'Форма поставки', 'Supplied as'), 'dropdown', ['required' => true, 'filter' => true, 'when' => $when('kart-h16-1-mehsul', 'boru'), 'options' => $opts([
+                        ['Bux (buxta)', 'bux'], ['Çubuq', 'cubuq'],
+                    ])]),
+                    $f('H16_1', 'fitinq-novu', $n('Fitinqin növü', 'Тип фитинга', 'Fitting type'), 'dropdown', ['required' => true, 'filter' => true, 'when' => $when('kart-h16-1-mehsul', 'fitinq'), 'options' => [...$opts([
+                        ['Dirsək', 'dirsek'], ['Üçlük', 'ucluk'], ['Muft', 'muft'], ['Keçid', 'kecid'], ['Adapter (boru – yiv)', 'adapter'], ['Amerikanka', 'amerikanka'], ['Divar dirsəyi', 'divar-dirseyi'], ['Tıxac', 'tixac'],
+                    ]), $other()]]),
+                    $f('H16_1', 'birlesme', $n('Birləşmə növü', 'Тип соединения', 'Joint type'), 'dropdown', ['required' => true, 'when' => $when('kart-h16-1-mehsul', 'fitinq'), 'options' => [...$opts([
+                        ['Press', 'press'], ['Sıxma (kompression)', 'sixma'], ['Sürüşən halqa', 'surusen-halqa'], ['Lehim / polifuziya qaynağı', 'lehim'], ['Yivli', 'yivli'],
+                    ]), $other()]]),
+                    $f('H16_1', 'fitinq-materiali', $n('Fitinqin materialı', 'Материал фитинга', 'Fitting material'), 'dropdown', ['required' => true, 'when' => $when('kart-h16-1-mehsul', 'fitinq'), 'options' => [...$opts([
+                        ['Latun', 'latun'], ['Nikelli latun', 'nikelli-latun'], ['PPSU', 'ppsu'], ['Polipropilen', 'polipropilen'], ['Mis', 'mis'], ['Polad', 'polad'],
+                    ]), $other()]]),
+                    $pipeDiameter + $hint('Borunun xarici diametri; fitinqdə boru tərəfi, keçiddə böyük tərəf.', 'Наружный диаметр трубы; для фитинга — сторона трубы, для перехода — больший конец.', 'Pipe outside diameter; for a fitting the pipe side, for a reducer the larger end.'),
+                    $f('H16_1', 'diametr-2', $n('İkinci diametr', 'Второй диаметр', 'Second diameter'), 'decimal', ['required' => true, 'unit' => 'mm', 'when' => $when('kart-h16-1-fitinq-novu', 'kecid')]),
+                    $f('H16_1', 'bucaq', $n('Bucaq', 'Угол', 'Angle'), 'dropdown', ['when' => $when('kart-h16-1-fitinq-novu', 'dirsek'), 'options' => [
+                        $a('45°', ['slug' => '45']), $a('90°', ['slug' => '90']), $other(),
+                    ]]),
+                    ['required' => true, 'when' => [$when('kart-h16-1-birlesme', 'yivli'), $when('kart-h16-1-fitinq-novu', 'adapter', 'amerikanka')]] + $thread,
+                    $yivNovu('H16_1', [$when('kart-h16-1-birlesme', 'yivli'), $when('kart-h16-1-fitinq-novu', 'adapter', 'amerikanka')]),
+                    ['required' => true, 'when' => $when('kart-h16-1-mehsul', 'boru')] + $pipeWall,
+                    ['when' => $when('kart-h16-1-forma', 'bux')] + $coilLength,
+                    ['when' => $when('kart-h16-1-forma', 'cubuq')] + $rodLength,
+                    ...$limits(),
+                    ['when' => $when('kart-h16-1-mehsul', 'fitinq')] + $packCount,
+                    ...$guarantee,
+                ], ['unit_when' => [
+                    'lm' => $when('kart-h16-1-mehsul', 'boru'),
+                    'roll' => $when('kart-h16-1-forma', 'bux'),
+                    'piece' => [$when('kart-h16-1-forma', 'cubuq'), $when('kart-h16-1-mehsul', 'fitinq')],
+                    'pack' => $when('kart-h16-1-mehsul', 'fitinq'),
+                ]]),
+                'genislenme-cenleri' => $card('H16_2', $n('Genişlənmə çənləri', 'Расширительные баки', 'Expansion tanks'), ['piece'], [
+                    $f('H16_2', 'teyinat', $n('Təyinat', 'Назначение', 'Use'), 'dropdown', ['required' => true, 'filter' => true, 'options' => [...$opts([
+                        ['İstilik sistemi', 'istilik'], ['İsti su təchizatı', 'isti-su'], ['Günəş kollektoru sistemi', 'gunes'], ['Soyutma sistemi', 'soyutma'], ['Universal', 'universal'],
+                    ]), $other()]]),
+                    $f('H16_2', 'membran', $n('Membran', 'Мембрана', 'Membrane'), 'dropdown', ['required' => true, 'options' => $opts([
+                        ['Dəyişdirilən (balon)', 'balon'], ['Sabit (diafraqma)', 'diafraqma'], ['Membransız (açıq çən)', 'aciq'],
+                    ])]),
+                    ['required' => true, 'filter' => true] + $volume,
+                    $f('H16_2', 'on-tezyiq', $n('Başlanğıc (hava) təzyiqi', 'Давление предварительной закачки', 'Pre-charge pressure'), 'decimal', ['unit' => 'bar']),
+                    ...$limits(),
+                    ['required' => true] + $hint('Qoşulma ölçüsü.', 'Присоединительный размер.', 'Connection size.') + $thread,
+                    $f('H16_2', 'montaj', $mountLabel, 'dropdown', ['options' => $opts([['Divar (asma)', 'divar'], ['Döşəmə (ayaqlı)', 'doseme']])]),
+                    $f('H16_2', 'diametr', $n('Korpusun diametri', 'Диаметр корпуса', 'Body diameter'), 'decimal', ['unit' => 'mm']),
+                    $dims()[2],
+                    ...$guarantee,
+                ]),
+                'istilik-sistemi-ucun-komplektlesdiriciler' => $card('H16_3', $n(
+                    'İstilik sistemi üçün komplektləşdiricilər (havaçıxarıcılar, bağlayıcı armatur, termo başlıqlar, manometrlər, kronşteynlər)',
+                    'Комплектующие для системы отопления (воздухоотводчики, запорная арматура, термоголовки, манометры, кронштейны)',
+                    'Heating system accessories (air vents, shut-off valves, thermostatic heads, pressure gauges, brackets)',
+                ), ['piece', 'pack', 'set'], [
+                    $f('H16_3', 'nov', $typeLabel, 'dropdown', ['required' => true, 'filter' => true, 'options' => [...$opts([
+                        ['Avtomatik havaçıxarıcı', 'avtomatik-havacixarici'], ['Əl havaçıxarıcısı (Mayevski kranı)', 'el-havacixarici'], ['Kürəvi kran', 'kurevi-kran'], ['Ventil / bağlayıcı klapan', 'ventil'],
+                        ['Əks klapan', 'eks-klapan'], ['Təhlükəsizlik klapanı', 'tehlukesizlik-klapani'], ['Təhlükəsizlik qrupu', 'tehlukesizlik-qrupu'], ['Termostatik başlıq', 'termostatik-basliq'],
+                        ['Manometr', 'manometr'], ['Termometr', 'termometr'], ['Termomanometr', 'termomanometr'], ['Kronşteyn', 'kronsteyn'],
+                    ]), $other()]] + $hint('Radiatorun öz klapan, başlıq, tıxac və kronşteynləri «İdarəetmə və komplektləşdiricilər» qrupundadır.', 'Клапаны, головки, заглушки и кронштейны радиаторов — в группе «Управление и комплектующие».', 'Radiator valves, heads, plugs and brackets are in «Controls and accessories».')),
+                    ['required' => true, 'filter' => true, 'when' => $h163Fitted] + $thread,
+                    $yivNovu('H16_3', $h163Fitted),
+                    $f('H16_3', 'material', $materialLabel, 'dropdown', ['filter' => true, 'options' => [...$opts([
+                        ['Latun', 'latun'], ['Nikelli latun', 'nikelli-latun'], ['Polad', 'polad'], ['Paslanmayan polad', 'paslanmayan-polad'], ['Plastik', 'plastik'],
+                    ]), $other()]]),
+                    $f('H16_3', 'acilma', $n('Açılma təzyiqi', 'Давление срабатывания', 'Set pressure'), 'decimal', ['required' => true, 'unit' => 'bar',
+                        'when' => $h163Gauge('tehlukesizlik-klapani', 'tehlukesizlik-qrupu')]),
+                    $f('H16_3', 'olcme-tezyiq', $n('Ölçmə aralığı, təzyiq', 'Диапазон измерения, давление', 'Measuring range, pressure'), 'decimal', ['required' => true, 'unit' => 'bar',
+                        'when' => $h163Gauge('manometr', 'termomanometr')] + $hint('Şkalanın yuxarı həddi, məs. 0–4 bar → 4.', 'Верхний предел шкалы, напр. 0–4 бар → 4.', 'Upper end of the scale, e.g. 0–4 bar → 4.')),
+                    $f('H16_3', 'olcme-temp', $n('Ölçmə aralığı, temperatur', 'Диапазон измерения, температура', 'Measuring range, temperature'), 'decimal', ['required' => true, 'unit' => '°C',
+                        'when' => $h163Gauge('termometr', 'termomanometr')] + $hint('Şkalanın yuxarı həddi, məs. 0–120 °C → 120.', 'Верхний предел шкалы, напр. 0–120 °C → 120.', 'Upper end of the scale, e.g. 0–120 °C → 120.')),
+                    $f('H16_3', 'siferblat', $n('Siferblatın diametri', 'Диаметр циферблата', 'Dial diameter'), 'decimal', ['unit' => 'mm', 'when' => $h163Gauge('manometr', 'termometr', 'termomanometr')]),
+                    $f('H16_3', 'qosulma-yeri', $n('Qoşulma yeri', 'Расположение присоединения', 'Connection position'), 'dropdown', ['when' => $h163Gauge('manometr', 'termometr', 'termomanometr'),
+                        'options' => $opts([['Radial (alt)', 'radial'], ['Aksial (arxa)', 'aksial']])]),
+                    ...array_map(fn ($fd) => ['when' => $h163Fitted] + $fd, $limits()),
+                    ...array_map(fn ($fd) => ['when' => $h163Gauge('kronsteyn')] + $fd, $load()),
+                    $compat(false),
+                    $packCount,
+                    $setCount,
+                    ...$guarantee,
+                ]),
+                'isti-doseme-istilik-ucun-kollektor-paylayici' => $card('H16_4', $n('İsti döşəmə / istilik üçün kollektor (paylayıcı)', 'Коллекторы для тёплого пола и отопления', 'Underfloor heating and heating manifolds'), $ps, [
+                    $f('H16_4', 'teyinat', $n('Təyinat', 'Назначение', 'Use'), 'dropdown', ['required' => true, 'filter' => true, 'options' => $opts([
+                        ['İsti döşəmə', 'isti-doseme'], ['Radiator sistemi', 'radiator'], ['Universal', 'universal'],
+                    ])]),
+                    $f('H16_4', 'material', $materialLabel, 'dropdown', ['required' => true, 'filter' => true, 'options' => [...$opts([
+                        ['Latun', 'latun'], ['Nikelli latun', 'nikelli-latun'], ['Paslanmayan polad', 'paslanmayan-polad'], ['Polad', 'polad'], ['Poliamid (plastik)', 'plastik'],
+                    ]), $other()]]),
+                    $f('H16_4', 'kontur', $n('Kontur sayı', 'Число контуров', 'Number of loops'), 'decimal', ['required' => true, 'filter' => true, 'unit' => 'ədəd', 'rules' => ['integer' => true]]
+                        + $hint('Bir kollektordakı çıxışların sayı; gediş və qayıdış cütü bir kontur sayılır.', 'Число выходов; пара подача/обратка — один контур.', 'Number of outlets; a flow/return pair counts as one loop.')),
+                    ['required' => true] + $hint('Magistral giriş ölçüsü.', 'Размер магистрального входа.', 'Main inlet size.') + $thread,
+                    $f('H16_4', 'cixis', $n('Kontur çıxışı', 'Выход контура', 'Loop outlet'), 'text', ['required' => true]
+                        + $hint('Məs. 3/4″ evrokonus və ya 1/2″ xarici yiv.', 'Напр. 3/4″ евроконус или 1/2″ наружная резьба.', 'E.g. 3/4″ eurocone or 1/2″ male thread.')),
+                    $hint('Kontur çıxışları arasında.', 'Между выходами контуров.', 'Between loop outlets.') + $centres,
+                    $f('H16_4', 'servo', $n('Servoprivod bağlantısı', 'Присоединение сервопривода', 'Actuator connection'), 'dropdown', ['options' => [...$opts([
+                        ['M30×1,5', 'm30'], ['Yoxdur', 'yoxdur'],
+                    ]), $other()]]),
+                    ...$limits(),
+                    $kit('H16_4', [
+                        ['Gediş və qayıdış kollektoru', 'gedis-qayidis'], ['Sərfölçənlər', 'serfolcen'], ['Termostatik klapanlar', 'termostatik-klapan'], ['Havaçıxarıcı', 'havacixarici'],
+                        ['Boşaltma kranı', 'bosaltma'], ['Kronşteynlər', 'kronsteyn'], ['Qarışdırıcı qovşaq (nasos qrupu)', 'qarisdirici-qovsaq'], ['Kollektor şkafı', 'skaf'],
+                    ]),
+                    ...$guarantee,
+                ]),
             ],
         ],
+        // ════ H18. Sənaye və mərkəzi kondisionerləşdirmə (30.11.2026, not in the workbook) ══
         [
             'slug' => 'senaye-ve-merkezi-kondisionerlesdirme',
             'name' => $n('Sənaye və mərkəzi kondisionerləşdirmə', 'Промышленное и центральное кондиционирование', 'Industrial and central air conditioning'),
-            'plain' => ['ciller', 'hava-nemlendiricisi-quruducusu-senaye'],
+            'classes' => [
+                'ciller' => $card('H18_1', $n('Çiller', 'Чиллеры', 'Chillers'), $ps, [
+                    $offer,
+                    $f('H18_1', 'kondensator', $n('Kondensatorun soyudulması', 'Охлаждение конденсатора', 'Condenser cooling'), 'dropdown', ['required' => true, 'filter' => true, 'options' => $opts([
+                        ['Hava ilə', 'hava'], ['Su ilə', 'su'], ['Ayrıca (uzaq) kondensatorla', 'uzaq'],
+                    ])]),
+                    $f('H18_1', 'kompressor', $n('Kompressorun növü', 'Тип компрессора', 'Compressor type'), 'dropdown', ['required' => true, 'filter' => true, 'options' => [...$opts([
+                        ['Spiral', 'spiral'], ['Vintli', 'vintli'], ['Mərkəzdənqaçma', 'merkezdenqacma'], ['Porşenli', 'porsenli'],
+                    ]), $other()]]),
+                    ['filter' => false] + $compressor,
+                    ...$capacity(false),
+                    ...$consumption,
+                    $f('H18_1', 'eer', $n('EER', 'EER', 'EER'), 'decimal'),
+                    $energy[2],
+                    $refrigerant,
+                    ['required' => true] + $hint('Soyudulmuş suyun çıxış / qayıdış temperaturu, °C, məs. 7/12.', 'Температура охлаждённой воды на выходе / входе, °C, напр. 7/12.', 'Chilled water leaving / entering °C, e.g. 7/12.') + $tempMode,
+                    $f('H18_1', 'istilikdasiyici', $n('İstilikdaşıyıcı', 'Теплоноситель', 'Heat-transfer fluid'), 'dropdown', ['options' => $opts([
+                        ['Su', 'su'], ['Qlikol məhlulu', 'qlikol'], ['Hər ikisi', 'her-ikisi'],
+                    ])]),
+                    $f('H18_1', 'su-serfi', $n('Su sərfi', 'Расход воды', 'Water flow'), 'decimal', ['unit' => 'm³/saat']),
+                    $f('H18_1', 'hidromodul', $n('Hidromodul (nasos və çən)', 'Гидромодуль (насос и бак)', 'Hydronic module (pump and tank)'), 'dropdown', ['options' => $opts([
+                        ['Daxildir', 'daxildir'], ['Opsiya', 'opsiya'], ['Yoxdur', 'yoxdur'],
+                    ])]),
+                    ...$supply(),
+                    $outdoorTemp[0],
+                    $outdoorTemp[1],
+                    ['when' => $when('kart-iq-isitme-rejimi', 'var')] + $outdoorTemp[2],
+                    ['when' => $when('kart-iq-isitme-rejimi', 'var')] + $outdoorTemp[3],
+                    ...$noise,
+                    ...$dims(),
+                    $f('H18_1', 'ceki', $n('Çəki', 'Масса', 'Weight'), 'decimal', ['unit' => 'kq']),
+                    $f('H18_1', 'protokol', $n('Dispetçerləşdirmə (BMS) protokolu', 'Протокол диспетчеризации (BMS)', 'BMS protocol'), 'multiselect', ['options' => [
+                        $noneX(), ...$opts([['Modbus RTU', 'modbus-rtu'], ['Modbus TCP', 'modbus-tcp'], ['BACnet', 'bacnet'], ['LonWorks', 'lonworks']]), $other(),
+                    ]]),
+                    $kit('H18_1', [
+                        ['Hidromodul', 'hidromodul'], ['Bufer çən', 'bufer-cen'], ['Axın açarı', 'axin-acari'], ['Su filtri', 'su-filtri'], ['Vibrasiya dayaqları', 'vibrasiya'], ['İdarəetmə paneli', 'panel'],
+                    ]),
+                    ...$guarantee,
+                ], $byProject),
+                'hava-nemlendiricisi-quruducusu-senaye' => $card('H18_2', $n('Hava nəmləndiricisi / quruducusu (sənaye)', 'Промышленные увлажнители и осушители воздуха', 'Industrial humidifiers and dehumidifiers'), $ps, [
+                    $offer,
+                    $f('H18_2', 'funksiya', $n('Funksiya', 'Функция', 'Function'), 'dropdown', ['required' => true, 'filter' => true, 'options' => $opts([
+                        ['Nəmləndirici', 'nemlendirici'], ['Quruducu', 'quruducu'],
+                    ])]),
+                    $f('H18_2', 'texnologiya', $n('Texnologiya', 'Технология', 'Technology'), 'dropdown', ['required' => true, 'filter' => true, 'options' => [
+                        ...array_map(fn ($o) => $o + ['when' => $when('kart-h18-2-funksiya', 'nemlendirici')], $opts([
+                            ['Buxar, elektrodlu', 'buxar-elektrod'], ['Buxar, qızdırıcı elementli', 'buxar-ten'], ['Adiabatik (yüksək təzyiqli püskürtmə)', 'adiabatik'],
+                            ['Ultrasəs', 'ultrases'], ['Buxarlandırıcı (evaporativ)', 'evaporativ'],
+                        ])),
+                        ...array_map(fn ($o) => $o + ['when' => $when('kart-h18-2-funksiya', 'quruducu')], $opts([
+                            ['Kondensasiyalı (kompressorlu)', 'kondensasiyali'], ['Adsorbsiyalı (rotorlu)', 'adsorbsiyali'],
+                        ])),
+                        $other(),
+                    ]]),
+                    $f('H18_2', 'montaj', $mountLabel, 'dropdown', ['required' => true, 'options' => $opts([
+                        ['Kanal', 'kanal'], ['Divar', 'divar'], ['Döşəmə', 'doseme'], ['Tavan', 'tavan'], ['Mobil', 'mobil'],
+                    ])]),
+                    $f('H18_2', 'nemlendirme', $n('Nəmləndirmə məhsuldarlığı', 'Производительность увлажнения', 'Humidifying capacity'), 'decimal', ['required' => true, 'filter' => true, 'unit' => 'kq/saat',
+                        'when' => $when('kart-h18-2-funksiya', 'nemlendirici')]),
+                    $f('H18_2', 'qurutma', $n('Qurutma məhsuldarlığı', 'Производительность осушения', 'Dehumidifying capacity'), 'decimal', ['required' => true, 'filter' => true, 'unit' => 'l/gün',
+                        'when' => $when('kart-h18-2-funksiya', 'quruducu')]),
+                    $f('H18_2', 'qurutma-sert', $n('Qurutmanın sınaq şərti', 'Условия испытания осушения', 'Dehumidifying test condition'), 'text', ['when' => $when('kart-h18-2-funksiya', 'quruducu')]
+                        + $hint('Temperatur və nisbi rütubət, məs. 30 °C / 80%.', 'Температура и относительная влажность, напр. 30 °C / 80%.', 'Temperature and relative humidity, e.g. 30 °C / 80%.')),
+                    ['filter' => false] + $airRate,
+                    $f('H18_2', 'rh-min', $n('Rütubət tənzimləmə aralığı, min', 'Диапазон регулирования влажности, мин.', 'Humidity set range, min'), 'decimal', ['unit' => '%',
+                        'rules' => ['max' => 100, 'lte' => 'kart-h18-2-rh-maks']]),
+                    $f('H18_2', 'rh-maks', $n('Rütubət tənzimləmə aralığı, maks', 'Диапазон регулирования влажности, макс.', 'Humidity set range, max'), 'decimal', ['unit' => '%', 'rules' => ['max' => 100]]),
+                    $f('H18_2', 'su', $n('Su təchizatı', 'Водоснабжение', 'Water supply'), 'dropdown', ['when' => $when('kart-h18-2-funksiya', 'nemlendirici'), 'options' => $opts([
+                        ['Şəbəkə suyu', 'sebeke'], ['Demineralizə / tərs osmos suyu', 'demineralize'], ['Hər ikisi', 'her-ikisi'],
+                    ])]),
+                    ['required' => false, 'filter' => false, 'when' => $when('kart-h18-2-texnologiya', 'kondensasiyali')] + $refrigerant,
+                    ...$supply(),
+                    ['required' => true, 'unit' => 'kW'] + $elPower,
+                    $noiseLevel,
+                    ...$dims(),
+                    $control,
+                    $kit('H18_2', [
+                        ['Buxar paylayıcı', 'buxar-paylayici'], ['Buxar şlanqı', 'buxar-slanqi'], ['Hiqrostat / rütubət sensoru', 'hiqrostat'], ['İdarəetmə paneli', 'panel'],
+                        ['Drenaj nasosu', 'drenaj'], ['Su filtri', 'su-filtri'],
+                    ]),
+                    ...$guarantee,
+                ], $byProject),
+            ],
         ],
     ],
 
     // Duct fans are H10 «Sorucu ventilyatorlar» with «Tip = Kanal üçün».
     'merge' => [
-        'kanal-ventilyatorlari' => ['into' => 'ventilyatorlar-ve-ventilyasiya-qurgulari', 'set' => ['kart-h10-tip' => 'kanal']],
+        'kanal-ventilyatorlari' => ['into' => 'sorucu-ventilyatorlar', 'set' => ['kart-h10-tip' => 'kanal']],
         // Santexnika's plain «Dəsmal quruducu» is the same product as H03 (santexnika.php no longer lists it).
         'desmal-qurudan' => 'desmalqurudanlar',
     ],

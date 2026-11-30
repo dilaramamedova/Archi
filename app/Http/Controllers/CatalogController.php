@@ -4,8 +4,10 @@ namespace App\Http\Controllers;
 
 use App\Enums\AttributeFieldType;
 use App\Enums\UserStatus;
+use App\Models\Attribute;
 use App\Models\AttributeOption;
 use App\Models\Brand;
+use App\Models\CatalogSlugRedirect;
 use App\Models\Category;
 use App\Models\Product;
 use App\Models\Review;
@@ -16,8 +18,10 @@ use App\Services\Laminate\LaminateFilters;
 use App\Services\SearchService;
 use App\Support\CatalogNavigation;
 use App\Support\VersionedCache;
+use Illuminate\Database\Eloquent\Relations\Pivot;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
 
 class CatalogController extends Controller
 {
@@ -110,6 +114,13 @@ class CatalogController extends Controller
             }
 
             $this->applyAttributeFilters($query, $request, $classAttributes, $activeAttrOptions, $activeAttrRanges);
+        } elseif ($selectedGroup || $selectedSection) {
+            // Section / group page (TZ Elektrik 30.11.2026 §2): the filters come from
+            // the card attributes the products in view actually carry, not the
+            // tile-shop chips; values no product has are left out.
+            $scopeAttributes = $this->scopeAttributes(clone $query);
+            $filterGroups['top'] = $scopeAttributes;
+            $this->applyAttributeFilters($query, $request, $scopeAttributes, $activeAttrOptions, $activeAttrRanges);
         }
 
         // Laminate has a typed card (TZ «Ламинат»), so its filters read that card
@@ -191,6 +202,11 @@ class CatalogController extends Controller
             $query->featured();
         }
 
+        // Brands with products in the current view (before the brand filter itself,
+        // so ticking one keeps the others listed).
+        $brandCounts = Product::query()->whereIn('id', (clone $query)->reorder()->select('products.id'))
+            ->whereNotNull('brand_id')->groupBy('brand_id')->selectRaw('brand_id, COUNT(*) AS c')->pluck('c', 'brand_id');
+
         // Brand filter — accepts comma-separated brand slugs
         if ($request->filled('brand')) {
             $brandSlugs = array_filter(explode(',', $request->input('brand')));
@@ -267,6 +283,14 @@ class CatalogController extends Controller
             ],
         );
 
+        // Only brands that have products here (a ticked one stays so it can be
+        // unticked); the count is the one for this view, not the whole site.
+        $activeBrandSlugs = array_filter(explode(',', (string) $request->input('brand', '')));
+        $filterBrands = $filterBrands
+            ->filter(fn (Brand $b) => $brandCounts->has($b->id) || in_array($b->slug, $activeBrandSlugs, true))
+            ->map(fn (Brand $b) => tap(clone $b, fn (Brand $c) => $c->products_count = (int) ($brandCounts[$b->id] ?? 0)))
+            ->values();
+
         return view('pages.catalog', compact(
             'products',
             'selectedCategory',
@@ -291,6 +315,57 @@ class CatalogController extends Controller
     }
 
     /**
+     * The filters of a section or group page: the attributes that are filterable on
+     * a product's own class and that the products in view have answered, most used
+     * first (at most 8); each carries only the options some product has.
+     *
+     * @return Collection<int, Attribute>
+     */
+    private function scopeAttributes($query): Collection
+    {
+        $ids = (clone $query)->reorder()->select('products.id');
+
+        $used = DB::table('product_attribute_values as v')
+            ->join('products as p', 'p.id', '=', 'v.product_id')
+            ->join('attribute_sub_category as pa', fn ($j) => $j
+                ->on('pa.attribute_id', '=', 'v.attribute_id')
+                ->on('pa.sub_category_id', '=', 'p.sub_category_id'))
+            ->whereIn('v.product_id', $ids)
+            ->where('pa.is_filterable', true)
+            ->groupBy('v.attribute_id')
+            ->selectRaw('v.attribute_id, COUNT(DISTINCT v.product_id) AS c, MAX(pa.unit) AS unit')
+            ->orderByDesc('c')
+            ->limit(8)
+            ->get()
+            ->keyBy('attribute_id');
+
+        if ($used->isEmpty()) {
+            return collect();
+        }
+
+        $optionIds = DB::table('product_attribute_values')
+            ->whereIn('product_id', $ids)
+            ->whereIn('attribute_id', $used->keys())
+            ->whereNotNull('attribute_option_id')
+            ->distinct()
+            ->pluck('attribute_option_id')
+            ->flip();
+
+        return Attribute::query()->whereIn('id', $used->keys())->where('is_active', true)->with('options')->get()
+            ->sortByDesc(fn (Attribute $a) => $used[$a->id]->c)
+            ->map(function (Attribute $a) use ($used, $optionIds) {
+                if ($a->field_type->hasOptions()) {
+                    $a->setRelation('options', $a->options->filter(fn ($o) => $optionIds->has($o->id))->values());
+                }
+                $a->setRelation('pivot', new Pivot(['unit' => $used[$a->id]->unit]));
+
+                return $a;
+            })
+            ->filter(fn (Attribute $a) => ! $a->field_type->hasOptions() || $a->options->isNotEmpty())
+            ->values();
+    }
+
+    /**
      * Where an old ?class= / ?group= link now points, after a card import folded the
      * class into another (`card_settings.merged_into`) or closed the group. A closed
      * class or group with no such target goes up to its nearest live parent (group,
@@ -303,6 +378,11 @@ class CatalogController extends Controller
     {
         $slug = $request->query('class');
         if (is_string($slug) && $slug !== '') {
+            // A renamed slug (catalog_slug_redirects) moves to the current one.
+            if (SubCategory::query()->where('slug', $slug)->doesntExist()
+                && ($current = CatalogSlugRedirect::current(CatalogSlugRedirect::CLASS_, $slug))) {
+                return ['class' => $current];
+            }
             $class = SubCategory::query()->where('slug', $slug)->where('is_active', false)->with('category.parent')->first();
             if (! $class) {
                 return null;
@@ -317,6 +397,10 @@ class CatalogController extends Controller
 
         $slug = $request->query('group');
         if (is_string($slug) && $slug !== '') {
+            if (Category::query()->where('slug', $slug)->doesntExist()
+                && ($current = CatalogSlugRedirect::current(CatalogSlugRedirect::GROUP, $slug))) {
+                return ['group' => $current];
+            }
             $group = Category::query()->where('slug', $slug)->whereNotNull('parent_id')->where('is_active', false)->with('parent')->first();
             if (! $group) {
                 return null;

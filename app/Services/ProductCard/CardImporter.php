@@ -8,6 +8,7 @@ use App\Enums\AttributeComplexity;
 use App\Enums\AttributeFieldType;
 use App\Models\Attribute;
 use App\Models\AttributeOption;
+use App\Models\CatalogSlugRedirect;
 use App\Models\Category;
 use App\Models\Product;
 use App\Models\ProductAttributeValue;
@@ -128,7 +129,9 @@ final class CardImporter
 
     private function group(Category $section, array $def): Category
     {
-        $group = Category::query()->where('slug', $def['slug'])->first() ?? new Category(['slug' => $def['slug']]);
+        $group = Category::query()->where('slug', $def['slug'])->first()
+            ?? $this->renamed(CatalogSlugRedirect::GROUP, $def['slug'])
+            ?? new Category(['slug' => $def['slug']]);
         $group->fill([
             'parent_id' => $section->id,
             'name' => $def['name'],
@@ -212,10 +215,30 @@ final class CardImporter
         $this->log[] = "plain {$slug} #{$class->id}";
     }
 
+    /**
+     * A group / class the file names by its new slug while the tree still has an old
+     * one (catalog_slug_redirects): the row takes the new slug, so the import does not
+     * depend on which slug the tree was built with.
+     */
+    private function renamed(string $type, string $slug): Category|SubCategory|null
+    {
+        $query = $type === CatalogSlugRedirect::GROUP ? Category::query()->whereNotNull('parent_id') : SubCategory::query();
+        $old = CatalogSlugRedirect::oldSlugs($type, $slug);
+        $row = $old ? $query->whereIn('slug', $old)->first() : null;
+        if ($row) {
+            $row->forceFill(['slug' => $slug])->save();
+            $this->log[] = "{$type} renamed → {$slug}";
+        }
+
+        return $row;
+    }
+
     /** Find or create the class, put it (and its products) in the group. */
     private function placeClass(Category $group, string $slug, ?array $name, int $sort): SubCategory
     {
-        $class = SubCategory::query()->where('slug', $slug)->first() ?? new SubCategory(['slug' => $slug]);
+        $class = SubCategory::query()->where('slug', $slug)->first()
+            ?? $this->renamed(CatalogSlugRedirect::CLASS_, $slug)
+            ?? new SubCategory(['slug' => $slug]);
 
         $class->fill(array_filter([
             'category_id' => $group->id,
