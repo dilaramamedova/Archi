@@ -100,6 +100,15 @@ class CatalogScopeFiltersTest extends TestCase
         $this->assertNotContains($one->id, $filtered->viewData('products')->pluck('id')->all());
     }
 
+    public function test_a_page_without_branded_products_has_no_brand_block(): void
+    {
+        Brand::create(['name' => ['az' => 'Kerama Marazzi'], 'slug' => 'kerama-x', 'is_active' => true, 'show_in_filters' => true]);
+        $this->product('acar-x', ['kart-x-qutb' => '1p']);
+
+        $this->get('/catalog?section=elektrik-x')->assertOk()
+            ->assertDontSee('id="brandBlock"', false)->assertDontSee('data-brand=', false);
+    }
+
     public function test_a_renamed_slug_answers_301_and_the_importer_finds_the_old_one(): void
     {
         CatalogSlugRedirect::rename(CatalogSlugRedirect::CLASS_, 'acar-x', 'avtomatik-acar-x');

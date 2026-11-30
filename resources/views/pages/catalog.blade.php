@@ -193,17 +193,18 @@
 
       <div class="fs-div"></div>
 
+      {{-- Only brands with products in view; none → no brand block at all. --}}
+      @if ($filterBrands->isNotEmpty())
       <div class="fs-block" id="brandBlock">
         <p class="fs-title">{{ t('catalog.filters.brand') }}</p>
-        @forelse ($filterBrands as $brandItem)
+        @foreach ($filterBrands as $brandItem)
           @php $on = in_array($brandItem->slug, $activeBrands); @endphp
           <div class="fs-check" role="checkbox" tabindex="0" aria-checked="{{ $on ? 'true' : 'false' }}" data-brand="{{ $brandItem->slug }}" data-on="{{ $on ? 'true' : 'false' }}"><span class="fside-box fs-box"></span><span class="lbl">{{ $brandItem->name }}</span><span class="n">{{ $brandItem->products_count }}</span></div>
-        @empty
-          <div class="fs-check" data-brand="no-brands" data-on="false" aria-disabled="true"><span class="fside-box fs-box"></span><span class="lbl">—</span><span class="n">0</span></div>
-        @endforelse
+        @endforeach
       </div>
 
       <div class="fs-div"></div>
+      @endif
 
       @if ($laminateFacets)
         @php
