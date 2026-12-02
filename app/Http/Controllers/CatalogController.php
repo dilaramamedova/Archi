@@ -351,7 +351,7 @@ class CatalogController extends Controller
             ->pluck('attribute_option_id')
             ->flip();
 
-        return Attribute::query()->whereIn('id', $used->keys())->where('is_active', true)->with('options')->get()
+        $attributes = Attribute::query()->whereIn('id', $used->keys())->where('is_active', true)->with('options')->get()
             ->sortByDesc(fn (Attribute $a) => $used[$a->id]->c)
             ->map(function (Attribute $a) use ($used, $optionIds) {
                 if ($a->field_type->hasOptions()) {
@@ -363,6 +363,31 @@ class CatalogController extends Controller
             })
             ->filter(fn (Attribute $a) => ! $a->field_type->hasOptions() || $a->options->isNotEmpty())
             ->values();
+
+        // Two classes' own «Tip» (or «Montaj») are different attributes with one name
+        // (TZ Mebel 02.12.2026): each block says whose it is — «Tip — Yemək masaları».
+        $twins = $attributes->groupBy(fn (Attribute $a) => mb_strtolower((string) $a->name))->filter(fn ($g) => $g->count() > 1)->collapse();
+        if ($twins->isNotEmpty()) {
+            $classOf = DB::table('product_attribute_values as v')
+                ->join('products as p', 'p.id', '=', 'v.product_id')
+                ->whereIn('v.product_id', $ids)
+                ->whereIn('v.attribute_id', $twins->pluck('id'))
+                ->groupBy('v.attribute_id', 'p.sub_category_id')
+                ->selectRaw('v.attribute_id, p.sub_category_id, COUNT(DISTINCT v.product_id) AS c')
+                ->orderByDesc('c')
+                ->get()
+                ->unique('attribute_id')
+                ->pluck('sub_category_id', 'attribute_id');
+            $names = SubCategory::query()->whereIn('id', $classOf->values())->get()->keyBy('id');
+            foreach ($twins as $a) {
+                $class = $names->get($classOf->get($a->id));
+                if ($class) {
+                    $a->setAttribute('filter_label', $a->name.' — '.$class->name);
+                }
+            }
+        }
+
+        return $attributes;
     }
 
     /**

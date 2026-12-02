@@ -47,5 +47,13 @@ class CatalogSlugRedirect extends Model
         if ($row && (clone $model)->where('slug', $new)->doesntExist()) {
             $row->forceFill(['slug' => $new])->save();
         }
+
+        // A class folded into the renamed one points at it by slug
+        // (card_settings.merged_into) — keep that link live too.
+        if ($type === self::CLASS_) {
+            SubCategory::query()->whereNotNull('card_settings')->get()
+                ->filter(fn (SubCategory $c) => ($c->card_settings['merged_into'] ?? null) === $old)
+                ->each(fn (SubCategory $c) => $c->forceFill(['card_settings' => ['merged_into' => $new] + $c->card_settings])->save());
+        }
     }
 }

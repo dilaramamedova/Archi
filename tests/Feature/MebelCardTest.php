@@ -84,13 +84,13 @@ class MebelCardTest extends TestCase
         $this->assertSame(15, $groups->firstWhere('slug', 'mebel-tutacaqlari')->sort_order);
         $this->assertSame(26, $groups->firstWhere('slug', 'hazir-mebel-hisseleri')->sort_order);
         $this->assertSame(['M01_1', 'F12_4'], [
-            $cards->firstWhere('slug', 'divan-yumsaq-mebel')->card_settings['code'],
+            $cards->firstWhere('slug', 'divanlar')->card_settings['code'],
             $cards->firstWhere('slug', 'mebel-sokollari-ve-tamamlayici-profilleri')->card_settings['code'],
         ]);
 
         // Old classes fold in and their links follow.
-        $this->assertSame('stul', SubCategory::where('slug', 'bar-stulu')->first()->card_settings['merged_into']);
-        $this->get('/catalog?class=bar-stulu')->assertStatus(301)->assertRedirect(route('catalog', ['class' => 'stul']));
+        $this->assertSame('stullar-ve-taburetler', SubCategory::where('slug', 'bar-stulu')->first()->card_settings['merged_into']);
+        $this->get('/catalog?class=bar-stulu')->assertStatus(301)->assertRedirect(route('catalog', ['class' => 'stullar-ve-taburetler']));
         $this->assertFalse((bool) Category::where('slug', 'yemek-qrupu')->value('is_active'));
 
         // Re-import in the same order changes nothing.

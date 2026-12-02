@@ -46,7 +46,7 @@ $yesNo = $opts([['Bəli', 'beli'], ['Xeyr', 'xeyr']]);
 $cs = fn (string $code): string => 'kart-'.strtolower(str_replace('_', '-', $code));
 $f = fn (string $code, string $key, array $name, string $type, array $extra = []): array => ['slug' => $cs($code).'-'.$key, 'name' => $name, 'type' => $type] + $extra;
 $card = fn (string $code, array $name, array $units, array $fields, array $extra = []): array => ['code' => $code, 'name' => $name, 'sale' => 'unit', 'units' => $units, 'fields' => $fields] + $extra;
-$count = fn (string $code, string $key, array $name, array $extra = []): array => $extra + ['slug' => $cs($code).'-'.$key, 'name' => $name, 'type' => 'decimal', 'unit' => 'ədəd', 'rules' => ['integer' => true]];
+$count = fn (string $code, string $key, array $name, array $extra = []): array => $extra + ['slug' => $cs($code).'-'.$key, 'name' => $name, 'type' => 'numeric', 'unit' => 'ədəd', 'rules' => ['integer' => true]];
 $mm = fn (string $code, string $key, array $name, array $extra = []): array => ['slug' => $cs($code).'-'.$key, 'name' => $name, 'type' => 'decimal', 'unit' => 'mm'] + $extra;
 // «Tip* — Bir seçim»: the card's first field, required and a filter.
 $type = fn (string $code, array $list, bool $withOther = false, array $extra = []): array => [
@@ -150,7 +150,7 @@ $cabinet = [
 // Fərdi sifarişdə ölçmə də ayrıca».
 $serviceOpts = $opts([['Qiymətə daxildir', 'daxildir'], ['Ayrıca ödənilir', 'ayrica'], ['Təklif edilmir', 'teklif-edilmir']]);
 $delivery = ['slug' => 'kart-mf-catdirilma', 'name' => $n('Çatdırılma', 'Доставка', 'Delivery'), 'type' => 'dropdown', 'options' => $serviceOpts];
-$install = ['slug' => 'kart-mf-montaj-xidmeti', 'name' => $n('Montaj', 'Монтаж', 'Installation'), 'type' => 'dropdown', 'options' => $serviceOpts];
+$install = ['slug' => 'kart-mf-montaj-xidmeti', 'name' => $n('Quraşdırma xidməti', 'Услуга установки', 'Installation service'), 'type' => 'dropdown', 'options' => $serviceOpts];
 $service = [$delivery, $install];
 $measure = ['slug' => 'kart-mf-olcme', 'name' => $n('Ölçmə', 'Замер', 'Measuring'), 'type' => 'dropdown', 'options' => $serviceOpts,
     'when' => $when('kart-mf-hazirlanma', 'sifaris')];
@@ -492,7 +492,7 @@ $data = [
             'sort_order' => 21,
             'name' => $n('Ayaqlar, dayaqlar və təkərlər', 'Ножки, опоры и колёса', 'Legs, supports and castors'),
             'classes' => [
-                'mebel-dayaqlari-ve-berkitme-elementleri' => $card('F07_1', $n('Mebel ayaqları və dayaqları', 'Мебельные ножки и опоры', 'Furniture legs and supports'), $ps, [
+                'mebel-ayaqlari-ve-dayaqlari' => $card('F07_1', $n('Mebel ayaqları və dayaqları', 'Мебельные ножки и опоры', 'Furniture legs and supports'), $ps, [
                     $type('F07_1', [['Dekorativ ayaq', 'dekorativ'], ['Tənzimlənən ayaq', 'tenzimlenen'], ['Sokol ayağı', 'sokol'], ['Masa altlığı', 'masa-altligi']]),
                     $material,
                     $height() + ['filter' => true],
@@ -552,12 +552,12 @@ $data = [
                     ...$panel,
                     $mm('F08_1', 'deliyin-diametri', $n('Montaj dəliyinin diametri', 'Диаметр монтажного отверстия', 'Mounting hole diameter')),
                     $mm('F08_1', 'deliyin-derinliyi', $n('Montaj dəliyinin dərinliyi', 'Глубина монтажного отверстия', 'Mounting hole depth')),
-                    ['slug' => 'kart-mf-paketde-say', 'name' => $n('Paketdə miqdar', 'Количество в упаковке', 'Pieces per pack'), 'type' => 'decimal', 'unit' => 'ədəd', 'rules' => ['integer' => true]]
+                    ['slug' => 'kart-mf-paketde-say', 'name' => $n('Paketdə miqdar', 'Количество в упаковке', 'Pieces per pack'), 'type' => 'numeric', 'unit' => 'ədəd', 'rules' => ['integer' => true]]
                         + $hint('Paketlə və ya dəstlə satılanda.', 'При продаже упаковкой или набором.', 'When sold by the pack or set.'),
                     $tech,
                     ...$service,
                 ]),
-                'ref-tutacaqlari' => $card('F08_2', $n('Mebel asqıları və rəf tutacaqları', 'Мебельные навесы и полкодержатели', 'Cabinet hangers and shelf supports'), ['piece', 'pair', 'lm', 'set'], [
+                'mebel-asqilari-ve-ref-tutacaqlari' => $card('F08_2', $n('Mebel asqıları və rəf tutacaqları', 'Мебельные навесы и полкодержатели', 'Cabinet hangers and shelf supports'), ['piece', 'pair', 'lm', 'set'], [
                     $type('F08_2', [
                         ['Dolab asqısı', 'dolab-asqisi'], ['Montaj relsi', 'montaj-relsi'], ['Rəf pini', 'ref-pini'], ['Gizli rəf tutacağı', 'gizli'], ['Şüşə rəf tutacağı', 'suse'],
                     ]) + $hint('Metrlə yalnız montaj relsi satılır.', 'Метрами продаётся только монтажная шина.', 'Only the mounting rail is sold by the metre.'),
@@ -764,7 +764,7 @@ $data = [
             'sort_order' => 26,
             'name' => $n('Hazır mebel hissələri', 'Готовые мебельные детали', 'Ready-made furniture parts'),
             'classes' => [
-                'metbex-ve-mebel-fasadlari' => $card('F12_1', $n('Hazır mebel fasadları', 'Готовые мебельные фасады', 'Ready-made furniture fronts'), ['piece', 'm2'], [
+                'hazir-mebel-fasadlari' => $card('F12_1', $n('Hazır mebel fasadları', 'Готовые мебельные фасады', 'Ready-made furniture fronts'), ['piece', 'm2'], [
                     $f('F12_1', 'material', $n('Material', 'Материал', 'Material'), 'dropdown', ['required' => true, 'filter' => true, 'options' => [...$opts([
                         ['MDF', 'mdf'], ['LDSP', 'ldsp'], ['Massiv ağac', 'massiv-agac'], ['Alüminium-şüşə', 'aluminium-suse'],
                     ]), $other()]] + $hint('Xam MDF və LDSP lövhələri bu kataloqa daxil deyil.', 'Необработанные плиты МДФ и ЛДСП в этот каталог не входят.', 'Raw MDF and chipboard panels are not in this catalogue.')),
@@ -787,7 +787,7 @@ $data = [
                     ...$service,
                     $measure,
                 ], $madeToOrder),
-                'masaustu-pliteler' => $card('F12_2', $n('Mebel tezgahları', 'Столешницы', 'Worktops'), ['piece', 'lm', 'm2'], [
+                'mebel-tezgahlari' => $card('F12_2', $n('Mebel tezgahları', 'Столешницы', 'Worktops'), ['piece', 'lm', 'm2'], [
                     $f('F12_2', 'material', $n('Material', 'Материал', 'Material'), 'dropdown', ['required' => true, 'filter' => true, 'options' => [...$opts([
                         ['Laminatlı plitə', 'laminatli-plite'], ['Kompakt HPL', 'kompakt-hpl'], ['Massiv ağac', 'massiv-agac'], ['Akril daş', 'akril-das'],
                         ['Kvars kompozit', 'kvars-kompozit'], ['Təbii daş', 'tebii-das'], ['Keramika', 'keramika'], ['Paslanmayan polad', 'paslanmayan-polad'],

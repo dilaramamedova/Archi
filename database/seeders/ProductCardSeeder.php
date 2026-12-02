@@ -3,6 +3,7 @@
 namespace Database\Seeders;
 
 use App\Services\ProductCard\CardImporter;
+use App\Services\ProductCard\CardValues;
 use Illuminate\Database\Seeder;
 
 /**
@@ -20,5 +21,8 @@ class ProductCardSeeder extends Seeder
         foreach (self::FILES as $file) {
             $importer->importFile($file);
         }
+
+        // ru / en of the classifier options too (the card options are completed on import).
+        CardValues::fillStored();
     }
 }

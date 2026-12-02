@@ -405,7 +405,7 @@ final class CardImporter
                 $row = AttributeOption::query()->where('attribute_id', $attribute->id)->where('slug', $slug)->first()
                     ?? new AttributeOption(['attribute_id' => $attribute->id, 'slug' => $slug]);
                 $row->fill([
-                    'value' => $option['value'],
+                    'value' => CardValues::complete($option['value']),
                     'visible_when' => $option['when'] ?? null,
                     'is_exclusive' => (bool) ($option['exclusive'] ?? false),
                     'sort_order' => $i + 1,

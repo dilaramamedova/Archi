@@ -83,8 +83,10 @@ $width = $dim('en', $n('En', 'Ширина', 'Width'))
     + $hint('Qabarit ölçü. Qiymət seçilmiş ölçüyə aiddir.', 'Габаритный размер. Цена относится к выбранному размеру.', 'Overall size. The price is for the chosen size.');
 $depth = $dim('derinlik', $n('Dərinlik', 'Глубина', 'Depth'));
 $height = $dim('hundurluk', $n('Hündürlük', 'Высота', 'Height'));
-$dims = fn (bool $widthFilter = false, ?array $h = null): array => [
-    ($widthFilter ? ['filter' => 'secondary'] : []) + ($h ?? []) + $width, $depth, $height,
+// $widthFilter: true = a folded («secondary») width filter, 'top' = an open one (sofas, tables, beds,
+// wardrobes — TZ Mebel 02.12.2026 §4: «En filtrdə yoxdur»).
+$dims = fn (bool|string $widthFilter = false, ?array $h = null): array => [
+    ($widthFilter ? ['filter' => $widthFilter === true ? 'secondary' : $widthFilter] : []) + ($h ?? []) + $width, $depth, $height,
 ];
 
 // «Karkas materialı*» / «Korpus materialı*» — the same list, two names on the cards.
@@ -134,12 +136,26 @@ $look = [
 
 // «İcazə verilən yük — Rəqəm və seçim: kg; bir oturacaq, bir rəf və ya bütöv məhsul üçün olduğu
 // ayrıca seçilir». The figure is asked only once it says what it refers to.
-$load = [
-    ['slug' => 'kart-mb-yuk-aid', 'name' => $n('İcazə verilən yük aiddir', 'Допустимая нагрузка относится к', 'Load limit applies to'), 'type' => 'dropdown', 'options' => [
-        ...$opts([['Bir oturacaq', 'oturacaq'], ['Bir rəf', 'ref'], ['Bir hissə', 'hisse'], ['Tam məhsul', 'tam-mehsul']]), $ns,
-    ]] + $hint('Yalnız istehsalçının məlumatı; yük uydurulmur.', 'Только данные производителя; нагрузку не выдумывать.', 'The maker’s data only; never estimated.'),
+// TZ Mebel 02.12.2026 §4: each card offers only its own parts (`rules.offer`) — a shelf
+// unit has no seat, a bed has a sleeping place.
+$loadParts = [
+    $o('Bir oturacaq', 'Одно сиденье', 'One seat', ['slug' => 'oturacaq']),
+    $o('Bir yataq yeri', 'Одно спальное место', 'One sleeping place', ['slug' => 'yataq-yeri']),
+    $o('Masa üstü', 'Столешница', 'Table top', ['slug' => 'masaustu']),
+    $o('Bir rəf', 'Одна полка', 'One shelf', ['slug' => 'ref']),
+    $o('Bir çəkməcə', 'Один ящик', 'One drawer', ['slug' => 'cekmece']),
+    $o('Bir ştanq', 'Одна штанга', 'One hanging rail', ['slug' => 'stanq']),
+    $o('Bir qarmaq', 'Один крючок', 'One hook', ['slug' => 'qarmaq']),
+    $o('Bir hissə', 'Одна секция', 'One section', ['slug' => 'hisse']),
+    $o('Tam məhsul', 'Изделие целиком', 'Whole product', ['slug' => 'tam-mehsul']),
+    $ns,
+];
+$load = fn (string ...$parts): array => [
+    ['slug' => 'kart-mb-yuk-aid', 'name' => $n('İcazə verilən yük nəyə aiddir', 'К чему относится допустимая нагрузка', 'Load limit applies to'), 'type' => 'dropdown',
+        'options' => $loadParts, 'rules' => ['offer' => [...$parts, 'gosterilmeyib']]]
+        + $hint('Yalnız istehsalçının məlumatı; yük uydurulmur.', 'Только данные производителя; нагрузку не выдумывать.', 'The maker’s data only; never estimated.'),
     ['slug' => 'kart-mb-yuk', 'name' => $n('İcazə verilən yük', 'Допустимая нагрузка', 'Load limit'), 'type' => 'decimal', 'unit' => 'kg', 'required' => true,
-        'rules' => ['min' => 1], 'when' => $when('kart-mb-yuk-aid', 'oturacaq', 'ref', 'hisse', 'tam-mehsul')],
+        'rules' => ['min' => 1], 'when' => $when('kart-mb-yuk-aid', ...$parts)],
 ];
 
 // «Təhvil forması — Yığılmış / sökülmüş / qismən yığılmış».
@@ -176,8 +192,8 @@ $wallFix = ['slug' => 'kart-mb-divara-sabitleme', 'name' => $n('Divara sabitləm
 ]];
 $mount = ['slug' => 'kart-mb-montaj', 'name' => $n('Montaj', 'Монтаж', 'Mounting'), 'type' => 'dropdown', 'required' => true, 'filter' => true,
     'options' => $opts([['Döşəmə', 'doseme'], ['Asma', 'asma']])];
-$doors = ['slug' => 'kart-mb-qapi-sayi', 'name' => $n('Qapı sayı', 'Количество дверей', 'Number of doors'), 'type' => 'decimal', 'unit' => 'ədəd', 'rules' => ['integer' => true]];
-$drawers = ['slug' => 'kart-mb-cekmece-sayi', 'name' => $n('Çəkməcə sayı', 'Количество ящиков', 'Number of drawers'), 'type' => 'decimal', 'unit' => 'ədəd', 'rules' => ['integer' => true]];
+$doors = ['slug' => 'kart-mb-qapi-sayi', 'name' => $n('Qapı sayı', 'Количество дверей', 'Number of doors'), 'type' => 'numeric', 'unit' => 'ədəd', 'rules' => ['integer' => true]];
+$drawers = ['slug' => 'kart-mb-cekmece-sayi', 'name' => $n('Çəkməcə sayı', 'Количество ящиков', 'Number of drawers'), 'type' => 'numeric', 'unit' => 'ədəd', 'rules' => ['integer' => true]];
 
 // «Masa üstü materialı*» (dining and coffee tables).
 $top = ['slug' => 'kart-mb-masaustu', 'name' => $n('Masa üstü materialı', 'Материал столешницы', 'Table top material'), 'type' => 'dropdown', 'required' => true, 'filter' => true,
@@ -222,7 +238,7 @@ $kit = fn (string $code, array $items): array => [
     'options' => [...$opts($items), $none()],
 ] + $hint('Yalnız qiymətə daxil olanlar.', 'Только то, что входит в цену.', 'Only what the price includes.');
 $f = fn (string $code, string $key, array $name, string $type, array $extra = []): array => ['slug' => $cs($code).'-'.$key, 'name' => $name, 'type' => $type] + $extra;
-$count = fn (string $code, string $key, array $name, array $extra = []): array => $extra + ['slug' => $cs($code).'-'.$key, 'name' => $name, 'type' => 'decimal', 'unit' => 'ədəd', 'rules' => ['integer' => true]];
+$count = fn (string $code, string $key, array $name, array $extra = []): array => $extra + ['slug' => $cs($code).'-'.$key, 'name' => $name, 'type' => 'numeric', 'unit' => 'ədəd', 'rules' => ['integer' => true]];
 $yn = fn (string $code, string $key, array $name, array $extra = []): array => ['slug' => $cs($code).'-'.$key, 'name' => $name, 'type' => 'dropdown', 'options' => $yesNo] + $extra;
 $card = fn (string $code, array $name, array $units, array $fields, array $extra = []): array => ['code' => $code, 'name' => $name, 'sale' => 'unit', 'units' => $units, 'fields' => $fields] + $extra;
 $type = fn (string $code, array $list, array $extra = [], string $key = 'tip', ?array $name = null): array => $extra + [
@@ -244,18 +260,18 @@ $data = [
             'slug' => 'divanlar',
             'name' => $n('Divanlar', 'Диваны', 'Sofas'),
             'classes' => [
-                'divan-yumsaq-mebel' => $card('M01_1', $n('Divanlar', 'Диваны', 'Sofas'), $ps, [
+                'divanlar' => $card('M01_1', $n('Divanlar', 'Диваны', 'Sofas'), $ps, [
                     ...$variant,
                     $typeOther('M01_1', [['Düz', 'duz'], ['Künc', 'kunc'], ['U formalı', 'u-formali']], 'forma', $n('Forma', 'Форма', 'Shape')),
                     $type('M01_1', [['Bütöv', 'butov'], ['Modullu', 'modullu']], ['filter' => false], 'qurulus', $n('Quruluş', 'Конструкция', 'Build')),
                     $f('M01_1', 'modullar', $n('Qiymətə daxil olan modullar', 'Модули, входящие в цену', 'Modules in the price'), 'textarea', ['required' => true,
                         'when' => $when('kart-m01-1-qurulus', 'modullu')] + $hint('Hər modul: adı, sayı və ölçüsü; ümumi ölçü yuxarıdakı qabaritdir.', 'Каждый модуль: название, количество, размер; общий размер — габариты выше.', 'Each module: name, count and size; the overall size is above.')),
-                    ...$dims(),
+                    ...$dims('top'),
                     $count('M01_1', 'oturacaq-sayi', $n('Oturacaq sayı', 'Количество мест', 'Seats'), ['unit' => 'nəfər']
                         + $hint('İstehsalçının göstərdiyi say.', 'По данным производителя.', 'As the maker states.')),
                     $f('M01_1', 'kunc-istiqameti', $n('Künc istiqaməti', 'Направление угла', 'Corner side'), 'dropdown', ['options' => [
                         ...$opts([['Sol', 'sol'], ['Sağ', 'sag'], ['Dəyişdirilə bilən', 'deyisdirile-bilen']]), $na,
-                    ]] + $hint('Qarşıdan baxdıqda.', 'Если смотреть спереди.', 'Seen from the front.')),
+                    ], 'when' => $when('kart-m01-1-forma', 'kunc')] + $hint('Qarşıdan baxdıqda.', 'Если смотреть спереди.', 'Seen from the front.')),
                     $nofilter + $frame,
                     ...$upholstery,
                     $filling,
@@ -281,7 +297,7 @@ $data = [
             'slug' => 'kreslolar-puflar-ve-banketkalar',
             'name' => $n('Kreslolar, puflar və banketkalar', 'Кресла, пуфы и банкетки', 'Armchairs, poufs and benches'),
             'classes' => [
-                'kreslo' => $card('M02_1', $n('İnteryer kresloları və reklaynerlər', 'Интерьерные кресла и реклайнеры', 'Armchairs and recliners'), $ps, [
+                'interyer-kreslolari-ve-reklaynerler' => $card('M02_1', $n('İnteryer kresloları və reklaynerlər', 'Интерьерные кресла и реклайнеры', 'Armchairs and recliners'), $ps, [
                     ...$variant,
                     $type('M02_1', [['Standart', 'standart'], ['Reklayner', 'reklayner'], ['Yellənən', 'yellenen'], ['Fırlanan', 'firlanan'], ['Kreslo-çarpayı', 'kreslo-carpayi']]),
                     ...$dims(),
@@ -300,7 +316,7 @@ $data = [
                         'when' => $when('kart-m02-1-idareetme', 'mexaniki', 'elektrik')]),
                     $bedSize + ['when' => $when('kart-m02-1-tip', 'kreslo-carpayi')],
                     ...$look,
-                    ...$load,
+                    ...$load('oturacaq', 'tam-mehsul'),
                     $use,
                     $room,
                     ...$services,
@@ -313,7 +329,7 @@ $data = [
                     ...$upholstery,
                     $storage,
                     ...$look,
-                    ...$load,
+                    ...$load('oturacaq', 'tam-mehsul'),
                     $use,
                     $room,
                     ...$services,
@@ -326,7 +342,7 @@ $data = [
             'slug' => 'stullar-ve-taburetler',
             'name' => $n('Stullar və taburetlər', 'Стулья и табуреты', 'Chairs and stools'),
             'classes' => [
-                'stul' => $card('M03_1', $n('Stullar və taburetlər', 'Стулья и табуреты', 'Chairs and stools'), $ps, [
+                'stullar-ve-taburetler' => $card('M03_1', $n('Stullar və taburetlər', 'Стулья и табуреты', 'Chairs and stools'), $ps, [
                     ...$variant,
                     $type('M03_1', [['Yemək stulu', 'yemek-stulu'], ['Bar stulu', 'bar-stulu'], ['Yarımbar stulu', 'yarimbar-stulu'], ['Taburet', 'taburet']]),
                     ...$dims(),
@@ -339,7 +355,7 @@ $data = [
                         ...$opts([['Yığılan', 'yigilan'], ['Üst-üstə yığılan', 'ust-uste'], ['Fırlanan', 'firlanan'], ['Hündürlük tənzimlənməsi', 'hundurluk']]), $noneX(),
                     ]]),
                     ...$look,
-                    ...$load,
+                    ...$load('oturacaq', 'tam-mehsul'),
                     $use,
                     $room,
                     ...$services,
@@ -352,10 +368,10 @@ $data = [
             'slug' => 'masalar',
             'name' => $n('Masalar', 'Столы', 'Tables'),
             'classes' => [
-                'yemek-masasi' => $card('M04_1', $n('Yemək masaları', 'Обеденные столы', 'Dining tables'), $ps, [
+                'yemek-masalari' => $card('M04_1', $n('Yemək masaları', 'Обеденные столы', 'Dining tables'), $ps, [
                     ...$variant,
                     $typeOther('M04_1', [['Düzbucaqlı', 'duzbucaqli'], ['Dairəvi', 'dairevi'], ['Oval', 'oval'], ['Kvadrat', 'kvadrat']], 'forma', $n('Forma', 'Форма', 'Shape')),
-                    ...$dims(),
+                    ...$dims('top'),
                     $top,
                     $f('M04_1', 'dayaq', $n('Dayaq materialı', 'Материал опоры', 'Base material'), 'dropdown', ['options' => [...$opts([['Ağac', 'agac'], ['Metal', 'metal']]), $other()]]),
                     $type('M04_1', [['Sabit', 'sabit'], ['Uzanan', 'uzanan'], ['Qatlanan', 'qatlanan']], [], 'acilma', $n('Açılma', 'Раскладка', 'Extension')),
@@ -378,7 +394,7 @@ $data = [
                 'jurnal-qehve-masasi' => $card('M04_2', $n('Jurnal, yan və konsol masaları', 'Журнальные, приставные и консольные столы', 'Coffee, side and console tables'), $ps, [
                     ...$variant,
                     $type('M04_2', [['Jurnal', 'jurnal'], ['Yan', 'yan'], ['Konsol', 'konsol'], ['İç-içə masa dəsti', 'ic-ice']]),
-                    ...$dims(),
+                    ...$dims('top'),
                     $top,
                     $nofilter + $frame,
                     ...$look,
@@ -394,7 +410,7 @@ $data = [
                 'yazi-ve-kosmetik-masalar' => $card('M04_3', $n('Yazı və kosmetik masalar', 'Письменные и туалетные столы', 'Desks and dressing tables'), $ps, [
                     ...$variant,
                     $type('M04_3', [['Yazı masası', 'yazi'], ['Kompüter masası', 'komputer'], ['Kosmetik masa', 'kosmetik']]),
-                    ...$dims(),
+                    ...$dims('top'),
                     $body,
                     ...$facade,
                     ...$look,
@@ -413,13 +429,13 @@ $data = [
 
         // ════ 5. Çarpayılar və döşəklər (M05_1–M05_4) ═══════════════════════
         [
-            'slug' => 'dosekler-ve-yataq-levazimatlari',
+            'slug' => 'carpayilar-ve-dosekler',
             'name' => $n('Çarpayılar və döşəklər', 'Кровати и матрасы', 'Beds and mattresses'),
             'classes' => [
                 'carpayilar' => $card('M05_1', $n('Çarpayılar', 'Кровати', 'Beds'), $ps, [
                     ...$variant,
                     $typeOther('M05_1', [['Birnəfərlik', 'birneferlik'], ['İkinəfərlik', 'ikineferlik'], ['İkimərtəbəli', 'ikimertebeli'], ['Qatlanan', 'qatlanan']]),
-                    ...$dims(),
+                    ...$dims('top'),
                     $mattressSize,
                     $frame,
                     ...$upholstery,
@@ -428,7 +444,7 @@ $data = [
                     ])]),
                     $kit('M05_1', [['Döşək', 'dosek'], ['Lamelli baza', 'lamelli-baza'], ['Başlıq', 'basliq'], ['Qaldırıcı mexanizm', 'qaldirici']]),
                     ...$look,
-                    ...$load,
+                    ...$load('yataq-yeri', 'tam-mehsul'),
                     $delivered,
                     $use,
                     ...$services,
@@ -460,14 +476,14 @@ $data = [
                     $nofilter + $frame,
                     ...$upholstery,
                     $type('M05_3', [['Divara', 'divara'], ['Çarpayıya', 'carpayiya'], ['Sərbəst dayanan', 'serbest']], [], 'berkitme', $n('Bərkitmə', 'Крепление', 'Fixing')),
-                    $f('M05_3', 'carpayi-eni', $n('Uyğun çarpayı eni', 'Подходящая ширина кровати', 'Bed width'), 'decimal', ['unit' => 'mm', 'required' => true, 'filter' => 'secondary',
+                    $f('M05_3', 'carpayi-eni', $n('Uyğun çarpayı eni, minimum', 'Подходящая ширина кровати, минимум', 'Bed width, minimum'), 'decimal', ['unit' => 'mm', 'required' => true, 'filter' => 'secondary',
                         'rules' => ['lte' => 'kart-m05-3-carpayi-eni-maks']] + $hint('Standart ölçü və ya minimum.', 'Стандартный размер или минимум.', 'The standard size or the minimum.')),
-                    $f('M05_3', 'carpayi-eni-maks', $n('Uyğun çarpayı eni, maksimum', 'Ширина кровати, максимум', 'Bed width, maximum'), 'decimal', ['unit' => 'mm']),
+                    $f('M05_3', 'carpayi-eni-maks', $n('Uyğun çarpayı eni, maksimum', 'Подходящая ширина кровати, максимум', 'Bed width, maximum'), 'decimal', ['unit' => 'mm']),
                     $kit('M05_3', [['Bərkidicilər', 'berkidiciler'], ['Yan panellər', 'yan-paneller']]),
                     ...$look,
                     ...$services,
                 ]),
-                'carpayi-esasi-ortopedik' => $card('M05_4', $n('Çarpayı bazaları', 'Основания кроватей', 'Bed bases'), $ps, [
+                'carpayi-bazalari' => $card('M05_4', $n('Çarpayı bazaları', 'Основания кроватей', 'Bed bases'), $ps, [
                     ...$variant,
                     $type('M05_4', [['Lamelli', 'lamelli'], ['Bütöv', 'butov'], ['Tənzimlənən', 'tenzimlenen']]),
                     ...$dims(),
@@ -479,7 +495,7 @@ $data = [
                     $count('M05_4', 'lamel-sayi', $n('Lamellərin sayı', 'Количество ламелей', 'Number of slats'), ['when' => $when('kart-m05-4-tip', 'lamelli')]),
                     $kit('M05_4', [['Ayaqlar', 'ayaqlar'], ['Qaldırıcı', 'qaldirici'], ['İdarəetmə pultu', 'pult']]),
                     $tech,
-                    ...$load,
+                    ...$load('yataq-yeri', 'tam-mehsul'),
                     ...$services,
                 ]),
             ],
@@ -494,7 +510,7 @@ $data = [
                     ...$variant,
                     $type('M06_1', [['Sərbəst dayanan', 'serbest'], ['Daxilə quraşdırılan', 'daxile']], [], 'qurasdirma', $n('Quraşdırma', 'Установка', 'Installation')),
                     $type('M06_1', [['Açılan', 'acilan'], ['Sürüşən', 'surusen'], ['Qatlanan', 'qatlanan'], ['Qapısız', 'qapisiz']], [], 'qapi-sistemi', $n('Qapı sistemi', 'Система дверей', 'Door system')),
-                    ...$dims(),
+                    ...$dims('top'),
                     $body,
                     ...$facade,
                     $doors,
@@ -508,11 +524,14 @@ $data = [
                     $room,
                     ...$services,
                 ]),
-                'qarderob-sistemi-saxlama-sistemi' => $card('M06_2', $n('Qarderob sistemləri', 'Гардеробные системы', 'Closet systems'), $ps, [
+                'qarderob-sistemleri' => $card('M06_2', $n('Qarderob sistemləri', 'Гардеробные системы', 'Closet systems'), $ps, [
                     ...$variant,
                     $type('M06_2', [['Korpuslu', 'korpuslu'], ['Dirəkli', 'direkli'], ['Relsli', 'relsli'], ['Modullu', 'modullu']], [], 'qurulus', $n('Quruluş', 'Конструкция', 'Build')),
                     ...$dims(false, $hint('Ümumi ölçü; künc modelində tərəflər aşağıda ayrıca.', 'Общий размер; у угловой модели стороны — ниже.', 'Overall size; corner sides go below.')),
-                    $f('M06_2', 'kunc-terefler', $n('Künc modelində tərəflərin ölçüləri', 'Размеры сторон угловой модели', 'Corner model side sizes'), 'text')
+                    // A corner side size is asked of a corner / U-shaped system only (TZ 02.12.2026 §4).
+                    $type('M06_2', [['Düz', 'duz'], ['Künc', 'kunc'], ['U formalı', 'u-formali']], [], 'forma', $n('Forma', 'Форма', 'Shape')),
+                    $f('M06_2', 'kunc-terefler', $n('Künc modelində tərəflərin ölçüləri', 'Размеры сторон угловой модели', 'Corner model side sizes'), 'text',
+                        ['when' => $when('kart-m06-2-forma', 'kunc', 'u-formali')])
                         + $hint('Hər tərəfin eni, mm (məs. «2400 + 1800»).', 'Ширина каждой стороны, мм.', 'Each side’s width, mm.'),
                     $body,
                     $f('M06_2', 'montaj', $n('Montaj', 'Монтаж', 'Mounting'), 'dropdown', ['required' => true, 'options' => $opts([
@@ -524,7 +543,7 @@ $data = [
                     $setContents + ['required' => true],
                     $tech,
                     ...$look,
-                    ...$load,
+                    ...$load('ref', 'stanq', 'tam-mehsul'),
                     $use,
                     ...$services,
                 ]),
@@ -536,7 +555,7 @@ $data = [
             'slug' => 'komodlar-tumbalar-ve-bufetler',
             'name' => $n('Komodlar, tumbalar və bufetlər', 'Комоды, тумбы и буфеты', 'Chests, cabinets and sideboards'),
             'classes' => [
-                'komod' => $card('M07_1', $n('Komodlar və tumbalar', 'Комоды и тумбы', 'Chests of drawers and cabinets'), $ps, [
+                'komodlar-ve-tumbalar' => $card('M07_1', $n('Komodlar və tumbalar', 'Комоды и тумбы', 'Chests of drawers and cabinets'), $ps, [
                     ...$variant,
                     $typeOther('M07_1', [['Komod', 'komod'], ['Yataqyanı tumba', 'yataqyani-tumba'], ['TV tumbası', 'tv-tumbasi']]),
                     ...$dims(),
@@ -577,7 +596,7 @@ $data = [
             'slug' => 'stellajlar-ve-refler',
             'name' => $n('Stellajlar və rəflər', 'Стеллажи и полки', 'Shelving units and shelves'),
             'classes' => [
-                'stellaj-kitab-skafi' => $card('M08_1', $n('Stellajlar', 'Стеллажи', 'Shelving units'), $ps, [
+                'stellajlar' => $card('M08_1', $n('Stellajlar', 'Стеллажи', 'Shelving units'), $ps, [
                     ...$variant,
                     ...$dims(),
                     $body,
@@ -602,7 +621,7 @@ $data = [
                     $kit('M08_2', [['Kronşteyn', 'kronsteyn'], ['Bərkidici dəst', 'berkidici-dest']]),
                     $tech,
                     ...$look,
-                    ...$load,
+                    ...$load('ref', 'tam-mehsul'),
                     $f('M08_2', 'montaj-serti', $n('Montaj şərti', 'Условие монтажа', 'Mounting condition'), 'text', [
                         'when' => $when('kart-mb-yuk-aid', 'oturacaq', 'ref', 'hisse', 'tam-mehsul')]
                         + $hint('Yük həddi rəf, bərkidici və divar əsasından asılıdır: hansı divar və bərkidici ilə (məs. «beton / kərpic, dübel 8 mm»).', 'Нагрузка зависит от полки, крепежа и основания стены: при каком основании и крепеже.', 'The load depends on shelf, fixings and wall: for which wall and fixings.')),
@@ -615,10 +634,10 @@ $data = [
 
         // ════ 9. Mətbəx mebeli (M09_1–M09_3) ════════════════════════════════
         [
-            'slug' => 'hazir-metbexler-ve-saxlama-sistemleri',
+            'slug' => 'metbex-mebeli',
             'name' => $n('Mətbəx mebeli', 'Кухонная мебель', 'Kitchen furniture'),
             'classes' => [
-                'metbex-mebel-desti-hazir-hell' => $card('M09_1', $n('Mətbəx dəstləri və sifariş mətbəxləri', 'Кухонные гарнитуры и кухни на заказ', 'Kitchen sets and made-to-order kitchens'), ['set', 'lm'], [
+                'metbex-destleri' => $card('M09_1', $n('Mətbəx dəstləri və sifariş mətbəxləri', 'Кухонные гарнитуры и кухни на заказ', 'Kitchen sets and made-to-order kitchens'), ['set', 'lm'], [
                     ...$variant,
                     $typeOther('M09_1', [['Düz', 'duz'], ['L', 'l'], ['U', 'u'], ['Paralel', 'paralel'], ['Adalı', 'adali']], 'plan', $n('Plan forması', 'Планировка', 'Layout')),
                     $f('M09_1', 'xett-uzunluqlari', $n('Xətlərin uzunluğu', 'Длина линий', 'Run lengths'), 'text', ['required' => true]
@@ -664,7 +683,7 @@ $data = [
                     $use,
                     ...$services,
                 ]),
-                'metbex-adasi-bar-stendi' => $card('M09_3', $n('Mətbəx adaları', 'Кухонные острова', 'Kitchen islands'), $ps, [
+                'metbex-adalari' => $card('M09_3', $n('Mətbəx adaları', 'Кухонные острова', 'Kitchen islands'), $ps, [
                     ...$variant,
                     ...$dims(),
                     $body,
@@ -687,10 +706,10 @@ $data = [
 
         // ════ 10. Dəhliz mebeli (M10_1–M10_3) ═══════════════════════════════
         [
-            'slug' => 'dehliz-ve-qarderob-otaqlari',
+            'slug' => 'dehliz-mebeli',
             'name' => $n('Dəhliz mebeli', 'Мебель для прихожей', 'Hallway furniture'),
             'classes' => [
-                'ayaqqabi-tumbasi-dehliz-pufu' => $card('M10_1', $n('Ayaqqabı dolabları', 'Обувные шкафы', 'Shoe cabinets'), $ps, [
+                'ayaqqabi-dolablari' => $card('M10_1', $n('Ayaqqabı dolabları', 'Обувные шкафы', 'Shoe cabinets'), $ps, [
                     ...$variant,
                     ...$dims(),
                     $body,
@@ -713,7 +732,7 @@ $data = [
                     $count('M10_2', 'qarmaq-sayi', $n('Qarmaq sayı', 'Количество крючков', 'Number of hooks')),
                     $kit('M10_2', [['Rəf', 'ref'], ['Oturacaq', 'oturacaq'], ['Güzgü', 'guzgu']]),
                     ...$look,
-                    ...$load,
+                    ...$load('qarmaq', 'ref', 'tam-mehsul'),
                     $delivered,
                     $use,
                     ...$services,
@@ -753,7 +772,7 @@ $data = [
                     $use,
                     ...$services,
                 ]),
-                'guzgu-vanna-otagi-ucun-guzgulu-skaf' => $card('M11_2', $n('Hamam dolabları və güzgülü dolablar', 'Шкафы и зеркальные шкафы для ванной', 'Bathroom cabinets and mirror cabinets'), $ps, [
+                'hamam-dolablari' => $card('M11_2', $n('Hamam dolabları və güzgülü dolablar', 'Шкафы и зеркальные шкафы для ванной', 'Bathroom cabinets and mirror cabinets'), $ps, [
                     ...$variant,
                     $type('M11_2', [['Penal', 'penal'], ['Asma dolab', 'asma-dolab'], ['Güzgülü dolab', 'guzgulu-dolab']]),
                     ...$dims(),
@@ -785,10 +804,13 @@ $data = [
                     ...$dims(),
                     $mattressSize + $hint('Döşək ölçüsü.', 'Размер матраса.', 'Mattress size.'),
                     $frame,
-                    $f('M12_1', 'yas-min', $n('İstehsalçının yaş aralığı: minimum', 'Возраст по производителю: от', 'Maker’s age range: from'), 'decimal', [
-                        'rules' => ['lte' => 'kart-m12-1-yas-maks']] + $hint('Yalnız istehsalçı təlimatından; vahid aşağıda.', 'Только из инструкции производителя; единица ниже.', 'From the maker’s manual only; unit below.')),
-                    $f('M12_1', 'yas-maks', $n('İstehsalçının yaş aralığı: maksimum', 'Возраст по производителю: до', 'Maker’s age range: to'), 'decimal'),
+                    // The unit is the answer of «Yaş vahidi» and shows next to the figures
+                    // on the page («3–6 il»), not as a row of its own (TZ 02.12.2026 §4).
                     $f('M12_1', 'yas-vahidi', $n('Yaş vahidi', 'Единица возраста', 'Age unit'), 'dropdown', ['options' => $opts([['Ay', 'ay'], ['İl', 'il']])]),
+                    $f('M12_1', 'yas-min', $n('İstehsalçının yaş aralığı, minimum', 'Возраст по производителю, минимум', 'Maker’s age range, minimum'), 'decimal', [
+                        'rules' => ['lte' => 'kart-m12-1-yas-maks', 'unit_from' => 'kart-m12-1-yas-vahidi']] + $hint('Yalnız istehsalçı təlimatından; vahid yuxarıda seçilir.', 'Только из инструкции производителя; единица выбирается выше.', 'From the maker’s manual only; the unit is chosen above.')),
+                    $f('M12_1', 'yas-maks', $n('İstehsalçının yaş aralığı, maksimum', 'Возраст по производителю, максимум', 'Maker’s age range, maximum'), 'decimal', [
+                        'rules' => ['unit_from' => 'kart-m12-1-yas-vahidi']]),
                     $f('M12_1', 'yanliq', $n('Qoruyucu yanlıq', 'Защитный бортик', 'Safety rail'), 'dropdown', ['options' => [
                         ...$opts([['Yoxdur', 'yoxdur'], ['Çıxarılan', 'cixarilan'], ['Sabit', 'sabit']]), $ns,
                     ]]),
@@ -797,7 +819,7 @@ $data = [
                     $kit('M12_1', [['Döşək', 'dosek'], ['Baza', 'baza'], ['Nərdivan', 'nerdivan'], ['Yanlıq', 'yanliq'], ['Çəkməcə', 'cekmece']]),
                     $tech,
                     ...$look,
-                    ...$load,
+                    ...$load('yataq-yeri', 'tam-mehsul'),
                     $f('M12_1', 'ust-yuk', $n('Üst yatağın yük həddi', 'Нагрузка на верхний ярус', 'Upper bunk load limit'), 'decimal', ['unit' => 'kg',
                         'when' => $when('kart-m12-1-tip', 'ikimertebeli', 'cardaq')] + $hint('İstehsalçı təlimatından; üst yataq ayrıca yoxlanılır.', 'Из инструкции производителя; верхний ярус отдельно.', 'From the maker’s manual; the upper bunk separately.')),
                     ...$services,
@@ -806,26 +828,26 @@ $data = [
                     ...$variant,
                     $type('M12_2', [['Masa', 'masa'], ['Stul', 'stul'], ['Masa-stul dəsti', 'dest']], [], 'mehsul', $n('Məhsul', 'Изделие', 'Item')),
                     ...$dims(),
-                    $f('M12_2', 'masa-min', $n('Masa üstünün hündürlüyü: minimum', 'Высота столешницы: минимум', 'Table top height: minimum'), 'decimal', ['unit' => 'mm',
+                    $f('M12_2', 'masa-min', $n('Masa üstünün hündürlüyü, minimum', 'Высота столешницы, минимум', 'Table top height, minimum'), 'decimal', ['unit' => 'mm',
                         'when' => $when('kart-m12-2-mehsul', 'masa', 'dest'), 'rules' => ['lte' => 'kart-m12-2-masa-maks']]),
-                    $f('M12_2', 'masa-maks', $n('Masa üstünün hündürlüyü: maksimum', 'Высота столешницы: максимум', 'Table top height: maximum'), 'decimal', ['unit' => 'mm',
+                    $f('M12_2', 'masa-maks', $n('Masa üstünün hündürlüyü, maksimum', 'Высота столешницы, максимум', 'Table top height, maximum'), 'decimal', ['unit' => 'mm',
                         'when' => $when('kart-m12-2-mehsul', 'masa', 'dest')]),
-                    $f('M12_2', 'oturacaq-min', $n('Oturacaq hündürlüyü: minimum', 'Высота сиденья: минимум', 'Seat height: minimum'), 'decimal', ['unit' => 'mm',
+                    $f('M12_2', 'oturacaq-min', $n('Oturacaq hündürlüyü, minimum', 'Высота сиденья, минимум', 'Seat height, minimum'), 'decimal', ['unit' => 'mm',
                         'when' => $when('kart-m12-2-mehsul', 'stul', 'dest'), 'rules' => ['lte' => 'kart-m12-2-oturacaq-maks']]),
-                    $f('M12_2', 'oturacaq-maks', $n('Oturacaq hündürlüyü: maksimum', 'Высота сиденья: максимум', 'Seat height: maximum'), 'decimal', ['unit' => 'mm',
+                    $f('M12_2', 'oturacaq-maks', $n('Oturacaq hündürlüyü, maksimum', 'Высота сиденья, максимум', 'Seat height, maximum'), 'decimal', ['unit' => 'mm',
                         'when' => $when('kart-m12-2-mehsul', 'stul', 'dest')]),
-                    $f('M12_2', 'boy-min', $n('İstehsalçının boy tövsiyəsi: minimum', 'Рост по производителю: от', 'Maker’s height range: from'), 'decimal', ['unit' => 'sm',
+                    $f('M12_2', 'boy-min', $n('İstehsalçının boy tövsiyəsi, minimum', 'Рост по производителю, минимум', 'Maker’s height range, minimum'), 'decimal', ['unit' => 'sm',
                         'rules' => ['lte' => 'kart-m12-2-boy-maks']]),
-                    $f('M12_2', 'boy-maks', $n('İstehsalçının boy tövsiyəsi: maksimum', 'Рост по производителю: до', 'Maker’s height range: to'), 'decimal', ['unit' => 'sm']),
+                    $f('M12_2', 'boy-maks', $n('İstehsalçının boy tövsiyəsi, maksimum', 'Рост по производителю, максимум', 'Maker’s height range, maximum'), 'decimal', ['unit' => 'sm']),
                     $yn('M12_2', 'maillik', $n('Masa üstünün maililik tənzimlənməsi', 'Регулировка наклона столешницы', 'Tilting table top'), [
                         'when' => $when('kart-m12-2-mehsul', 'masa', 'dest')]),
                     $setContents + ['required' => true, 'when' => $when('kart-m12-2-mehsul', 'dest')],
                     $frame,
                     ...$look,
-                    ...$load,
+                    ...$load('oturacaq', 'masaustu', 'tam-mehsul'),
                     ...$services,
                 ]),
-                'usaq-skafi-penal' => $card('M12_3', $n('Uşaq saxlama mebeli və dəstləri', 'Детская мебель для хранения и комплекты', 'Children’s storage furniture and sets'), $ps, [
+                'usaq-saxlama-mebeli-ve-destleri' => $card('M12_3', $n('Uşaq saxlama mebeli və dəstləri', 'Детская мебель для хранения и комплекты', 'Children’s storage furniture and sets'), $ps, [
                     ...$variant,
                     $type('M12_3', [['Şkaf', 'skaf'], ['Komod', 'komod'], ['Oyuncaq stellajı', 'oyuncaq-stellaji'], ['Otaq dəsti', 'otaq-desti']]),
                     ...$dims(),
@@ -881,11 +903,11 @@ $data = [
                     ]]),
                     $type('M13_2', [['Təkərli', 'tekerli'], ['Ayaqlı', 'ayaqli'], ['Xizək tipli', 'xizek']], [], 'baza', $n('Baza', 'Основание', 'Base')),
                     ...$look,
-                    ...$load,
+                    ...$load('oturacaq', 'tam-mehsul'),
                     $use,
                     ...$services,
                 ]),
-                'ofis-skafi-stellaj-tumba' => $card('M13_3', $n('Ofis saxlama mebeli', 'Офисная мебель для хранения', 'Office storage furniture'), $ps, [
+                'ofis-saxlama-mebeli' => $card('M13_3', $n('Ofis saxlama mebeli', 'Офисная мебель для хранения', 'Office storage furniture'), $ps, [
                     ...$variant,
                     $type('M13_3', [['Sənəd dolabı', 'sened-dolabi'], ['Mobil tumba', 'mobil-tumba'], ['Şəxsi saxlama dolabı', 'sexsi-dolab'], ['Arxiv stellajı', 'arxiv-stellaji']]),
                     ...$dims(),
@@ -893,7 +915,7 @@ $data = [
                     $count('M13_3', 'bolme-sayi', $n('Bölmə və ya çəkməcə sayı', 'Количество секций или ящиков', 'Compartments or drawers')),
                     $lock,
                     ...$look,
-                    ...$load,
+                    ...$load('ref', 'cekmece', 'tam-mehsul'),
                     $delivered,
                     $use,
                     ...$services,
@@ -906,7 +928,7 @@ $data = [
             'slug' => 'kommersiya-mekanlari-ucun-mebel',
             'name' => $n('Kommersiya məkanları üçün mebel', 'Мебель для коммерческих помещений', 'Commercial furniture'),
             'classes' => [
-                'resepsion-stendi' => $card('M14_1', $n('Resepşn və bar piştaxtaları', 'Стойки ресепшн и барные стойки', 'Reception and bar counters'), $ps, [
+                'resepsn-ve-bar-pistaxtalari' => $card('M14_1', $n('Resepşn və bar piştaxtaları', 'Стойки ресепшн и барные стойки', 'Reception and bar counters'), $ps, [
                     ...$variant,
                     $type('M14_1', [['Resepşn', 'resepsn'], ['Bar', 'bar'], ['Xidmət piştaxtası', 'xidmet']], [], 'teyinat', $n('Təyinat', 'Назначение', 'Purpose')),
                     $typeOther('M14_1', [['Düz', 'duz'], ['Künc', 'kunc'], ['U formalı', 'u-formali'], ['Əyri', 'eyri']], 'forma', $n('Forma', 'Форма', 'Shape')),
@@ -931,7 +953,7 @@ $data = [
                     $lock,
                     $lighting,
                     ...$look,
-                    ...$load,
+                    ...$load('ref', 'tam-mehsul'),
                     $delivered,
                     ...$services,
                 ]),
@@ -973,7 +995,7 @@ $data = [
                     ]]),
                     $kit('M15_1', [['Yastıq', 'yastiq'], ['Qoruyucu örtük', 'ortuk']]),
                     ...$look,
-                    ...$load,
+                    ...$load('oturacaq', 'masaustu', 'tam-mehsul'),
                     ...$services,
                 ]),
                 'sezlonqlar-ve-bag-mebel-destleri' => $card('M15_2', $n('Şezlonqlar və bağ mebel dəstləri', 'Шезлонги и комплекты садовой мебели', 'Sun loungers and garden furniture sets'), $ps, [
@@ -986,7 +1008,7 @@ $data = [
                     $setContents + ['required' => true, 'when' => $when('kart-m15-2-tip', 'dest')],
                     $kit('M15_2', [['Yastıq', 'yastiq'], ['Döşək', 'dosek'], ['Qoruyucu örtük', 'ortuk']]),
                     ...$look,
-                    ...$load,
+                    ...$load('oturacaq', 'tam-mehsul'),
                     ...$services,
                 ]),
             ],
@@ -996,7 +1018,7 @@ $data = [
         // «Mətbəx texnikası ayrıca məhsul kimi bu bölməyə daxil edilmir»; sinks are santexnika's,
         // the backsplash panel is a wall finish. After the furniture file's groups (15–26).
         [
-            'slug' => 'metbexler-ve-iceriqurasdirilan-texnika',
+            'slug' => 'metbex-texnikasi-ve-moykalar',
             'name' => $n('Mətbəx texnikası və moykalar', 'Кухонная техника и мойки', 'Kitchen appliances and sinks'),
             'sort_order' => 27,
             'plain' => [
@@ -1017,18 +1039,18 @@ $data = [
     // product gets the old class as the card's type answer.
     'merge' => [
         'carpayilar-skaflar-masalar-stullar-korpus-mebeli' => 'carpayilar',
-        'bar-stulu' => ['into' => 'stul', 'set' => ['kart-m03-1-tip' => 'bar-stulu']],
-        'carpayiyani-tumba' => ['into' => 'komod', 'set' => ['kart-m07-1-tip' => 'yataqyani-tumba']],
-        'tv-tumbasi-media-sistemi' => ['into' => 'komod', 'set' => ['kart-m07-1-tip' => 'tv-tumbasi']],
+        'bar-stulu' => ['into' => 'stullar-ve-taburetler', 'set' => ['kart-m03-1-tip' => 'bar-stulu']],
+        'carpayiyani-tumba' => ['into' => 'komodlar-ve-tumbalar', 'set' => ['kart-m07-1-tip' => 'yataqyani-tumba']],
+        'tv-tumbasi-media-sistemi' => ['into' => 'komodlar-ve-tumbalar', 'set' => ['kart-m07-1-tip' => 'tv-tumbasi']],
         'divar-mebeli-modul-saxlama-sistemi-qonaq-otagi' => ['into' => 'bufetler-ve-vitrinalar', 'set' => ['kart-m07-2-tip' => 'servant']],
         'surusen-qapili-skaf' => ['into' => 'skaflar', 'set' => ['kart-m06-1-qapi-sistemi' => 'surusen']],
-        'vanna-otagi-ucun-penal' => ['into' => 'guzgu-vanna-otagi-ucun-guzgulu-skaf', 'set' => ['kart-m11-2-tip' => 'penal']],
+        'vanna-otagi-ucun-penal' => ['into' => 'hamam-dolablari', 'set' => ['kart-m11-2-tip' => 'penal']],
     ],
 
     // Emptied by the moves. 71 and 73 are emptied by mebel_furnitura.php (imported first);
     // 74's only class (moykalar) joins the appliances group above.
     'retire_groups' => [
-        'mebel-pliteleri-ve-fasadlari', 'korpus-ve-yumsaq-mebel', 'mebel-furniturasi-ve-mexanizmleri', 'metbex-texnikasi-ve-moykalar',
+        'mebel-pliteleri-ve-fasadlari', 'korpus-ve-yumsaq-mebel', 'mebel-furniturasi-ve-mexanizmleri', 'metbex-texnikasi-ve-moykalar-kohne',
         'qonaq-otagi', 'yataq-otagi', 'yemek-qrupu',
     ],
 ];

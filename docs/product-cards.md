@@ -411,6 +411,43 @@ Mənbə: `TZ_Istilik_ventilyasiya_bolmesi_30.11.2026.docx`, `TZ_Elektrik_bolmesi
 - **Aralıq.** `lte`/`lt` ilə bağlı min–maks cütü bir sətirdə göstərilir: «Nominal gərginlik — 220–240 V». Dəyərlər bərabərdirsə, bir dəyər yazılır.
 - **Vahid.** Bütün məhsullarda «/ ədəd» formatında, kiçik hərflə yazılır. m² ilə satılan məhsulda stokun yanında «≈ m²» göstərilmir.
 
+## Mebel auditi (02.12.2026)
+
+Mənbə: `TZ_Mebel_bolmesi_02.12.2026.docx`. Miqrasiyalar: `2026_12_02_100000_rename_mebel_slugs`, `2026_12_02_100100_apply_mebel_audit`.
+
+**Seçim dəyərlərinin ru/en tərcüməsi (bütün bölmələr).**
+- **Lüğət.** Kart fayllarında `$a('Düz')` kimi yalnız az yazılan seçimlərin tərcüməsi bir lüğətdədir: `database/seeders/data/product_cards/option_values.php` (az → [ru, en], 2783 dəyər).
+- **Tətbiqi.** `CardValues::complete()` lüğəti importda tətbiq edir, `CardValues::fillStored()` isə bazada qalan bütün seçimlərə (miqrasiya və `ProductCardSeeder`). Seçimdə tərcümə artıq varsa, o saxlanır.
+- **Yeni dəyər.** Faylda yeni az dəyər yaranırsa, lüğətə də əlavə olunur.
+- **Vahidlər.** Söz vahidləri (ədəd, nəfər, ay, il, saat, sm, kq…) `CardUnits::label()` ilə cari dildə göstərilir. Kart sxemi, filtr və köhnə xüsusiyyətlər cədvəli bundan istifadə edir. SI işarələri (mm, kg, W) hər dildə eynidir.
+
+**Yeni qaydalar.**
+- **`rules.offer`.** Ortaq atributun bu sinifdə göstərilən seçimləri. Mebeldə «İcazə verilən yük nəyə aiddir» hər kartda yalnız öz hissələrini göstərir: oturacaq, yataq yeri, rəf, çəkməcə, ştanq, qarmaq, masa üstü və tam məhsul.
+- **`rules.unit_from`.** Rəqəmin vahidi başqa bir dropdown cavabından götürülür. Uşaq çarpayısında «Yaş vahidi = İl» seçiləndə səhifədə «3–6 il» yazılır, vahid ayrıca sətir kimi çıxmır.
+
+**Kartlar.**
+- **Furnitura xidməti.** Xidmət atributunun adı «Quraşdırma xidməti» oldu (`kart-mf-montaj-xidmeti`), quraşdırma üsulu isə «Montaj» olaraq qaldı.
+- **Min/maks adları.** «…, minimum / maksimum» formatına keçdi (M05_3, M12_1, M12_2).
+- **Künc sahələri.** Künc sahələri yalnız künc modeldə görünür. M06_2-yə «Forma» sahəsi əlavə olundu.
+- **Saylar.** Say sahələrinin tipi indi «Rəqəm»dir (`numeric`).
+- **En filtri.** Divan, masa, çarpayı və şkaf kartlarında «En» açıq filtrdir: `$dims('top')`.
+
+**Admin formu.** «Ölçü (a × b)» sahəsinin hissələri atributun adından götürülür. Məsələn, «Kəsik ölçüsü (en × hündürlük)» üçün hissələr «en» və «hündürlük» adlanır (`CardForm::sizePartNames`). Ölçüyə mətn yazılanda «rəqəm olmalıdır» xətası çıxır.
+
+**Qrup filtrləri.** İki sinfin eyni adlı ayrı atributları ayrı bloklarda qalır, amma blokun adına sinfin adı əlavə olunur: «Tip — Yazı və kosmetik masalar». Bloklar birləşdirilmir, çünki ayrı atributlar üzrə filtr «və» ilə işləyir və nəticə boş çıxardı.
+
+**Çatdırılma və qaytarma.** Məhsul səhifəsindəki bloklar `CardPresenter::assurance()` ilə qurulur:
+- kartın «Çatdırılma» cavabı məhsulun `free_delivery` bayrağından üstündür: «Qiymətə daxildir» seçiləndə öz bloku çıxır, «Ayrıca» və «Təklif edilmir» seçiləndə blok çıxmır;
+- fərdi ölçü və ya sifarişlə hazırlanan məhsulda 14 günlük qaytarma bloku çıxmır;
+- heç bir bayraq yoxdursa, blok da yoxdur. Əvvəl belə halda hər iki blok göstərilirdi.
+
+**Slug-lar.** 4 qrupun və 19 sinfin slug-ı dəyişdi. `CatalogSlugRedirect::rename` indi `card_settings.merged_into` istinadlarını da yeniləyir. Bağlı köhnə 74-cü qrup `metbex-texnikasi-ve-moykalar-kohne` adını aldı, çünki onun slug-ı 78-ci qrupa verildi.
+
+**Edilmədi (müştəri qərarı gözlənilir).**
+- **Kartsız 10 sinif** (153, 166, 167, 162, 169–174). Excel bunları açıq şəkildə kataloqdan kənarda saxlayır: «Mətbəx texnikası ayrıca məhsul kimi bu bölməyə daxil edilmir», «Xam MDF, LDSP, faner… daxil deyil». Parametrləri müştəri göndərəcək.
+- **162 təkrarı.** 162-ci sinif 170–174 sinifləri və Santexnikadakı 317-ci sinif ilə təkrarlanır.
+- **Bağ mebeli.** Mebeldə 527/528, Landşaftda 425/426 eyni məhsulları əhatə edir.
+
 ## Agent yoxlaması (18.11.2026)
 
 Üç Excel üzrə 6 agent (3 admin, 3 satıcı+alıcı) lokal saytda məhsul əlavə etdi. Düzəlişlər

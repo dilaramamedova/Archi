@@ -101,6 +101,8 @@ return [
         // Product page
         'page.brand' => $r('Brend', 'Бренд', 'Brand'),
         'page.document' => $r('Sənədə bax', 'Открыть документ', 'View document'),
+        'page.delivery_included' => $r('Çatdırılma qiymətə daxildir', 'Доставка включена в цену', 'Delivery included'),
+        'page.delivery_included_note' => $r('Satıcının göstərdiyi kimi', 'По данным продавца', 'As the seller states'),
         'page.coverage' => $r('Örtmə sahəsi', 'Площадь покрытия', 'Coverage'),
         'page.sku' =>$r('Artikul', 'Артикул', 'Article no.'),
         'page.lead_time' => $r(':days gün ərzində hazır olur', 'Готово за :days дн.', 'Ready in :days days'),

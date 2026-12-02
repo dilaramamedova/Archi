@@ -270,18 +270,21 @@
           <button class="pd-wish" id="pdWish" data-liked="{{ $isWished ? 'true' : 'false' }}" aria-pressed="{{ $isWished ? 'true' : 'false' }}" aria-label="{{ t('product.info.wish') }}"><img src="/assets/icon-heart-pointed.svg" alt=""></button>
         </div>
 
-        <div class="pd-assure">
-          @if ($product->free_delivery)
-          <div class="a"><span class="ic"><img src="/assets/icon-check-green.svg" alt=""></span><div><div class="t1">{{ t('product.info.delivery_t1') }}</div><div class="t2">{{ t('product.info.delivery_t2') }}</div></div></div>
+        {{-- Only what this product promises: its own flags, the card's «Çatdırılma»
+             answer, no return on a made-to-size item (TZ Mebel 02.12.2026 §7). --}}
+        @php $assure = \App\Services\ProductCard\CardPresenter::assurance($product); @endphp
+        @if ($assure['delivery'] === 'daxildir' || $assure['free_delivery'] || $assure['returns'])
+        <div class="pd-assure" data-assure>
+          @if ($assure['delivery'] === 'daxildir')
+          <div class="a" data-assure-delivery="included"><span class="ic"><img src="/assets/icon-check-green.svg" alt=""></span><div><div class="t1">{{ t('product-card.page.delivery_included') }}</div><div class="t2">{{ t('product-card.page.delivery_included_note') }}</div></div></div>
+          @elseif ($assure['free_delivery'])
+          <div class="a" data-assure-delivery="free"><span class="ic"><img src="/assets/icon-check-green.svg" alt=""></span><div><div class="t1">{{ t('product.info.delivery_t1') }}</div><div class="t2">{{ t('product.info.delivery_t2') }}</div></div></div>
           @endif
-          @if ($product->return_14_days)
-          <div class="a"><span class="ic"><img src="/assets/icon-check-green.svg" alt=""></span><div><div class="t1">{{ t('product.info.return_t1') }}</div><div class="t2">{{ t('product.info.return_t2') }}</div></div></div>
-          @endif
-          @if (!$product->free_delivery && !$product->return_14_days)
-          <div class="a"><span class="ic"><img src="/assets/icon-check-green.svg" alt=""></span><div><div class="t1">{{ t('product.info.delivery_t1') }}</div><div class="t2">{{ t('product.info.delivery_t2') }}</div></div></div>
-          <div class="a"><span class="ic"><img src="/assets/icon-check-green.svg" alt=""></span><div><div class="t1">{{ t('product.info.return_t1') }}</div><div class="t2">{{ t('product.info.return_t2') }}</div></div></div>
+          @if ($assure['returns'])
+          <div class="a" data-assure-return><span class="ic"><img src="/assets/icon-check-green.svg" alt=""></span><div><div class="t1">{{ t('product.info.return_t1') }}</div><div class="t2">{{ t('product.info.return_t2') }}</div></div></div>
           @endif
         </div>
+        @endif
 
         {{-- seller / store --}}
         @php

@@ -212,9 +212,12 @@ final class CardForm
                     $open = $listed && ! empty($f['rules']['open']);
                     $other = fn (callable $get): bool => $open && $get("{$base}.pair") === CardSchema::OTHER_SIZE;
                     [$lengths, $widths] = CardSchema::sizeParts($f['presets']);
+                    // The parts are named by the attribute: «Kəsik ölçüsü (en × hündürlük)»
+                    // asks for en and hündürlük, not «uzunluq / en».
+                    [$first, $second] = self::sizePartNames($f['name']);
                     $part = fn (string $path, string $partLabel, array $values) => $listed && ! $open
                         ? Forms\Components\Select::make($path)->label($partLabel)->options(self::choices($values))
-                        : Forms\Components\TextInput::make($path)->label($partLabel);
+                        : Forms\Components\TextInput::make($path)->label($partLabel)->inputMode('decimal');
 
                     // With a list: one «L × W» choice; a mixed-length format picks min,
                     // max and width from the listed values. Without: typed numbers.
@@ -231,15 +234,15 @@ final class CardForm
 
                     $components[] = Grid::make(3)
                         ->schema([
-                            $part("{$base}.length", $label.' — '.($listed && ! $open ? 'min. uzunluq' : 'uzunluq'), $lengths)
+                            $part("{$base}.length", $f['name'].' — '.($listed && ! $open ? 'min. '.$first : $first).($f['unit'] ? ", {$f['unit']}" : ''), $lengths)
                                 // Typed sizes keep the card's hint («Birinci rəqəm en …»);
                                 // a listed one shows it on the select above.
                                 ->helperText($listed ? null : $f['hint'])
                                 ->required($required),
-                            $part("{$base}.length_max", 'maks. uzunluq', $lengths)
+                            $part("{$base}.length_max", 'maks. '.$first, $lengths)
                                 ->required(fn (callable $get): bool => $required($get) && $mixed($get))
                                 ->visible($mixed),
-                            $part("{$base}.width", 'en', $widths)
+                            $part("{$base}.width", $second, $widths)
                                 ->required($required),
                         ])
                         ->visible(fn (callable $get): bool => $shown($get) && (! $listed || $mixed($get) || $other($get)))
@@ -251,7 +254,7 @@ final class CardForm
                     // A list makes it a choice from the list, nothing typed.
                     $components[] = ($f['presets'] !== []
                         ? Forms\Components\Select::make("{$base}.value")->options(self::choices($f['presets']))
-                        : Forms\Components\TextInput::make("{$base}.value"))
+                        : Forms\Components\TextInput::make("{$base}.value")->inputMode('decimal'))
                         ->label($label)
                         ->required($required)
                         ->helperText($f['hint'])
@@ -330,6 +333,17 @@ final class CardForm
             ->filter(fn ($o) => CardSchema::holds($o['visible_when'], $answers))
             ->mapWithKeys(fn ($o) => [$o['id'] => $o['value']])
             ->all();
+    }
+
+    /**
+     * «Kəsik ölçüsü (en × hündürlük)» → ['en', 'hündürlük']; a name without the
+     * «(a × b)» tail keeps the default length × width.
+     *
+     * @return array{0: string, 1: string}
+     */
+    public static function sizePartNames(string $name): array
+    {
+        return CardSchema::partNames($name) ?? ['uzunluq', 'en'];
     }
 
     /** @return array<string, list<string>> */

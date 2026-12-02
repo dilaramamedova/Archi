@@ -10,6 +10,7 @@ use App\Models\Wishlist;
 use App\Services\Laminate\LaminateCatalog;
 use App\Services\Laminate\LaminatePresenter;
 use App\Services\ProductCard\CardPresenter;
+use App\Services\ProductCard\CardUnits;
 use App\Support\ProductViewCounter;
 use Illuminate\Support\Collection;
 
@@ -138,7 +139,7 @@ class ProductController extends Controller
                 }
 
                 if ($pivot?->unit) {
-                    $value .= ' '.$pivot->unit;
+                    $value .= ' '.CardUnits::label($pivot->unit);
                 }
 
                 return [

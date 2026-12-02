@@ -9,14 +9,14 @@
 --}}
 @php
     $slug = $attribute->slug;
-    $unit = $attribute->pivot->unit ?? null;
+    $unit = \App\Services\ProductCard\CardUnits::label($attribute->pivot->unit ?? null);
     $tooltip = (string) $attribute->tooltip;
     $activeOptions = $activeAttrOptions[$slug] ?? [];
     $activeRange = $activeAttrRanges[$slug] ?? ['min' => null, 'max' => null];
 @endphp
 <div class="fs-block fs-attr" data-attr-block="{{ $slug }}">
   <p class="fs-title">
-    <span class="t">{{ $attribute->name }}@if ($unit) <span class="unit">({{ $unit }})</span>@endif</span>
+    <span class="t">{{ $attribute->getAttribute('filter_label') ?? $attribute->name }}@if ($unit) <span class="unit">({{ $unit }})</span>@endif</span>
     @if ($tooltip !== '')
       <span class="fs-tip" tabindex="0" role="note" aria-label="{{ $tooltip }}">
         <span class="i">?</span>

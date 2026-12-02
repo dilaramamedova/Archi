@@ -265,6 +265,13 @@ final class CardInput
             return;
         }
 
+        // Text in a size part is a number error, not a «half-typed size».
+        if ($typed->contains(fn ($v) => $this->decimal($v) === null)) {
+            $this->errors[$key] = CardText::get('numeric', ':name rəqəm olmalıdır', ['name' => $name]);
+
+            return;
+        }
+
         $complete = $length !== null && $width !== null && (! $mixed || $lengthMax !== null);
 
         if (! $complete) {

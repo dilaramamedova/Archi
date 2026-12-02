@@ -50,7 +50,22 @@ final class CardPresenter
         $bySlug = collect($schema['fields'])->keyBy('slug');
         $merged = [];
 
+        // `rules.unit_from`: a dropdown answer is the unit of a number («Yaş vahidi = İl»
+        // → «Yaş: 3–6 il»), so it shows next to the number, not as a row of its own.
+        $fields = [];
         foreach ($schema['fields'] as $field) {
+            $from = $field['rules']['unit_from'] ?? null;
+            $source = is_string($from) ? $bySlug->get($from) : null;
+            if ($source) {
+                $merged[$source['slug']] = true;
+                $picked = collect($source['options'])->firstWhere('id', $values->get($source['id'])?->first()?->attribute_option_id);
+                $field['unit'] = $picked ? (CardUnits::knows($picked['slug']) ? CardUnits::label($picked['slug']) : mb_strtolower($picked['value'])) : $field['unit'];
+            }
+            $fields[] = $field;
+        }
+        $bySlug = collect($fields)->keyBy('slug');
+
+        foreach ($fields as $field) {
             if (isset($merged[$field['slug']])) {
                 continue;
             }
@@ -96,10 +111,36 @@ final class CardPresenter
         return ['rows' => $rows, 'sale' => self::sale($product)];
     }
 
+    /**
+     * What the product page's delivery / return blocks may promise (TZ Mebel 02.12.2026
+     * §7): the card's own «Çatdırılma» answer wins over the product's free_delivery flag,
+     * and a made-to-size / made-to-order item has no 14-day return.
+     *
+     * @return array{delivery: ?string, free_delivery: bool, returns: bool}
+     */
+    public static function assurance(Product $product): array
+    {
+        $product->loadMissing(['attributeValues.attribute', 'attributeValues.option']);
+
+        $answer = fn (string $pattern) => $product->attributeValues
+            ->first(fn ($v) => $v->attribute && preg_match($pattern, (string) $v->attribute->slug) && $v->option)
+            ?->option->slug;
+
+        $delivery = $answer('/^kart-[a-z0-9-]*catdirilma$/');
+        $custom = $answer('/^kart-mb-istehsal-varianti$/') === 'ferdi' || $answer('/^kart-mf-hazirlanma$/') === 'sifaris';
+
+        return [
+            // daxildir | ayrica | teklif-edilmir | tetbiq-edilmir | null (no such answer)
+            'delivery' => $delivery,
+            'free_delivery' => $delivery === null && (bool) $product->free_delivery,
+            'returns' => (bool) $product->return_14_days && ! $custom,
+        ];
+    }
+
     /** «Asqı hündürlüyü, min» → «Asqı hündürlüyü»: the range row is named by the measure. */
     private static function rangeName(string $name): string
     {
-        return trim((string) preg_replace('/[,(]?\s*(min\.?|minimum|мин\.?|минимум)\)?\s*$/iu', '', $name)) ?: $name;
+        return trim((string) preg_replace('/[,(:]?\s*(min\.?|minimum|мин\.?|минимум|from|от)\)?\s*$/iu', '', $name)) ?: $name;
     }
 
     private static function value(array $field, $rows): ?string

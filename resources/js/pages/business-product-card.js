@@ -182,6 +182,10 @@ export function createCardForm({ form }) {
   // min length, max length and width from the listed values instead. Without a
   // list, typed numbers. Only the block for the current format is enabled.
   function size(f, val) {
+    // «Kəsik ölçüsü (en × hündürlük)» names its parts (CardSchema::partNames).
+    const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
+    const lenL = f.parts ? cap(f.parts[0]) : (L.lLength || 'Uzunluq');
+    const widL = f.parts ? cap(f.parts[1]) : (L.lWidth || 'En');
     const wrap = el('div', 'flex w-full flex-col gap-2');
     const listed = !!f.presets?.length;
 
@@ -208,9 +212,9 @@ export function createCardForm({ form }) {
         sel.appendChild(new Option(L.lOtherSize || 'Başqa ölçü', '__other__'));
         const typed = el('div', 'flex w-full items-center gap-2 max-[640px]:flex-wrap');
         typed.append(
-          numberInput(`card[${f.id}][length]`, null, L.lLength || 'Uzunluq'),
+          numberInput(`card[${f.id}][length]`, null, lenL),
           sep('×'),
-          numberInput(`card[${f.id}][width]`, null, L.lWidth || 'En'),
+          numberInput(`card[${f.id}][width]`, null, widL),
         );
         fixed.classList.add('flex-wrap');
         fixed.appendChild(typed);
@@ -223,20 +227,20 @@ export function createCardForm({ form }) {
         sep('–'),
         listSelect(`card[${f.id}][length_max]`, lengths, val?.length_max, show, L.lLengthMax || 'Maks. uzunluq'),
         sep('×'),
-        listSelect(`card[${f.id}][width]`, widths, val?.length_max ? val?.width : null, show, L.lWidth || 'En'),
+        listSelect(`card[${f.id}][width]`, widths, val?.length_max ? val?.width : null, show, widL),
       );
     } else {
       fixed.append(
-        numberInput(`card[${f.id}][length]`, val?.length_max ? null : val?.length, L.lLength || 'Uzunluq'),
+        numberInput(`card[${f.id}][length]`, val?.length_max ? null : val?.length, lenL),
         sep('×'),
-        numberInput(`card[${f.id}][width]`, val?.length_max ? null : val?.width, L.lWidth || 'En'),
+        numberInput(`card[${f.id}][width]`, val?.length_max ? null : val?.width, widL),
       );
       mixedRow.append(
         numberInput(`card[${f.id}][length]`, val?.length_max ? val?.length : null, L.lLengthMin || 'Min. uzunluq'),
         sep('–'),
         numberInput(`card[${f.id}][length_max]`, val?.length_max, L.lLengthMax || 'Maks. uzunluq'),
         sep('×'),
-        numberInput(`card[${f.id}][width]`, val?.length_max ? val?.width : null, L.lWidth || 'En'),
+        numberInput(`card[${f.id}][width]`, val?.length_max ? val?.width : null, widL),
       );
     }
 

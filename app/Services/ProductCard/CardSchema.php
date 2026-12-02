@@ -17,7 +17,9 @@ use App\Models\SubCategory;
  *   unit, hint, presets (list of numbers, or "L×W" strings for size),
  *   visible_when {attr: <field slug>, in: [<option slug>…]} | null,
  *   rules {lt|lte: <field slug>, only: [<option slug>…], mixed_when: {…},
- *          square_when: {…}, min, max},
+ *          square_when: {…}, min, max, offer: [<option slug>…] (this class's
+ *          options of a shared attribute), unit_from: <dropdown field slug> (the
+ *          answer is the unit: «Yaş: 3–6 il»)},
  *   maps_to (package_size | package_unit | roll_width | length_mm | width_mm) | null,
  *   options [{id, slug, value, text_prompt, visible_when, exclusive}]
  */
@@ -105,6 +107,10 @@ final class CardSchema
     private static function field(Attribute $attribute): array
     {
         $pivot = $attribute->pivot;
+        $rules = (array) ($pivot->rules ?? []);
+        // `rules.offer`: this class shows only these options of a shared attribute
+        // («İcazə verilən yük nəyə aiddir» — a seat on a sofa, a shelf on a rack).
+        $offer = isset($rules['offer']) ? (array) $rules['offer'] : null;
 
         return [
             'id' => $attribute->id,
@@ -112,14 +118,18 @@ final class CardSchema
             'name' => (string) $attribute->name,
             'type' => $attribute->field_type->value,
             'required' => (bool) $pivot->is_required,
-            'unit' => $pivot->unit ?: null,
+            'unit' => CardUnits::label($pivot->unit ?: null),
             'hint' => self::localized($pivot->hint) ?? (trim((string) $attribute->tooltip) ?: null),
             'presets' => array_values((array) ($pivot->presets ?? [])),
             'visible_when' => $pivot->visible_when ?: null,
-            'rules' => (array) ($pivot->rules ?? []),
+            'rules' => $rules,
+            // A size's two parts as its name gives them: «Kəsik ölçüsü (en × hündürlük)».
+            'parts' => $attribute->field_type->value === 'size' ? self::partNames((string) $attribute->name) : null,
             'maps_to' => $pivot->maps_to ?: null,
             'options' => $attribute->field_type->hasOptions()
-                ? $attribute->options->map(fn (AttributeOption $o) => [
+                ? $attribute->options
+                    ->filter(fn (AttributeOption $o) => $offer === null || in_array($o->slug, $offer, true))
+                    ->map(fn (AttributeOption $o) => [
                     'id' => $o->id,
                     'slug' => $o->slug,
                     'value' => (string) $o->value,
@@ -129,6 +139,16 @@ final class CardSchema
                 ])->values()->all()
                 : [],
         ];
+    }
+
+    /**
+     * «Kəsik ölçüsü (en × hündürlük)» → ['en', 'hündürlük']; null without the «(a × b)» tail.
+     *
+     * @return array{0: string, 1: string}|null
+     */
+    public static function partNames(string $name): ?array
+    {
+        return preg_match('/\(([^()×]+?)\s*×\s*([^()×]+?)\)\s*$/u', $name, $m) ? [trim($m[1]), trim($m[2])] : null;
     }
 
     /**
