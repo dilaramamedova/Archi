@@ -157,7 +157,8 @@ final class CardPresenter
 
             $parts = $rows->map(function ($row) use ($options) {
                 $option = $options->get($row->attribute_option_id);
-                if (! $option) {
+                // A service the seller does not offer is no feature (TZ Tekstil 02.12.2026 §1).
+                if (! $option || $option['slug'] === 'teklif-edilmir') {
                     return null;
                 }
                 // «Digər» shows what the seller wrote; «Bəli» with a source shows both.

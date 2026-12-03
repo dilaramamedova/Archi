@@ -138,9 +138,9 @@ $connection = [
 
 // «İş təzyiqi — 2 rəqəm: minimum–maksimum, bar».
 $pressure = [
-    ['slug' => 'kart-ls-tezyiq-min', 'name' => $n('İş təzyiqi, min', 'Рабочее давление, мин.', 'Working pressure, min'), 'type' => 'decimal', 'unit' => 'bar',
+    ['slug' => 'kart-ls-tezyiq-min', 'name' => $n('İş təzyiqi, minimum', 'Рабочее давление, мин.', 'Working pressure, min'), 'type' => 'decimal', 'unit' => 'bar',
         'rules' => ['lte' => 'kart-ls-tezyiq-maks']] + $hint('İstehsalçı məlumatına görə.', 'По данным производителя.', 'Per the maker.'),
-    ['slug' => 'kart-ls-tezyiq-maks', 'name' => $n('İş təzyiqi, maks', 'Рабочее давление, макс.', 'Working pressure, max'), 'type' => 'decimal', 'unit' => 'bar'],
+    ['slug' => 'kart-ls-tezyiq-maks', 'name' => $n('İş təzyiqi, maksimum', 'Рабочее давление, макс.', 'Working pressure, max'), 'type' => 'decimal', 'unit' => 'bar'],
 ];
 
 // «Elektrik təchizatı — şəbəkə / adapter / batareya / günəş paneli; V, AC/DC, W və IP».
@@ -196,9 +196,9 @@ $waterVolume = ['slug' => 'kart-ls-su-tutumu', 'name' => $n('Su tutumu', 'Объ
 
 // «Fraksiya — 2 rəqəm: minimum–maksimum, mm».
 $fraction = fn (bool $req = true): array => [
-    ['slug' => 'kart-ls-fraksiya-min', 'name' => $n('Fraksiya, min', 'Фракция, мин.', 'Grain size, min'), 'type' => 'decimal', 'required' => $req, 'unit' => 'mm',
+    ['slug' => 'kart-ls-fraksiya-min', 'name' => $n('Fraksiya, minimum', 'Фракция, мин.', 'Grain size, min'), 'type' => 'decimal', 'required' => $req, 'unit' => 'mm',
         'rules' => ['lte' => 'kart-ls-fraksiya-maks']],
-    ['slug' => 'kart-ls-fraksiya-maks', 'name' => $n('Fraksiya, maks', 'Фракция, макс.', 'Grain size, max'), 'type' => 'decimal', 'required' => $req, 'unit' => 'mm'],
+    ['slug' => 'kart-ls-fraksiya-maks', 'name' => $n('Fraksiya, maksimum', 'Фракция, макс.', 'Grain size, max'), 'type' => 'decimal', 'required' => $req, 'unit' => 'mm'],
 ];
 
 // Lawns and plants.
@@ -339,9 +339,9 @@ return [
                     ])]),
                     $material,
                     ...$dims(),
-                    $f('L02_2', 'hundurluk-min', $n('Hündürlük diapazonu, min', 'Диапазон высоты, мин.', 'Height range, min'), 'decimal', ['unit' => 'mm',
+                    $f('L02_2', 'hundurluk-min', $n('Hündürlük diapazonu, minimum', 'Диапазон высоты, мин.', 'Height range, min'), 'decimal', ['unit' => 'mm',
                         'rules' => ['lte' => 'kart-l02-2-hundurluk-maks'], 'when' => $when('kart-l02-2-tip', 'dayaq')]),
-                    $f('L02_2', 'hundurluk-maks', $n('Hündürlük diapazonu, maks', 'Диапазон высоты, макс.', 'Height range, max'), 'decimal', ['unit' => 'mm',
+                    $f('L02_2', 'hundurluk-maks', $n('Hündürlük diapazonu, maksimum', 'Диапазон высоты, макс.', 'Height range, max'), 'decimal', ['unit' => 'mm',
                         'when' => $when('kart-l02-2-tip', 'dayaq')]),
                     ...$load,
                     $compat(),
@@ -561,9 +561,9 @@ return [
                     ]), $other()]]),
                     $f('L06_1', 'terkib-faiz', $n('Tərkib, %', 'Состав, %', 'Composition, %'), 'text',
                         $hint('Məlumdursa nisbətlər, məs. 70% torf, 20% kompost, 10% perlit.', 'Доли, если известны.', 'Proportions, if known.')),
-                    $f('L06_1', 'ph-min', $n('pH, min', 'pH, мин.', 'pH, min'), 'decimal', ['rules' => ['lte' => 'kart-l06-1-ph-maks', 'max' => 14]]
+                    $f('L06_1', 'ph-min', $n('pH, minimum', 'pH, мин.', 'pH, min'), 'decimal', ['rules' => ['lte' => 'kart-l06-1-ph-maks', 'max' => 14]]
                         + $hint('İstehsalçıya görə.', 'По данным производителя.', 'Per the maker.')),
-                    $f('L06_1', 'ph-maks', $n('pH, maks', 'pH, макс.', 'pH, max'), 'decimal', ['rules' => ['max' => 14]]),
+                    $f('L06_1', 'ph-maks', $n('pH, maksimum', 'pH, макс.', 'pH, max'), 'decimal', ['rules' => ['max' => 14]]),
                     ...$packing,
                     $f('L06_1', 'gubre', $n('Gübrə əlavə edilib', 'С удобрением', 'Fertiliser added'), 'dropdown', ['options' => $ynn]),
                 ]),

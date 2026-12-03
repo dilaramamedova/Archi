@@ -562,12 +562,12 @@ return [
                     ]), $otherA()]]),
                     $f('D15', 'qat-qalinligi', $n('Qatın qalınlığı', 'Толщина слоя', 'Layer thickness'), 'decimal', ['required' => true, 'unit' => 'mm', 'filter' => true,
                         'presets' => [1, 1.5, 2, 3, 4, 5, 10]] + $hint('İstehsalçının tövsiyə etdiyi qalınlıq.', 'Толщина, рекомендованная производителем.', 'The thickness the maker recommends.')),
-                    $f('D15', 'serfiyyat', $n('Sərfiyyat', 'Расход', 'Consumption'), 'decimal', ['required' => true, 'unit' => 'kq/m²']
+                    $f('D15', 'serfiyyat', $n('Sərfiyyat', 'Расход', 'Consumption'), 'decimal', ['required' => true, 'unit' => 'kg/m²']
                         + $hint('İstehsalçıya görə, 1 mm qat üçün.', 'По данным производителя, на слой 1 мм.', 'Per the maker, for a 1 mm layer.')),
                     $f('D15', 'qablasdirma-novu', $n('Qablaşdırma növü', 'Тип упаковки', 'Package type'), 'dropdown', ['required' => true, 'options' => [...$opts([
                         ['Kisə', 'kise'], ['Vedrə', 'vedre'], ['Kanistr', 'kanistr'],
                     ]), $otherA()]]),
-                    $f('D15', 'qablasdirma-cekisi', $n('Qablaşdırmanın çəkisi', 'Вес упаковки', 'Package weight'), 'decimal', ['required' => true, 'unit' => 'kq']
+                    $f('D15', 'qablasdirma-cekisi', $n('Qablaşdırmanın çəkisi', 'Вес упаковки', 'Package weight'), 'decimal', ['required' => true, 'unit' => 'kg']
                         + $hint('Bir kisə, vedrə və ya kanistrin xalis çəkisi.', 'Масса нетто одного мешка, ведра или канистры.', 'Net weight of one bag, bucket or canister.')),
                     ['required' => false] + $color,
                 ]),
@@ -602,9 +602,9 @@ return [
                     $f('D17', 'panel-material', $n('Panelin materialı', 'Материал панели', 'Panel material'), 'dropdown', ['required' => true, 'filter' => true, 'options' => [...$opts([
                         ['Kalsium sulfat', 'kalsium-sulfat'], ['Yonqar lövhə', 'yonqar-lovhe'], ['Sement doldurulmuş polad', 'polad-sement'], ['Alüminium', 'aluminium'],
                     ]), $otherA()]]),
-                    $f('D17', 'hundurluk-min', $n('Hündürlük, min', 'Высота, мин.', 'Height, min'), 'decimal', ['required' => true, 'unit' => 'mm', 'filter' => true,
+                    $f('D17', 'hundurluk-min', $n('Hündürlük, minimum', 'Высота, мин.', 'Height, min'), 'decimal', ['required' => true, 'unit' => 'mm', 'filter' => true,
                         'rules' => ['lte' => 'kart-d17-hundurluk-maks']] + $hint('Dayaqların tənzimlənmə aralığının minimumu.', 'Минимум диапазона регулировки опор.', 'Lowest setting of the pedestals.')),
-                    $f('D17', 'hundurluk-maks', $n('Hündürlük, maks', 'Высота, макс.', 'Height, max'), 'decimal', ['required' => true, 'unit' => 'mm']
+                    $f('D17', 'hundurluk-maks', $n('Hündürlük, maksimum', 'Высота, макс.', 'Height, max'), 'decimal', ['required' => true, 'unit' => 'mm']
                         + $hint('Dayaqların tənzimlənmə aralığının maksimumu.', 'Максимум диапазона регулировки опор.', 'Highest setting of the pedestals.')),
                     $f('D17', 'yuk', $n('Yükgötürmə qabiliyyəti', 'Несущая способность', 'Load capacity'), 'decimal', ['required' => true, 'unit' => 'kN/m²', 'filter' => true]
                         + $hint('Paylanmış yük, istehsalçının məlumatına görə.', 'Распределённая нагрузка по данным производителя.', 'Distributed load, per the maker.')),

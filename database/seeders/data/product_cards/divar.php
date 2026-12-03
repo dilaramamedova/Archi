@@ -85,9 +85,9 @@ $packCount = ['slug' => 'kart-divar-qablasdirmada-say', 'name' => $n('Qablaşdı
     'hint' => $n('Tək satılan məhsul üçün 1.', 'Для товара поштучно — 1.', '1 for an item sold singly.')];
 $packQty = ['slug' => 'kart-divar-qablasdirma-miqdari', 'name' => $n('Qablaşdırmanın miqdarı', 'Объём / вес упаковки', 'Pack quantity'), 'type' => 'decimal', 'required' => true];
 $packQtyUnit = ['slug' => 'kart-divar-qablasdirma-vahidi', 'name' => $n('Miqdarın vahidi', 'Единица количества', 'Quantity unit'), 'type' => 'dropdown', 'required' => true, 'options' => [
-    $a('q', ['slug' => 'q']), $a('kq', ['slug' => 'kq']), $a('ml', ['slug' => 'ml']), $a('l', ['slug' => 'l']),
+    $a('q', ['slug' => 'q']), $a('kg', ['slug' => 'kq']), $a('ml', ['slug' => 'ml']), $a('l', ['slug' => 'l']),
 ]];
-$packWeight = ['slug' => 'kart-divar-qablasdirma-cekisi', 'name' => $n('Qablaşdırmanın çəkisi', 'Вес упаковки', 'Pack weight'), 'type' => 'decimal', 'required' => true, 'unit' => 'kq'];
+$packWeight = ['slug' => 'kart-divar-qablasdirma-cekisi', 'name' => $n('Qablaşdırmanın çəkisi', 'Вес упаковки', 'Pack weight'), 'type' => 'decimal', 'required' => true, 'unit' => 'kg'];
 $shelf = ['slug' => 'kart-divar-saxlama-muddeti', 'name' => $n('Saxlama müddəti', 'Срок хранения', 'Shelf life'), 'type' => 'decimal', 'unit' => 'ay',
     'hint' => $n('Açılmamış qablaşdırma üçün.', 'Для невскрытой упаковки.', 'Unopened pack.')];
 $substrates = ['slug' => 'kart-divar-alt-sethler', 'name' => $n('Uyğun alt səthlər', 'Подходящие основания', 'Suitable substrates'), 'type' => 'multiselect', 'options' => [
@@ -121,10 +121,10 @@ $coverage = [
     ...$range('kart-divar-ortme', $n('Örtmə sahəsi', 'Укрывистость', 'Coverage'), '',
         $n('1 qat üçün istehsalçının aralığı; vahidi aşağıda.', 'Диапазон производителя на 1 слой; единица ниже.', 'The maker’s range for 1 coat; unit below.')),
     ['slug' => 'kart-divar-ortme-vahidi', 'name' => $n('Örtmə sahəsinin vahidi', 'Единица укрывистости', 'Coverage unit'), 'type' => 'dropdown', 'options' => [
-        $a('m²/l', ['slug' => 'm2-l']), $a('m²/kq', ['slug' => 'm2-kq']),
+        $a('m²/l', ['slug' => 'm2-l']), $a('m²/kg', ['slug' => 'm2-kq']),
     ]],
 ];
-$consumption = fn (?array $hint = null): array => $range('kart-divar-serfiyyat', $n('Sərfiyyat', 'Расход', 'Consumption'), 'kq/m²', $hint);
+$consumption = fn (?array $hint = null): array => $range('kart-divar-serfiyyat', $n('Sərfiyyat', 'Расход', 'Consumption'), 'kg/m²', $hint);
 $packCoverage = $range('kart-divar-qab-ortme', $n('Bir qablaşdırmanın örtmə sahəsi', 'Площадь покрытия одной упаковки', 'Coverage of one pack'), 'm²',
     $n('İstehsalçı aralığı.', 'Диапазон производителя.', 'The maker’s range.'));
 $applyThick = ['slug' => 'kart-divar-tetbiq-qalinligi', 'name' => $n('Tətbiq qalınlığı', 'Толщина нанесения', 'Application thickness'), 'type' => 'decimal', 'unit' => 'mm'];
@@ -283,7 +283,7 @@ return [
                         ['slug' => 'kart-w02-rengleme', 'name' => $n('Rəngləmə imkanı', 'Возможность колеровки', 'Tintable'), 'type' => 'dropdown', 'options' => $ynn],
                         ['slug' => 'kart-w02-hecm', 'name' => $n('Qablaşdırmanın həcmi və ya çəkisi', 'Объём или вес упаковки', 'Pack volume or weight'), 'type' => 'decimal', 'required' => true],
                         ['slug' => 'kart-w02-hecm-vahidi', 'name' => $n('Həcmin / çəkinin vahidi', 'Единица объёма / веса', 'Volume / weight unit'), 'type' => 'dropdown', 'required' => true, 'options' => [
-                            $a('l', ['slug' => 'l']), $a('kq', ['slug' => 'kq']),
+                            $a('l', ['slug' => 'l']), $a('kg', ['slug' => 'kq']),
                         ]],
                         ...$coverage,
                         ['slug' => 'kart-w02-yuyulma', 'name' => $n('Yuyulmaya davamlılıq', 'Стойкость к мытью', 'Scrub resistance'), 'type' => 'dropdown', 'filter' => true, 'options' => [
@@ -347,7 +347,7 @@ return [
                         $color,
                         $colorCode,
                         $surface,
-                        ['slug' => 'kart-w03-2-ceki', 'name' => $n('Qablaşdırmanın ümumi çəkisi', 'Общий вес упаковки', 'Total pack weight'), 'type' => 'decimal', 'required' => true, 'unit' => 'kq',
+                        ['slug' => 'kart-w03-2-ceki', 'name' => $n('Qablaşdırmanın ümumi çəkisi', 'Общий вес упаковки', 'Total pack weight'), 'type' => 'decimal', 'required' => true, 'unit' => 'kg',
                             'hint' => $n('Bütün komponentlər birlikdə.', 'Все компоненты вместе.', 'All components together.')],
                         ...$consumption($n('Satılan material və qat qalınlığı üçün.', 'Для продаваемого материала и толщины слоя.', 'For the material sold and the layer thickness.')),
                         ['hint' => $n('Tövsiyə olunan ümumi qalınlıq.', 'Рекомендуемая общая толщина.', 'Recommended total thickness.')] + $applyThick,
@@ -642,7 +642,7 @@ return [
                             'options' => [$a('Hamar dekorativ', ['slug' => 'hamar']), $a('3D relyefli', ['slug' => '3d']), $a('Liflə möhkəmləndirilmiş', ['slug' => 'lifli'])]],
                         $size(['500×500', '600×600', '600×300', '1000×500', '1200×600', '2400×600']),
                         $thick,
-                        ['slug' => 'kart-w09-4-ceki', 'name' => $n('Bir panelin çəkisi', 'Вес одной панели', 'Weight of one panel'), 'type' => 'decimal', 'unit' => 'kq'],
+                        ['slug' => 'kart-w09-4-ceki', 'name' => $n('Bir panelin çəkisi', 'Вес одной панели', 'Weight of one panel'), 'type' => 'decimal', 'unit' => 'kg'],
                         $color,
                         $colorCode,
                         ['slug' => 'kart-w09-4-techizat', 'name' => $n('Təchizat səthi', 'Поверхность при поставке', 'Supplied surface'), 'type' => 'dropdown', 'filter' => true, 'options' => [
@@ -952,9 +952,9 @@ return [
                         $colorCode,
                         $packQty,
                         $packQtyUnit,
-                        ['slug' => 'kart-wk02-tikis-min', 'name' => $n('Tikiş eni, min', 'Ширина шва, мин.', 'Joint width, min'), 'type' => 'decimal', 'required' => true, 'unit' => 'mm',
+                        ['slug' => 'kart-wk02-tikis-min', 'name' => $n('Tikiş eni, minimum', 'Ширина шва, мин.', 'Joint width, min'), 'type' => 'decimal', 'required' => true, 'unit' => 'mm',
                             'rules' => ['lte' => 'kart-wk02-tikis-maks']],
-                        ['slug' => 'kart-wk02-tikis-maks', 'name' => $n('Tikiş eni, maks', 'Ширина шва, макс.', 'Joint width, max'), 'type' => 'decimal', 'required' => true, 'unit' => 'mm'],
+                        ['slug' => 'kart-wk02-tikis-maks', 'name' => $n('Tikiş eni, maksimum', 'Ширина шва, макс.', 'Joint width, max'), 'type' => 'decimal', 'required' => true, 'unit' => 'mm'],
                         ['filter' => true, 'hint' => $n('İstehsalçıya görə.', 'По данным производителя.', 'Per the maker.')] + $zone,
                         ['hint' => $n('Texniki vərəqdəki sinif, varsa.', 'Класс из техлиста, если есть.', 'The data-sheet class, if any.')] + $makerClass,
                         $shelf,
@@ -1019,10 +1019,10 @@ return [
                         ]],
                         $profileMaterial,
                         $length,
-                        ['slug' => 'kart-wk04-2-panel-min', 'name' => $n('Uyğun panel qalınlığı, min', 'Толщина панели, мин.', 'Panel thickness, min'), 'type' => 'decimal', 'required' => true, 'unit' => 'mm',
+                        ['slug' => 'kart-wk04-2-panel-min', 'name' => $n('Uyğun panel qalınlığı, minimum', 'Толщина панели, мин.', 'Panel thickness, min'), 'type' => 'decimal', 'required' => true, 'unit' => 'mm',
                             'rules' => ['lte' => 'kart-wk04-2-panel-maks'],
                             'hint' => $n('Bir ölçü üçün yalnız bu sahəni doldurun.', 'Для одного размера заполните только это поле.', 'For a single size fill in only this one.')],
-                        ['slug' => 'kart-wk04-2-panel-maks', 'name' => $n('Uyğun panel qalınlığı, maks', 'Толщина панели, макс.', 'Panel thickness, max'), 'type' => 'decimal', 'unit' => 'mm'],
+                        ['slug' => 'kart-wk04-2-panel-maks', 'name' => $n('Uyğun panel qalınlığı, maksimum', 'Толщина панели, макс.', 'Panel thickness, max'), 'type' => 'decimal', 'unit' => 'mm'],
                         $color,
                         $colorCode,
                         $surface,
@@ -1114,10 +1114,10 @@ return [
                         ['slug' => 'kart-wk08-tikis', 'name' => $n('Tikiş eni', 'Ширина шва', 'Joint width'), 'type' => 'decimal', 'filter' => true, 'required' => true, 'unit' => 'mm',
                             'when' => $when('kart-wk08-novu', 'xac', 't', 'klips', 'dest'),
                             'hint' => $n('Tikişi müəyyən edən elementdə.', 'Для элемента, задающего шов.', 'For the part that sets the joint.')],
-                        ['slug' => 'kart-wk08-plite-min', 'name' => $n('Uyğun plitə qalınlığı, min', 'Толщина плитки, мин.', 'Tile thickness, min'), 'type' => 'decimal', 'unit' => 'mm',
+                        ['slug' => 'kart-wk08-plite-min', 'name' => $n('Uyğun plitə qalınlığı, minimum', 'Толщина плитки, мин.', 'Tile thickness, min'), 'type' => 'decimal', 'unit' => 'mm',
                             'rules' => ['lte' => 'kart-wk08-plite-maks'], 'when' => $when('kart-wk08-novu', 'klips', 'paz', 'qapaq', 'dest'),
                             'hint' => $n('Səviyyələmə sistemində.', 'Для системы выравнивания.', 'For a levelling system.')],
-                        ['slug' => 'kart-wk08-plite-maks', 'name' => $n('Uyğun plitə qalınlığı, maks', 'Толщина плитки, макс.', 'Tile thickness, max'), 'type' => 'decimal', 'unit' => 'mm',
+                        ['slug' => 'kart-wk08-plite-maks', 'name' => $n('Uyğun plitə qalınlığı, maksimum', 'Толщина плитки, макс.', 'Tile thickness, max'), 'type' => 'decimal', 'unit' => 'mm',
                             'when' => $when('kart-wk08-novu', 'klips', 'paz', 'qapaq', 'dest')],
                         ['slug' => 'kart-wk08-sistem', 'name' => $n('Sistem uyğunluğu', 'Совместимость с системой', 'System compatibility'), 'type' => 'text',
                             'hint' => $n('Seriya və ya uyğun klips / paz / qapaq.', 'Серия или подходящий клипс / клин / колпачок.', 'Series or matching clip / wedge / cap.')],

@@ -2489,6 +2489,7 @@ return [
     'ml/m²' => ['ml/m²', 'ml/m²'],
     'm²' => ['m²', 'm²'],
     'm²/kq' => ['m²/kg', 'm²/kg'],
+    'm²/kg' => ['m²/kg', 'm²/kg'],
     'm²/l' => ['m²/l', 'm²/l'],
     'ng — yanmanı yaymır' => ['нг — не распространяет горение', 'ng — flame-retardant'],
     'pH' => ['pH', 'pH'],

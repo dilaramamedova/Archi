@@ -87,7 +87,7 @@ $voltage = fn (bool $req = true): array => [
     ['slug' => 'kart-el-gerginlik', 'name' => $n('Nominal gərginlik', 'Номинальное напряжение', 'Rated voltage'), 'type' => 'decimal', 'required' => $req, 'unit' => 'V',
         'rules' => ['lte' => 'kart-el-gerginlik-maks']]
         + $hint('Aralıq varsa minimum; tək qiymətdə yalnız bu sahə.', 'Если диапазон — минимум; одно значение — только это поле.', 'The minimum of a range; for one value fill only this.'),
-    ['slug' => 'kart-el-gerginlik-maks', 'name' => $n('Nominal gərginlik, maks', 'Номинальное напряжение, макс.', 'Rated voltage, max'), 'type' => 'decimal', 'unit' => 'V'],
+    ['slug' => 'kart-el-gerginlik-maks', 'name' => $n('Nominal gərginlik, maksimum', 'Номинальное напряжение, макс.', 'Rated voltage, max'), 'type' => 'decimal', 'unit' => 'V'],
     ['slug' => 'kart-el-cereyan-novu', 'name' => $n('Cərəyan növü', 'Род тока', 'Current type'), 'type' => 'dropdown', 'required' => $req,
         'options' => $opts([['AC', 'ac'], ['DC', 'dc'], ['AC/DC', 'ac-dc']])],
 ];
@@ -174,7 +174,7 @@ $wattage = fn (?array $h = null, bool $req = true): array => ['slug' => 'kart-el
 $kelvin = [
     ['slug' => 'kart-el-k-min', 'name' => $n('Rəng temperaturu', 'Цветовая температура', 'Colour temperature'), 'type' => 'decimal', 'unit' => 'K', 'filter' => true,
         'rules' => ['lte' => 'kart-el-k-maks']] + $hint('Ağ işıq üçün K; aralıqda minimum.', 'Для белого света, К; для диапазона — минимум.', 'For white light, K; the minimum of a range.'),
-    ['slug' => 'kart-el-k-maks', 'name' => $n('Rəng temperaturu, maks', 'Цветовая температура, макс.', 'Colour temperature, max'), 'type' => 'decimal', 'unit' => 'K'],
+    ['slug' => 'kart-el-k-maks', 'name' => $n('Rəng temperaturu, maksimum', 'Цветовая температура, макс.', 'Colour temperature, max'), 'type' => 'decimal', 'unit' => 'K'],
 ];
 $cri = ['slug' => 'kart-el-cri', 'name' => $n('Rəngötürmə indeksi (CRI)', 'Индекс цветопередачи (CRI)', 'Colour rendering (CRI)'), 'type' => 'decimal', 'unit' => 'Ra', 'rules' => ['max' => 100]];
 // «İşıq göstəriciləri — lm; K və ya K aralığı; RGB / RGBW; CRI».
@@ -354,8 +354,8 @@ return [
                     ...$lightCore([$f('E02_01', 'nov', $n('Növ', 'Тип', 'Type'), 'dropdown', ['filter' => true, 'required' => true, 'options' => $opts([
                         ['Çilçıraq', 'cilciraq'], ['Tək asma', 'tek'], ['Çoxlu asma', 'coxlu'], ['Xətti asma', 'xetti'],
                     ])])]),
-                    $f('E02_01', 'asqi-min', $n('Asqı hündürlüyü, min', 'Высота подвеса, мин.', 'Suspension height, min'), 'decimal', ['unit' => 'mm', 'rules' => ['lte' => 'kart-e02-01-asqi-maks']]),
-                    $f('E02_01', 'asqi-maks', $n('Asqı hündürlüyü, maks', 'Высота подвеса, макс.', 'Suspension height, max'), 'decimal', ['unit' => 'mm']),
+                    $f('E02_01', 'asqi-min', $n('Asqı hündürlüyü, minimum', 'Высота подвеса, мин.', 'Suspension height, min'), 'decimal', ['unit' => 'mm', 'rules' => ['lte' => 'kart-e02-01-asqi-maks']]),
+                    $f('E02_01', 'asqi-maks', $n('Asqı hündürlüyü, maksimum', 'Высота подвеса, макс.', 'Suspension height, max'), 'decimal', ['unit' => 'mm']),
                     $kit('E02_01', [['Lampa', 'lampa'], ['LED modul', 'led'], ['Drayver', 'drayver'], ['Asqı', 'asqi'], ['Bərkitmə', 'berkitme']]),
                 ]),
                 'tavan-isiqlandiricilari' => $card('E02_02', $n('Tavan işıqlandırıcıları', 'Потолочные светильники', 'Ceiling lights'), $ps, [
@@ -467,7 +467,7 @@ return [
                     $f('E02_11', 'uzunluq', $n('Uzunluq', 'Длина', 'Length'), 'decimal', ['required' => true, 'unit' => 'm']),
                     $f('E02_11', 'en', $n('En', 'Ширина', 'Width'), 'decimal', ['required' => true, 'unit' => 'mm']),
                     $f('E02_11', 'hundurluk', $n('Hündürlük', 'Высота', 'Height'), 'decimal', ['required' => true, 'unit' => 'mm']),
-                    $f('E02_11', 'lent-eni', $n('Uyğun LED lent eni, maks', 'Макс. ширина LED-ленты', 'Maximum LED strip width'), 'decimal', ['required' => true, 'unit' => 'mm']),
+                    $f('E02_11', 'lent-eni', $n('Uyğun LED lent eni, maksimum', 'Макс. ширина LED-ленты', 'Maximum LED strip width'), 'decimal', ['required' => true, 'unit' => 'mm']),
                     $f('E02_11', 'diffuzor', $n('Diffuzor', 'Рассеиватель', 'Diffuser'), 'dropdown', ['filter' => true, 'options' => $opts([['Şəffaf', 'seffaf'], ['Mat', 'mat'], ['Opal', 'opal'], ['Daxil deyil', 'daxil-deyil']])]),
                     $compatModel(),
                     $kit('E02_11', [['Profil', 'profil'], ['Diffuzor', 'diffuzor'], ['Sonluq', 'sonluq'], ['Bərkitmə', 'berkitme']]),
@@ -588,8 +588,8 @@ return [
                     $f('E03_05', 'nov', $n('Növ', 'Тип', 'Type'), 'dropdown', ['filter' => true, 'required' => true, 'options' => $opts([['Splitter', 'splitter'], ['Tap', 'tap'], ['Multiswitch', 'multiswitch'], ['Gücləndirici', 'guclendirici']])]),
                     $f('E03_05', 'giris', $n('Giriş sayı', 'Число входов', 'Inputs'), 'decimal', ['required' => true, 'unit' => 'ədəd', 'rules' => ['integer' => true]]),
                     $f('E03_05', 'cixis', $n('Çıxış sayı', 'Число выходов', 'Outputs'), 'decimal', ['filter' => true, 'required' => true, 'unit' => 'ədəd', 'rules' => ['integer' => true]]),
-                    $f('E03_05', 'tezlik-min', $n('Tezlik diapazonu, min', 'Частота, мин.', 'Frequency, min'), 'decimal', ['required' => true, 'unit' => 'MHz', 'rules' => ['lte' => 'kart-e03-05-tezlik-maks']]),
-                    $f('E03_05', 'tezlik-maks', $n('Tezlik diapazonu, maks', 'Частота, макс.', 'Frequency, max'), 'decimal', ['required' => true, 'unit' => 'MHz']),
+                    $f('E03_05', 'tezlik-min', $n('Tezlik diapazonu, minimum', 'Частота, мин.', 'Frequency, min'), 'decimal', ['required' => true, 'unit' => 'MHz', 'rules' => ['lte' => 'kart-e03-05-tezlik-maks']]),
+                    $f('E03_05', 'tezlik-maks', $n('Tezlik diapazonu, maksimum', 'Частота, макс.', 'Frequency, max'), 'decimal', ['required' => true, 'unit' => 'MHz']),
                     $f('E03_05', 'konnektor', $n('Konnektor', 'Разъём', 'Connector'), 'dropdown', ['filter' => true, 'options' => [...$opts([['F', 'f'], ['IEC', 'iec']]), $other()]]),
                     $f('E03_05', 'siqnal', $n('Siqnal göstəricisi', 'Затухание / усиление', 'Loss / gain'), 'text', $hint('Zəifləmə və ya gücləndirmə, dB; port və diapazon üzrə.', 'Затухание или усиление, дБ.', 'Loss or gain, dB, by port and band.')),
                     $f('E03_05', 'qida', $n('Qidalanma', 'Питание', 'Power'), 'dropdown', ['options' => $opts([['Passiv', 'passiv'], ['Adapter', 'adapter'], ['Kabeldən', 'kabel']])]),
@@ -727,8 +727,8 @@ return [
                 'muhafize-siqnalizasiya-destleri' => $card('E03_13', $n('Mühafizə siqnalizasiya dəstləri', 'Комплекты охранной сигнализации', 'Alarm kits'), ['set'], [
                     $f('E03_13', 'sistem', $n('Sistem', 'Система', 'System'), 'dropdown', ['filter' => true, 'required' => true, 'options' => $opts([['Simli', 'simli'], ['Simsiz', 'simsiz'], ['Hibrid', 'hibrid']])]),
                     $f('E03_13', 'blok', $n('Mərkəzi blok', 'Центральный блок', 'Control panel'), 'text', ['required' => true] + $hint('Model və uyğun cihaz seriyası.', 'Модель и серия устройств.', 'Model and the matching device series.')),
-                    $f('E03_13', 'zona', $n('Zona sayı, maks', 'Зон, макс.', 'Zones, max'), 'decimal', ['unit' => 'ədəd', 'rules' => ['integer' => true]]),
-                    $f('E03_13', 'cihaz', $n('Cihaz sayı, maks', 'Устройств, макс.', 'Devices, max'), 'decimal', ['unit' => 'ədəd', 'rules' => ['integer' => true]]),
+                    $f('E03_13', 'zona', $n('Zona sayı, maksimum', 'Зон, макс.', 'Zones, max'), 'decimal', ['unit' => 'ədəd', 'rules' => ['integer' => true]]),
+                    $f('E03_13', 'cihaz', $n('Cihaz sayı, maksimum', 'Устройств, макс.', 'Devices, max'), 'decimal', ['unit' => 'ədəd', 'rules' => ['integer' => true]]),
                     $f('E03_13', 'bildiris', $n('Bildiriş rabitəsi', 'Канал оповещения', 'Alert channel'), 'multiselect', ['filter' => true, 'options' => [...$opts([['Ethernet', 'ethernet'], ['Wi-Fi', 'wi-fi'], ['Mobil şəbəkə', 'mobil']]), $other()]]),
                     ...$supply,
                     $f('E03_13', 'ehtiyat', $n('Ehtiyat enerji', 'Резервное питание', 'Backup power'), 'dropdown', ['options' => $opts([['Yoxdur', 'yoxdur'], ['Batareya daxildir', 'daxildir'], ['Ayrıca alınır', 'ayrica']])]),
@@ -752,7 +752,7 @@ return [
                     $f('E03_14', 'mesafe', $n('Aşkarlama məsafəsi', 'Дальность обнаружения', 'Detection range'), 'decimal', ['unit' => 'm']),
                     $f('E03_14', 'bucaq', $n('Aşkarlama bucağı', 'Угол обнаружения', 'Detection angle'), 'decimal', ['unit' => '°']),
                     $f('E03_14', 'heyvan', $n('Heyvanlara həssaslıq', 'Защита от животных', 'Pet immunity'), 'dropdown', ['filter' => true, 'options' => $opts([['Var', 'var'], ['Xüsusiyyət yoxdur', 'yoxdur'], ['Göstərilməyib', 'gosterilmeyib']])]),
-                    $f('E03_14', 'heyvan-kq', $n('Heyvan çəkisi həddi', 'Порог веса животного', 'Pet weight limit'), 'decimal', ['unit' => 'kq', 'when' => $when('kart-e03-14-heyvan', 'var')]),
+                    $f('E03_14', 'heyvan-kq', $n('Heyvan çəkisi həddi', 'Порог веса животного', 'Pet weight limit'), 'decimal', ['unit' => 'kg', 'when' => $when('kart-e03-14-heyvan', 'var')]),
                     $ip,
                     ...$smart,
                     $kit('E03_14', [['Sensor', 'sensor'], ['Batareya', 'batareya'], ['Bərkitmə', 'berkitme']]),
@@ -887,7 +887,7 @@ return [
                     ]), $other()]] + $hint('Parça və dekorativ pərdə bu bölmədə deyil.', 'Ткань и декоративные шторы — не в этом разделе.', 'Fabric and decorative curtains are not in this section.')),
                     $compatModel(),
                     $f('E04_06', 'yuk', $n('Yük göstəricisi', 'Нагрузка', 'Load rating'), 'text', ['required' => true]
-                        + $hint('Sürüşən pərdədə maks kq; boru mühərrikində Nm və uyğun boru diametri mm.', 'Для штор — макс. кг; для трубчатого мотора — Нм и диаметр трубы.', 'Curtains: max kg; tubular motor: Nm and tube diameter.')),
+                        + $hint('Sürüşən pərdədə maks kg; boru mühərrikində Nm və uyğun boru diametri mm.', 'Для штор — макс. кг; для трубчатого мотора — Нм и диаметр трубы.', 'Curtains: max kg; tubular motor: Nm and tube diameter.')),
                     $f('E04_06', 'suret', $n('Sürət', 'Скорость', 'Speed'), 'text', $hint('cm/s və ya dövr/dəq; növə görə.', 'см/с или об/мин.', 'cm/s or rpm.')),
                     ...$supply,
                     $f('E04_06', 'idareetme', $n('İdarəetmə', 'Управление', 'Control'), 'multiselect', ['filter' => true, 'required' => true, 'options' => $opts([
@@ -906,7 +906,7 @@ return [
                     $f('E04_07', 'istiqamet', $n('Açılma istiqaməti', 'Направление открывания', 'Opening direction'), 'dropdown', ['filter' => true, 'options' => $opts([
                         ['Sola', 'sola'], ['Sağa', 'saga'], ['Mərkəzdən', 'merkezden'], ['Yuxarı-aşağı', 'yuxari-asagi'],
                     ])]),
-                    $f('E04_07', 'muherrik', $n('Mühərrik və yük', 'Мотор и нагрузка', 'Motor and load'), 'text', ['required' => true] + $hint('Model; maks kq və ya Nm, sistemə görə.', 'Модель; макс. кг или Нм.', 'Model; max kg or Nm.')),
+                    $f('E04_07', 'muherrik', $n('Mühərrik və yük', 'Мотор и нагрузка', 'Motor and load'), 'text', ['required' => true] + $hint('Model; maks kg və ya Nm, sistemə görə.', 'Модель; макс. кг или Нм.', 'Model; max kg or Nm.')),
                     ...$supply,
                     ...$smartBlock,
                     $f('E04_07', 'terkib', $n('Dəstin tərkibi', 'Состав комплекта', 'Kit contents'), 'textarea', ['required' => true]

@@ -256,15 +256,15 @@ $duct = [
 $wallFit = [
     ['slug' => 'kart-iq-divar-desiyi', 'name' => $n('Divar dəliyi', 'Отверстие в стене', 'Wall hole'), 'type' => 'text', 'required' => true]
         + $hint('Diametr və ya en × hündürlük, mm.', 'Диаметр или ширина × высота, мм.', 'Diameter or width × height, mm.'),
-    ['slug' => 'kart-iq-divar-min', 'name' => $n('Divar qalınlığı, min', 'Толщина стены, мин.', 'Wall thickness, min'), 'type' => 'decimal', 'required' => true, 'unit' => 'mm',
+    ['slug' => 'kart-iq-divar-min', 'name' => $n('Divar qalınlığı, minimum', 'Толщина стены, мин.', 'Wall thickness, min'), 'type' => 'decimal', 'required' => true, 'unit' => 'mm',
         'rules' => ['lte' => 'kart-iq-divar-maks']],
-    ['slug' => 'kart-iq-divar-maks', 'name' => $n('Divar qalınlığı, maks', 'Толщина стены, макс.', 'Wall thickness, max'), 'type' => 'decimal', 'required' => true, 'unit' => 'mm'],
+    ['slug' => 'kart-iq-divar-maks', 'name' => $n('Divar qalınlığı, maksimum', 'Толщина стены, макс.', 'Wall thickness, max'), 'type' => 'decimal', 'required' => true, 'unit' => 'mm'],
 ];
 
 // «Temperatur aralığı — minimum–maksimum °C» (termostatlar).
 $setRange = [
-    ['slug' => 'kart-iq-temp-min', 'name' => $n('Tənzimləmə aralığı, min', 'Диапазон настройки, мин.', 'Set range, min'), 'type' => 'decimal', 'unit' => '°C', 'rules' => ['lte' => 'kart-iq-temp-maks']],
-    ['slug' => 'kart-iq-temp-maks', 'name' => $n('Tənzimləmə aralığı, maks', 'Диапазон настройки, макс.', 'Set range, max'), 'type' => 'decimal', 'unit' => '°C'],
+    ['slug' => 'kart-iq-temp-min', 'name' => $n('Tənzimləmə aralığı, minimum', 'Диапазон настройки, мин.', 'Set range, min'), 'type' => 'decimal', 'unit' => '°C', 'rules' => ['lte' => 'kart-iq-temp-maks']],
+    ['slug' => 'kart-iq-temp-maks', 'name' => $n('Tənzimləmə aralığı, maksimum', 'Диапазон настройки, макс.', 'Set range, max'), 'type' => 'decimal', 'unit' => '°C'],
 ];
 
 // «Uyğun model və ya sistem* — brend, seriya və model / kod; universal hissədə ölçü və şərtlər».
@@ -272,9 +272,9 @@ $compat = fn (bool $r = true): array => ['slug' => 'kart-iq-uygun-model', 'name'
     + $hint('Brend, seriya və model / kod. Universal hissədə uyğunluq ölçüləri və şərtləri.', 'Бренд, серия и модель / код. Для универсальных — размеры и условия.', 'Brand, series and model / code. For universal parts, the size and conditions.');
 $packCount = ['slug' => 'kart-iq-paketde-say', 'name' => $n('Paketdə say', 'Количество в упаковке', 'Pieces per pack'), 'type' => 'decimal', 'unit' => 'ədəd', 'rules' => ['integer' => true]];
 $setCount = ['slug' => 'kart-iq-destde-say', 'name' => $n('Dəstdə say', 'Количество в комплекте', 'Pieces per set'), 'type' => 'decimal', 'unit' => 'ədəd', 'rules' => ['integer' => true]];
-// «Yük həddi — kq; bir hissəyə və ya dəstə aid».
+// «Yük həddi — kg; bir hissəyə və ya dəstə aid».
 $load = fn (bool $r = false): array => [
-    ['slug' => 'kart-iq-yuk-heddi', 'name' => $n('Yük həddi', 'Допустимая нагрузка', 'Load limit'), 'type' => 'decimal', 'required' => $r, 'unit' => 'kq'],
+    ['slug' => 'kart-iq-yuk-heddi', 'name' => $n('Yük həddi', 'Допустимая нагрузка', 'Load limit'), 'type' => 'decimal', 'required' => $r, 'unit' => 'kg'],
     ['slug' => 'kart-iq-yuk-aidiyyeti', 'name' => $n('Yük həddi aiddir', 'Нагрузка указана для', 'Load limit applies to'), 'type' => 'dropdown', 'required' => $r,
         'options' => $opts([['Bir hissəyə', 'hisse'], ['Dəstə', 'dest']])],
 ];
@@ -436,7 +436,7 @@ return [
                     ])]),
                     $f('H05_1', 'yanacaq-qeyd', $n('Zavod sazlaması və çevirmə dəsti', 'Заводская настройка и комплект перевода', 'Factory setting and conversion kit'), 'text',
                         $hint('Məs. «Təbii qaz üçün sazlanıb; LPG çevirmə dəsti ayrıca».', 'Напр. «Настроен на природный газ; комплект LPG отдельно».', 'E.g. «Set for natural gas; LPG kit sold separately».')),
-                    $f('H05_1', 'guc-min', $n('İstilik gücü, min', 'Тепловая мощность, мин.', 'Heat output, min'), 'decimal', ['unit' => 'kW', 'rules' => ['lte' => 'kart-iq-istilik-gucu']]
+                    $f('H05_1', 'guc-min', $n('İstilik gücü, minimum', 'Тепловая мощность, мин.', 'Heat output, min'), 'decimal', ['unit' => 'kW', 'rules' => ['lte' => 'kart-iq-istilik-gucu']]
                         + $hint('Faydalı güc.', 'Полезная мощность.', 'Useful output.')),
                     ['required' => true, 'unit' => 'kW'] + $heat + $hint('Maksimum faydalı güc.', 'Максимальная полезная мощность.', 'Maximum useful output.'),
                     ['required' => true] + $tempMode,
@@ -1163,9 +1163,9 @@ return [
                     $f('H15_3', 'tip', $n('Tip', 'Тип', 'Type'), 'dropdown', ['required' => true, 'filter' => true, 'options' => [...$opts([
                         ['Rezin', 'rezin'], ['Yaylı', 'yayli'], ['Rezin-metal', 'rezin-metal'],
                     ]), $other()]]),
-                    $f('H15_3', 'yuk-min', $n('Yük aralığı, min', 'Диапазон нагрузки, мин.', 'Load range, min'), 'decimal', ['required' => true, 'unit' => 'kq',
+                    $f('H15_3', 'yuk-min', $n('Yük aralığı, minimum', 'Диапазон нагрузки, мин.', 'Load range, min'), 'decimal', ['required' => true, 'unit' => 'kg',
                         'rules' => ['lte' => 'kart-h15-3-yuk-maks']] + $hint('Bir dayaq üçün.', 'На одну опору.', 'Per mount.')),
-                    $f('H15_3', 'yuk-maks', $n('Yük aralığı, maks', 'Диапазон нагрузки, макс.', 'Load range, max'), 'decimal', ['required' => true, 'unit' => 'kq']),
+                    $f('H15_3', 'yuk-maks', $n('Yük aralığı, maksimum', 'Диапазон нагрузки, макс.', 'Load range, max'), 'decimal', ['required' => true, 'unit' => 'kg']),
                     $f('H15_3', 'olcu', $n('Ölçü və bərkitmə', 'Размер и крепление', 'Size and fixing'), 'text', ['required' => true]
                         + $hint('Ölçülər, mm; yiv / deşik ölçüsü, məs. 50 × 50 × 30, M8.', 'Размеры, мм; резьба / отверстие, напр. M8.', 'Size, mm; thread / hole, e.g. M8.')),
                     $f('H15_3', 'montaj', $mountLabel, 'dropdown', ['options' => $opts([['Döşəmə', 'doseme'], ['Kronşteyn', 'kronsteyn'], ['Asqı', 'asqi']])]),
@@ -1362,7 +1362,7 @@ return [
                     ['when' => $when('kart-iq-isitme-rejimi', 'var')] + $outdoorTemp[3],
                     ...$noise,
                     ...$dims(),
-                    $f('H18_1', 'ceki', $n('Çəki', 'Масса', 'Weight'), 'decimal', ['unit' => 'kq']),
+                    $f('H18_1', 'ceki', $n('Çəki', 'Масса', 'Weight'), 'decimal', ['unit' => 'kg']),
                     $f('H18_1', 'protokol', $n('Dispetçerləşdirmə (BMS) protokolu', 'Протокол диспетчеризации (BMS)', 'BMS protocol'), 'multiselect', ['options' => [
                         $noneX(), ...$opts([['Modbus RTU', 'modbus-rtu'], ['Modbus TCP', 'modbus-tcp'], ['BACnet', 'bacnet'], ['LonWorks', 'lonworks']]), $other(),
                     ]]),
@@ -1389,16 +1389,16 @@ return [
                     $f('H18_2', 'montaj', $mountLabel, 'dropdown', ['required' => true, 'options' => $opts([
                         ['Kanal', 'kanal'], ['Divar', 'divar'], ['Döşəmə', 'doseme'], ['Tavan', 'tavan'], ['Mobil', 'mobil'],
                     ])]),
-                    $f('H18_2', 'nemlendirme', $n('Nəmləndirmə məhsuldarlığı', 'Производительность увлажнения', 'Humidifying capacity'), 'decimal', ['required' => true, 'filter' => true, 'unit' => 'kq/saat',
+                    $f('H18_2', 'nemlendirme', $n('Nəmləndirmə məhsuldarlığı', 'Производительность увлажнения', 'Humidifying capacity'), 'decimal', ['required' => true, 'filter' => true, 'unit' => 'kg/saat',
                         'when' => $when('kart-h18-2-funksiya', 'nemlendirici')]),
                     $f('H18_2', 'qurutma', $n('Qurutma məhsuldarlığı', 'Производительность осушения', 'Dehumidifying capacity'), 'decimal', ['required' => true, 'filter' => true, 'unit' => 'l/gün',
                         'when' => $when('kart-h18-2-funksiya', 'quruducu')]),
                     $f('H18_2', 'qurutma-sert', $n('Qurutmanın sınaq şərti', 'Условия испытания осушения', 'Dehumidifying test condition'), 'text', ['when' => $when('kart-h18-2-funksiya', 'quruducu')]
                         + $hint('Temperatur və nisbi rütubət, məs. 30 °C / 80%.', 'Температура и относительная влажность, напр. 30 °C / 80%.', 'Temperature and relative humidity, e.g. 30 °C / 80%.')),
                     ['filter' => false] + $airRate,
-                    $f('H18_2', 'rh-min', $n('Rütubət tənzimləmə aralığı, min', 'Диапазон регулирования влажности, мин.', 'Humidity set range, min'), 'decimal', ['unit' => '%',
+                    $f('H18_2', 'rh-min', $n('Rütubət tənzimləmə aralığı, minimum', 'Диапазон регулирования влажности, мин.', 'Humidity set range, min'), 'decimal', ['unit' => '%',
                         'rules' => ['max' => 100, 'lte' => 'kart-h18-2-rh-maks']]),
-                    $f('H18_2', 'rh-maks', $n('Rütubət tənzimləmə aralığı, maks', 'Диапазон регулирования влажности, макс.', 'Humidity set range, max'), 'decimal', ['unit' => '%', 'rules' => ['max' => 100]]),
+                    $f('H18_2', 'rh-maks', $n('Rütubət tənzimləmə aralığı, maksimum', 'Диапазон регулирования влажности, макс.', 'Humidity set range, max'), 'decimal', ['unit' => '%', 'rules' => ['max' => 100]]),
                     $f('H18_2', 'su', $n('Su təchizatı', 'Водоснабжение', 'Water supply'), 'dropdown', ['when' => $when('kart-h18-2-funksiya', 'nemlendirici'), 'options' => $opts([
                         ['Şəbəkə suyu', 'sebeke'], ['Demineralizə / tərs osmos suyu', 'demineralize'], ['Hər ikisi', 'her-ikisi'],
                     ])]),

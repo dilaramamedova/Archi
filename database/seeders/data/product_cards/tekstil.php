@@ -62,7 +62,27 @@ $services = [
     ['slug' => 'kart-tx-xidmet-catdirilma', 'name' => $n('Çatdırılma', 'Доставка', 'Delivery'), 'type' => 'dropdown', 'options' => $serviceOptions],
     ['slug' => 'kart-tx-xidmet-montaj', 'name' => $n('Montaj xidməti', 'Услуга монтажа', 'Installation service'), 'type' => 'dropdown', 'options' => $serviceOptions],
 ];
-$card = fn (string $code, array $name, array $units, array $fields, array $extra = []): array => ['code' => $code, 'name' => $name, 'sale' => 'unit', 'units' => $units, 'fields' => [...$fields, ...$services]] + $extra;
+// TZ Tekstil 02.12.2026 §1: a card asks only the services its goods have — no «Tikiş xidməti»
+// on a vase. Curtains and fabrics: all four; blinds, rails, awnings: no sewing; fittings,
+// mirrors, pictures, clocks: delivery and installation; rugs: measuring (made to size) and
+// delivery; the rest of the décor and home textiles: delivery only.
+[$svcMeasure, $svcSew, $svcDelivery, $svcInstall] = $services;
+$serviceSets = [
+    'all' => [$svcMeasure, $svcSew, $svcDelivery, $svcInstall],
+    'blind' => [$svcMeasure, $svcDelivery, $svcInstall],
+    'fitting' => [$svcDelivery, $svcInstall],
+    'rug' => [['when' => $when('kart-tx-hazirlanma', 'ferdi')] + $svcMeasure, $svcDelivery],
+    'delivery' => [$svcDelivery],
+];
+$serviceOf = [
+    'T01_1' => 'all', 'T02_1' => 'all', 'T03_2' => 'all', 'T10_3' => 'all',
+    'T03_1' => 'blind', 'T03_3' => 'blind', 'T04_1' => 'blind', 'T04_2' => 'blind', 'T05_1' => 'blind', 'T05_2' => 'blind',
+    'T07_1' => 'blind', 'T07_2' => 'blind', 'T07_3' => 'blind', 'T07_4' => 'blind',
+    'T06_1' => 'fitting', 'T06_2' => 'fitting', 'T06_3' => 'fitting', 'T13_1' => 'fitting', 'T14_1' => 'fitting', 'T14_3' => 'fitting',
+    'T08_1' => 'rug',
+];
+$card = fn (string $code, array $name, array $units, array $fields, array $extra = []): array => ['code' => $code, 'name' => $name, 'sale' => 'unit', 'units' => $units,
+    'fields' => [...$fields, ...$serviceSets[$serviceOf[$code] ?? 'delivery']]] + $extra;
 $ps = ['piece', 'set'];
 
 // «Hazırlanma variantı* — Standart ölçü / fərdi ölçü ilə sifariş»: custom → «Sifarişlə».
@@ -209,7 +229,7 @@ return [
             'slug' => 'perdeler-ve-gunesden-muhafize',
             'name' => $n('Pərdələr və günəşdən mühafizə', 'Шторы и солнцезащита', 'Curtains and sun protection'),
             'classes' => [
-                'hazir-perdeler' => $card('T01_1', $n('Pərdələr və tüllər', 'Шторы и тюль', 'Curtains and sheers'), $ps, [
+                'perdeler-ve-tuller' => $card('T01_1', $n('Pərdələr və tüllər', 'Шторы и тюль', 'Curtains and sheers'), $ps, [
                     $made,
                     $curtainKind('T01_1', $opts([['Pərdə', 'perde'], ['Tül', 'tul'], ['Pərdə-tül dəsti', 'dest']])),
                     $width(true, $n('Hazır panelin eni; büzülməmiş parçanın eni yox. Fərdi sifarişdə nümunə ölçüsü.',
@@ -230,7 +250,7 @@ return [
                     ...$care,
                     $setContents,
                 ], $madeToOrder),
-                'perdelik-uzluk-parca' => $card('T02_1', $n('Pərdə parçaları', 'Портьерные ткани', 'Curtain fabrics'), ['lm', 'roll'], [
+                'perde-parcalari' => $card('T02_1', $n('Pərdə parçaları', 'Портьерные ткани', 'Curtain fabrics'), ['lm', 'roll'], [
                     $f('T02_1', 'teyinat', $n('Təyinat', 'Назначение', 'Purpose'), 'dropdown', ['required' => true, 'filter' => true, 'options' => [...$opts([
                         ['Portyer', 'portyer'], ['Tül', 'tul'], ['Astarlıq', 'astar'], ['Roma pərdəsi', 'roma'],
                     ]), $other()]]),
@@ -308,7 +328,7 @@ return [
                     $kit('T03_3', [['Bərkidicilər', 'berkidiciler'], ['Tutacaq', 'tutacaq'], ['Dartı sistemi', 'darti'], ['Motor', 'motor']]),
                     $techDoc,
                 ], $madeToOrder),
-                'jaluzler-ufuqi-saquli' => $card('T04_1', $n('Üfüqi jalüzlər', 'Горизонтальные жалюзи', 'Horizontal blinds'), $ps, [
+                'ufuqi-jaluzler' => $card('T04_1', $n('Üfüqi jalüzlər', 'Горизонтальные жалюзи', 'Horizontal blinds'), $ps, [
                     $made,
                     ...$systemSize,
                     $f('T04_1', 'lamel-material', $n('Lamel materialı', 'Материал ламелей', 'Slat material'), 'dropdown', ['required' => true, 'filter' => true, 'options' => [...$opts([
@@ -343,7 +363,7 @@ return [
                     $kit('T04_2', [['Karniz', 'karniz'], ['Lamellər', 'lameller'], ['Çəkilər', 'cekiler'], ['Zəncir', 'zencir'], ['Bərkidicilər', 'berkidiciler']]),
                     $techDoc,
                 ], $madeToOrder),
-                'karnizler-o-cumleden-motorlasdirilmis' => $card('T05_1', $n('Mexaniki pərdə karnizləri', 'Механические карнизы', 'Manual curtain rails and rods'), ['piece', 'lm', 'set'], [
+                'mexaniki-perde-karnizleri' => $card('T05_1', $n('Mexaniki pərdə karnizləri', 'Механические карнизы', 'Manual curtain rails and rods'), ['piece', 'lm', 'set'], [
                     $curtainKind('T05_1', $opts([['Boru', 'boru'], ['Profil', 'profil'], ['Sim', 'sim']])),
                     $f('T05_1', 'material', $n('Material', 'Материал', 'Material'), 'dropdown', ['required' => true, 'filter' => true, 'options' => [...$opts([
                         ['Alüminium', 'aluminium'], ['Polad', 'polad'], ['Ağac', 'agac'], ['Plastik', 'plastik'],
@@ -358,7 +378,7 @@ return [
                     $mount,
                     $f('T05_1', 'profil-olcu', $n('Profil və ya boru ölçüsü', 'Размер профиля или трубы', 'Profile or rod size'), 'text',
                         $hint('Kəsik ölçüsü və ya diametr, mm.', 'Сечение или диаметр, мм.', 'Section or diameter, mm.')),
-                    $f('T05_1', 'yuk', $n('Yük həddi', 'Допустимая нагрузка', 'Load limit'), 'decimal', ['unit' => 'kq']),
+                    $f('T05_1', 'yuk', $n('Yük həddi', 'Допустимая нагрузка', 'Load limit'), 'decimal', ['unit' => 'kg']),
                     $f('T05_1', 'yuk-sert', $n('Yük həddinin şərti', 'Условие нагрузки', 'Load condition'), 'text',
                         $hint('Karnizin uzunluğu və kronşteyn addımı — hansı üçün həddin verildiyi.', 'Длина карниза и шаг кронштейнов, для которых дан предел.', 'The rod length and bracket spacing the limit is for.')),
                     ...$colorFinish,
@@ -370,7 +390,7 @@ return [
                         + $hint('Seçilən komplekt üçün. Metr qiymətində komplekt təsvirdə göstərilir.', 'Для выбранного комплекта. При цене за метр комплект — в описании.', 'For the chosen kit. When priced per metre, state the kit in the description.')),
                     $f('T05_2', 'forma', $n('Forma', 'Форма', 'Shape'), 'dropdown', ['required' => true, 'options' => $opts([['Düz', 'duz'], ['Künc', 'kunc'], ['Əyri', 'eyri']])]),
                     $f('T05_2', 'acilma', $n('Açılma', 'Открывание', 'Opening'), 'dropdown', ['required' => true, 'options' => $opts([['Bir tərəfə', 'bir-terefe'], ['Mərkəzdən iki tərəfə', 'merkezden']])]),
-                    $f('T05_2', 'ceki', $n('Pərdə çəkisi həddi', 'Макс. вес штор', 'Curtain weight limit'), 'decimal', ['required' => true, 'unit' => 'kq']
+                    $f('T05_2', 'ceki', $n('Pərdə çəkisi həddi', 'Макс. вес штор', 'Curtain weight limit'), 'decimal', ['required' => true, 'unit' => 'kg']
                         + $hint('Konkret uzunluq və forma üçün; motorun həddi relsin uzunluğu və əyrilikləri ilə birlikdə yoxlanılır.', 'Для конкретной длины и формы; лимит мотора проверяется с длиной и изгибами.', 'For this length and shape; the motor limit depends on length and bends.')),
                     $f('T05_2', 'ceki-cedveli', $n('İstehsalçının çəki cədvəli', 'Таблица нагрузок производителя', 'Maker’s load table'), 'document'),
                     $mount,
@@ -382,7 +402,7 @@ return [
                     $compat,
                     $techDoc,
                 ]),
-                'karnizler-ucun-kronsteynler-ve-berkidiciler' => $card('T06_1', $n('Pərdə asılma və montaj hissələri', 'Фурнитура для подвеса и монтажа штор', 'Curtain hanging and fitting parts'), ['piece', 'pack', 'lm', 'set'], [
+                'perde-asilma-ve-montaj-hisseleri' => $card('T06_1', $n('Pərdə asılma və montaj hissələri', 'Фурнитура для подвеса и монтажа штор', 'Curtain hanging and fitting parts'), ['piece', 'pack', 'lm', 'set'], [
                     $f('T06_1', 'hisse', $n('Hissə', 'Деталь', 'Part'), 'dropdown', ['required' => true, 'filter' => true, 'options' => [...$opts([
                         ['Kronşteyn', 'kronsteyn'], ['Qaçışçı', 'qacisci'], ['Qarmaq', 'qarmaq'], ['Halqa', 'halqa'], ['Sonluq', 'sonluq'], ['Birləşdirici', 'birlesdirici'], ['Pərdə lenti', 'lent'],
                     ]), $other()]] + $hint('Lüvers və halqalar «Halqa»dadır.', 'Люверсы и кольца — «Кольцо».', 'Eyelets and rings are «Ring».')),
@@ -393,7 +413,7 @@ return [
                         + $hint('Diametr, kəsik, uzunluq və ya lent eni, mm.', 'Диаметр, сечение, длина или ширина ленты, мм.', 'Diameter, section, length or tape width, mm.')),
                     $compat,
                     ...$colorFinish,
-                    $f('T06_1', 'paket-miqdar', $n('Paketdə miqdar', 'Количество в упаковке', 'Quantity per pack'), 'decimal'),
+                    $f('T06_1', 'paket-miqdar', $n('Paketdə miqdar', 'Количество в упаковке', 'Quantity per pack'), 'decimal', ['rules' => ['unit_from' => 'kart-tx06-1-paket-vahid']]),  // «100 ədəd» (TZ 02.12.2026 §4)
                     $f('T06_1', 'paket-vahid', $n('Miqdarın vahidi', 'Единица количества', 'Quantity unit'), 'dropdown', ['options' => $opts([['ədəd', 'eded'], ['m', 'm']])]),
                     $techDoc,
                 ]),
@@ -506,7 +526,7 @@ return [
             'slug' => 'ev-tekstili',
             'name' => $n('Ev tekstili', 'Домашний текстиль', 'Home textiles'),
             'classes' => [
-                'xalca-dekorativ-ededli' => $card('T08_1', $n('Xalçalar və xalça yolları', 'Ковры и ковровые дорожки', 'Rugs and runners'), ['piece', 'm2', 'lm'], [
+                'xalcalar-ve-xalca-yollari' => $card('T08_1', $n('Xalçalar və xalça yolları', 'Ковры и ковровые дорожки', 'Rugs and runners'), ['piece', 'm2', 'lm'], [
                     $made,
                     $curtainKind('T08_1', $opts([['Xalça', 'xalca'], ['Xalça yolu', 'yol'], ['Kilim', 'kilim']]))
                         + $hint('Divardan divara kovrolin «Döşəmə örtükləri» bölməsindədir.', 'Ковролин от стены до стены — в разделе «Напольные покрытия».', 'Wall-to-wall carpet is under «Floor coverings».'),
@@ -587,7 +607,7 @@ return [
                     ...$care,
                     $setContents,
                 ], ['on_order_when' => ['attr' => $s('T10_3', 'hazirlanma'), 'in' => ['olcuye']]]),
-                'yataq-desti-ve-yataq-otagi-tekstili' => $card('T11_1', $n('Yataq dəstləri, mələfələr və üzlüklər', 'Постельное бельё', 'Bed linen'), $ps, [
+                'yataq-destleri' => $card('T11_1', $n('Yataq dəstləri, mələfələr və üzlüklər', 'Постельное бельё', 'Bed linen'), $ps, [
                     $f('T11_1', 'mehsul', $n('Məhsul', 'Изделие', 'Item'), 'dropdown', ['required' => true, 'filter' => true, 'options' => $opts([
                         ['Yataq dəsti', 'dest'], ['Mələfə', 'melefe'], ['Yorğan üzü', 'yorgan-uzu'], ['Yastıq üzü', 'yastiq-uzu'],
                     ])]),
@@ -606,7 +626,7 @@ return [
                     ...$care,
                     $setContents,
                 ]),
-                'yorgan' => $card('T11_2', $n('Yorğanlar', 'Одеяла', 'Duvets'), $ps, [
+                'yorganlar' => $card('T11_2', $n('Yorğanlar', 'Одеяла', 'Duvets'), $ps, [
                     $sizeLW(),
                     $f('T11_2', 'dolgu', $n('Dolğu', 'Наполнитель', 'Filling'), 'dropdown', ['required' => true, 'filter' => true, 'options' => [...$opts([
                         ['Polyester', 'polyester'], ['Yun', 'yun'], ['Pambıq', 'pambiq'], ['İpək', 'ipek'], ['Lələk-tük', 'lelek-tuk'],
@@ -620,7 +640,7 @@ return [
                     ...$care,
                     $setQty,
                 ]),
-                'yastiq-yatmaq-ucun' => $card('T11_3', $n('Yuxu yastıqları', 'Подушки для сна', 'Bed pillows'), $ps, [
+                'yuxu-yastiqlari' => $card('T11_3', $n('Yuxu yastıqları', 'Подушки для сна', 'Bed pillows'), $ps, [
                     $f('T11_3', 'forma', $n('Forma', 'Форма', 'Shape'), 'dropdown', ['required' => true, 'filter' => true, 'options' => [...$opts([
                         ['Standart', 'standart'], ['Anatomik formalı', 'anatomik'], ['Valik', 'valik'],
                     ]), $other()]] + $hint('Anatomik forma tibbi təsir iddiası deyil.', 'Анатомическая форма — не медицинское заявление.', 'An anatomical shape is not a medical claim.')),
@@ -636,14 +656,14 @@ return [
                     $removableCover,
                     ...$care,
                 ]),
-                'dosek-qoruyucusu-qoruyucu-uzluk' => $card('T11_4', $n('Döşək qoruyucuları və nazik üst döşəklər', 'Наматрасники и топперы', 'Mattress protectors and toppers'), $ps, [
+                'dosek-qoruyuculari-ve-topperler' => $card('T11_4', $n('Döşək qoruyucuları və nazik üst döşəklər', 'Наматрасники и топперы', 'Mattress protectors and toppers'), $ps, [
                     $curtainKind('T11_4', $opts([['Qoruyucu üzlük', 'qoruyucu'], ['Su keçirməyən qoruyucu', 'su-kecirmeyen'], ['Nazik üst döşək — topper', 'topper']]))
                         + $hint('Əsas döşəklər «Mebel» bölməsindədir.', 'Основные матрасы — в разделе «Мебель».', 'Mattresses are in «Furniture».'),
                     $sizeLW(),
                     $f('T11_4', 'qalinliq', $n('Qalınlıq', 'Толщина', 'Thickness'), 'decimal', ['unit' => 'sm', 'when' => $when($s('T11_4', 'tip'), 'topper')]),
-                    $f('T11_4', 'dosek-min', $n('Uyğun döşək hündürlüyü, min', 'Высота матраса, мин.', 'Mattress depth, min'), 'decimal', ['unit' => 'sm',
+                    $f('T11_4', 'dosek-min', $n('Uyğun döşək hündürlüyü, minimum', 'Высота матраса, минимум', 'Mattress depth, minimum'), 'decimal', ['unit' => 'sm',
                         'rules' => ['lte' => $s('T11_4', 'dosek-maks')]] + $hint('Ətəkli qoruyucuda.', 'Для наматрасника с юбкой.', 'For a skirted protector.')),
-                    $f('T11_4', 'dosek-maks', $n('Uyğun döşək hündürlüyü, maks', 'Высота матраса, макс.', 'Mattress depth, max'), 'decimal', ['unit' => 'sm']),
+                    $f('T11_4', 'dosek-maks', $n('Uyğun döşək hündürlüyü, maksimum', 'Высота матраса, максимум', 'Mattress depth, maximum'), 'decimal', ['unit' => 'sm']),
                     $f('T11_4', 'berkitme', $n('Bərkitmə', 'Крепление', 'Fixing'), 'dropdown', ['required' => true, 'options' => $opts([
                         ['Künc rezinləri', 'kunc-rezin'], ['Rezinli ətək', 'etek'], ['Fermuar', 'fermuar'], ['Yoxdur', 'yoxdur'],
                     ])]),
@@ -653,7 +673,7 @@ return [
                     ...$coverComposition($n('Üst parçanın lifləri.', 'Волокна верхней ткани.', 'The top fabric’s fibres.')),
                     ...$care,
                 ]),
-                'sufre-ve-metbex-tekstili' => $card('T12_1', $n('Süfrələr və masa tekstili', 'Скатерти и столовый текстиль', 'Tablecloths and table linen'), $ps, [
+                'sufreler-ve-masa-tekstili' => $card('T12_1', $n('Süfrələr və masa tekstili', 'Скатерти и столовый текстиль', 'Tablecloths and table linen'), $ps, [
                     $curtainKind('T12_1', $opts([['Süfrə', 'sufre'], ['Masa yolu', 'masa-yolu'], ['Salfet', 'salfet'], ['Altlıq', 'altliq']])),
                     $f('T12_1', 'forma', $n('Forma', 'Форма', 'Shape'), 'dropdown', ['required' => true, 'options' => [...$opts([
                         ['Düzbucaqlı', 'duzbucaqli'], ['Dairəvi', 'dairevi'], ['Oval', 'oval'], ['Kvadrat', 'kvadrat'],
@@ -665,7 +685,7 @@ return [
                     ...$care,
                     $setContents,
                 ]),
-                'desmal' => $card('T12_2', $n('Dəsmallar', 'Полотенца', 'Towels'), $ps, [
+                'desmallar' => $card('T12_2', $n('Dəsmallar', 'Полотенца', 'Towels'), $ps, [
                     $f('T12_2', 'teyinat', $n('Təyinat', 'Назначение', 'For'), 'dropdown', ['required' => true, 'filter' => true, 'options' => $opts([
                         ['Əl', 'el'], ['Üz', 'uz'], ['Hamam', 'hamam'], ['Mətbəx', 'metbex'], ['Dəst', 'dest'],
                     ])]),
@@ -679,7 +699,7 @@ return [
                     ...$care,
                     $setContents,
                 ]),
-                'vanna-otagi-ucun-ayaqalti' => $card('T12_3', $n('Hamam xalçaları', 'Коврики для ванной', 'Bath mats'), $ps, [
+                'hamam-xalcalari' => $card('T12_3', $n('Hamam xalçaları', 'Коврики для ванной', 'Bath mats'), $ps, [
                     $sizeLW(),
                     $f('T12_3', 'ust-material', $n('Üst material', 'Материал верха', 'Top material'), 'dropdown', ['required' => true, 'filter' => true, 'options' => [...$opts([
                         ['Pambıq', 'pambiq'], ['Mikrofiber', 'mikrofiber'], ['Polyester', 'polyester'], ['Bambuk', 'bambuk'], ['Diatomit', 'diatomit'],
@@ -719,7 +739,7 @@ return [
             'slug' => 'interyer-dekoru',
             'name' => $n('İnteryer dekoru', 'Интерьерный декор', 'Interior decor'),
             'classes' => [
-                'dekorativ-guzgu-interyer' => $card('T13_1', $n('Dekorativ güzgülər', 'Декоративные зеркала', 'Decorative mirrors'), $ps, [
+                'dekorativ-guzguler' => $card('T13_1', $n('Dekorativ güzgülər', 'Декоративные зеркала', 'Decorative mirrors'), $ps, [
                     $curtainKind('T13_1', $opts([['Divar', 'divar'], ['Döşəmə', 'doseme'], ['Masaüstü', 'masaustu']]))
                         + $hint('Güzgülü dolab «Mebel» bölməsindədir.', 'Шкаф с зеркалом — в разделе «Мебель».', 'Mirrored cabinets are in «Furniture».'),
                     $f('T13_1', 'forma', $n('Forma', 'Форма', 'Shape'), 'dropdown', ['required' => true, 'filter' => true, 'options' => $opts([
@@ -740,11 +760,11 @@ return [
                     $f('T13_1', 'isiq-rengi', $n('İşıq rəngi', 'Цветовая температура', 'Light colour'), 'decimal', ['unit' => 'K', 'when' => $when($s('T13_1', 'isiq'), 'beli')]),
                     $f('T13_1', 'ip', $n('IP qorunma (nəm məkan)', 'Степень IP (влажные помещения)', 'IP rating (damp rooms)'), 'text', ['when' => $when($s('T13_1', 'isiq'), 'beli')]
                         + $hint('Yalnız sənədə görə.', 'Только по документам.', 'Only as documented.')),
-                    $f('T13_1', 'ceki', $n('Çəki', 'Вес', 'Weight'), 'decimal', ['unit' => 'kq']),
+                    $f('T13_1', 'ceki', $n('Çəki', 'Вес', 'Weight'), 'decimal', ['unit' => 'kg']),
                     $kit('T13_1', [['Bərkidicilər', 'berkidiciler'], ['Dayaq', 'dayaq'], ['Adapter', 'adapter']]),
                     $techDoc,
                 ]),
-                'resm-poster-divar-pannosu' => $card('T14_1', $n('Rəsmlər, posterlər və dekorativ pannolar', 'Картины, постеры и панно', 'Paintings, posters and wall panels'), $ps, [
+                'resmler-posterler-ve-pannolar' => $card('T14_1', $n('Rəsmlər, posterlər və dekorativ pannolar', 'Картины, постеры и панно', 'Paintings, posters and wall panels'), $ps, [
                     $curtainKind('T14_1', $opts([['Orijinal rəsm', 'orijinal'], ['Reproduksiya', 'reproduksiya'], ['Poster', 'poster'], ['Dekorativ panno', 'panno']]))
                         + $hint('Divarın üzlənməsi üçün panellər «Divar örtükləri»ndədir.', 'Отделочные стеновые панели — в «Стенах».', 'Wall cladding panels are under «Walls».'),
                     $f('T14_1', 'esas', $n('Əsas', 'Основа', 'Base'), 'dropdown', ['required' => true, 'options' => [...$opts([
@@ -769,9 +789,9 @@ return [
                     $f('T14_2', 'yerlesme', $n('Yerləşmə', 'Размещение', 'Placement'), 'dropdown', ['required' => true, 'options' => $opts([
                         ['Divar', 'divar'], ['Masa', 'masa'], ['Hər ikisi', 'her-ikisi'],
                     ])]),
-                    $f('T14_2', 'daxili-en', $n('Daxili ölçü: en', 'Внутренний размер: ширина', 'Picture width'), 'decimal', ['required' => true, 'unit' => 'sm', 'filter' => true]
+                    $f('T14_2', 'daxili-en', $n('Daxili en', 'Внутренняя ширина', 'Inner width'), 'decimal', ['required' => true, 'unit' => 'sm', 'filter' => true]
                         + $hint('Şəkil üçün.', 'Под изображение.', 'Of the picture.')),
-                    $f('T14_2', 'daxili-hundurluk', $n('Daxili ölçü: hündürlük', 'Внутренний размер: высота', 'Picture height'), 'decimal', ['required' => true, 'unit' => 'sm', 'filter' => true]),
+                    $f('T14_2', 'daxili-hundurluk', $n('Daxili hündürlük', 'Внутренняя высота', 'Inner height'), 'decimal', ['required' => true, 'unit' => 'sm', 'filter' => true]),
                     $width(false, $n('Xarici ölçü.', 'Внешний размер.', 'Outside size.')),
                     $height(false),
                     $depth(),
@@ -783,7 +803,7 @@ return [
                     ...$colorFinish,
                     $setQty,
                 ]),
-                'divar-saati' => $card('T14_3', $n('Divar saatları', 'Настенные часы', 'Wall clocks'), $ps, [
+                'divar-saatlari' => $card('T14_3', $n('Divar saatları', 'Настенные часы', 'Wall clocks'), $ps, [
                     $curtainKind('T14_3', $opts([['Analoq', 'analoq'], ['Rəqəmsal', 'reqemsal']])),
                     $width(true, $n('Dairəvi saatda diametr.', 'Для круглых — диаметр.', 'The diameter for a round clock.')),
                     $height(false),
@@ -797,7 +817,7 @@ return [
                     ...$colorFinish,
                     $kit('T14_3', [['Batareya', 'batareya'], ['Adapter', 'adapter'], ['Asqı', 'asqi']]),
                 ]),
-                'dekorativ-vaza' => $card('T15_1', $n('Vazalar', 'Вазы', 'Vases'), $ps, [
+                'vazalar' => $card('T15_1', $n('Vazalar', 'Вазы', 'Vases'), $ps, [
                     $curtainKind('T15_1', $opts([['Masaüstü', 'masaustu'], ['Döşəmə', 'doseme'], ['Asma', 'asma']])),
                     $f('T15_1', 'material', $n('Material', 'Материал', 'Material'), 'dropdown', ['required' => true, 'filter' => true, 'options' => [...$opts([
                         ['Şüşə', 'suse'], ['Keramika', 'keramika'], ['Metal', 'metal'], ['Daş', 'das'], ['Plastik', 'plastik'],
@@ -810,7 +830,7 @@ return [
                     ...$colorFinish,
                     $setContents,
                 ]),
-                'heykelcikler-ve-suvenirler' => $card('T15_2', $n('Dekorativ fiqurlar və əşyalar', 'Декоративные фигурки и предметы', 'Decorative figurines and objects'), $ps, [
+                'dekorativ-fiqurlar-ve-esyalar' => $card('T15_2', $n('Dekorativ fiqurlar və əşyalar', 'Декоративные фигурки и предметы', 'Decorative figurines and objects'), $ps, [
                     $curtainKind('T15_2', [...$opts([['Heykəlcik', 'heykelcik'], ['Dekorativ obyekt', 'dekorativ-obyekt'], ['Dekorativ qutu', 'qutu']]), $other()]),
                     $f('T15_2', 'material', $n('Material', 'Материал', 'Material'), 'dropdown', ['required' => true, 'filter' => true, 'options' => [...$opts([
                         ['Keramika', 'keramika'], ['Metal', 'metal'], ['Ağac', 'agac'], ['Şüşə', 'suse'], ['Daş', 'das'], ['Polimer', 'polimer'],
@@ -855,7 +875,7 @@ return [
                     ]), $ns]]),
                     $setContents,
                 ]),
-                'dekorativ-dibcek-qablari' => $card('T15_5', $n('Dekorativ dibçək qabları', 'Кашпо', 'Decorative planters'), $ps, [
+                'interyer-dibcekleri-ve-kaspolar' => $card('T15_5', $n('İnteryer dibçəkləri və kaşpolar', 'Интерьерные горшки и кашпо', 'Indoor pots and planters'), $ps, [
                     $f('T15_5', 'material', $n('Material', 'Материал', 'Material'), 'dropdown', ['required' => true, 'filter' => true, 'options' => [...$opts([
                         ['Keramika', 'keramika'], ['Metal', 'metal'], ['Plastik', 'plastik'], ['Beton', 'beton'], ['Ağac', 'agac'],
                     ]), $other()]] + $hint('Bağ və landşaftda istifadə edilən eyni məhsul üçün təkrar kart yaradılmır.', 'Тот же товар для сада повторно не заводится.', 'Do not list the same item again for the garden.')),
@@ -893,11 +913,11 @@ return [
 
     // Old classes the cards replace: the moved products get the old class as «Hissə» / «Tip».
     'merge' => [
-        'perdeler-ucun-luversler-ve-halqalar' => ['into' => 'karnizler-ucun-kronsteynler-ve-berkidiciler', 'set' => ['kart-tx06-1-hisse' => 'halqa']],
-        'interyer-dekoru-panno-guzguler-vazalar-isiq-dekoru' => ['into' => 'heykelcikler-ve-suvenirler', 'set' => ['kart-tx15-2-tip' => 'dekorativ-obyekt']],
+        'perdeler-ucun-luversler-ve-halqalar' => ['into' => 'perde-asilma-ve-montaj-hisseleri', 'set' => ['kart-tx06-1-hisse' => 'halqa']],
+        'interyer-dekoru-panno-guzguler-vazalar-isiq-dekoru' => ['into' => 'dekorativ-fiqurlar-ve-esyalar', 'set' => ['kart-tx15-2-tip' => 'dekorativ-obyekt']],
+        // Lamps belong to the Elektrik section; the old link goes to «Masa lampaları» (TZ 02.12.2026 §4).
+        'dekorativ-isiqlandirma-cihazi-masa-lampasidoseme-lampasidivar-lampasi' => 'masa-lampalari',
     ],
-    // Lamps belong to the Elektrik section (torserler, masa-lampalari, divar işıqlandırıcıları).
-    'retire_classes' => ['dekorativ-isiqlandirma-cihazi-masa-lampasidoseme-lampasidivar-lampasi'],
     'retire_groups' => [
         'perdelik-ve-uzluk-parcalar', 'jaluzler-rulon-ve-roma-sistemleri', 'karnizler-ve-motorlasdirma', 'xalcalar',
         'yataq-levazimatlari', 'karnizler-ve-berkidiciler', 'hamam-ve-metbex-tekstili',

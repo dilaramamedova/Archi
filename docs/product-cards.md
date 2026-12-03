@@ -448,6 +448,36 @@ Mənbə: `TZ_Mebel_bolmesi_02.12.2026.docx`. Miqrasiyalar: `2026_12_02_100000_re
 - **162 təkrarı.** 162-ci sinif 170–174 sinifləri və Santexnikadakı 317-ci sinif ilə təkrarlanır.
 - **Bağ mebeli.** Mebeldə 527/528, Landşaftda 425/426 eyni məhsulları əhatə edir.
 
+## Tekstil auditi (02.12.2026)
+
+Mənbə: `TZ_Tekstil_bolmesi_02.12.2026.docx`. Miqrasiyalar: `2026_12_03_100000_rename_tekstil_slugs`, `2026_12_03_100100_apply_tekstil_audit`.
+
+**Xidmətlər.** Hər kart yalnız öz xidmətlərini soruşur (`tekstil.php`, `$serviceOf` / `$serviceSets`):
+- pərdə, parça və mebel üzlüyü: ölçmə, tikiş, çatdırılma, montaj;
+- jalüz, rulon, karniz, markiz: ölçmə, çatdırılma, montaj;
+- montaj hissələri, güzgü, rəsm, saat: çatdırılma, montaj;
+- xalça: çatdırılma, ölçmə isə yalnız fərdi ölçüdə;
+- qalan hamısı: yalnız çatdırılma.
+
+Satıcı xidmət üçün «Təklif edilmir» seçəndə həmin sətir saytda göstərilmir. `CardPresenter` bunu bütün bölmələrdə edir.
+
+**Bütün bölmələrdə.** Bu dəyişikliklər başqa bölmələrin kart faylları yenidən idxal edilmədən, bazada yerində edildi:
+- **Min/maks adları.** «…, min / maks» adları «…, minimum / maksimum» oldu.
+- **Çəki vahidi.** Hər yerdə «kg» yazılır («kq» deyil): sahə vahidləri və «kg», «m²/kg» seçimləri dəyişdi.
+- **Validasiya mesajı.** «:max-dan kiçik» yerinə «ən çoxu :max ola bilər» yazılır.
+
+**Tekstil kartları.**
+- **T06_1.** «Paketdə miqdar» rəqəmin yanında vahidi ilə göstərilir («100 ədəd»): `rules.unit_from` qaydası.
+- **T14_2.** Sahələr «Daxili en» və «Daxili hündürlük» adlanır.
+- **Sinif 211.** Passiv işıqlandırma sinfinin köhnə linki Elektrik → «Masa lampaları» sinfinə yönləndirilir (`merge`).
+
+**Slug-lar.** 18 sinfin slug-ı dəyişdi. Müştəri 405-ci sinfin həm adını, həm də slug-ını adminda özü dəyişmişdi: `interyer-dibcekleri-ve-kaspolar`. Fayl buna uyğunlaşdırıldı, köhnə slug isə redirektə əlavə olundu.
+> Yenidən idxaldan əvvəl prod ağacı ilə adları müqayisə edin; slug-ın uyğun gəlməməsi də yoxlanılmalıdır.
+
+**Gözləyir.**
+- **221 «Hamam xalatı».** Excel-də kartı yoxdur, parametrləri müştəri göndərməlidir.
+- **Təkrarlanan siniflər** (394/389, 392/390, 405/432). Qərarı müştəri verəcək.
+
 ## Agent yoxlaması (18.11.2026)
 
 Üç Excel üzrə 6 agent (3 admin, 3 satıcı+alıcı) lokal saytda məhsul əlavə etdi. Düzəlişlər

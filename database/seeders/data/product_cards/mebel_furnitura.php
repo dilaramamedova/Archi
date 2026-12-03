@@ -176,7 +176,7 @@ $panel = [
 
 // «Qüvvə* — N; kg ilə əvəz edilmir» (gas struts; bed lifts with a gas strut).
 $force = ['slug' => 'kart-mf-quvve', 'name' => $n('Qüvvə', 'Усилие', 'Force'), 'type' => 'decimal', 'unit' => 'N']
-    + $hint('Nyutonla; kq ilə əvəz edilmir.', 'В ньютонах; не заменяется килограммами.', 'In newtons; not to be replaced by kg.');
+    + $hint('Nyutonla; kg ilə əvəz edilmir.', 'В ньютонах; не заменяется килограммами.', 'In newtons; not to be replaced by kg.');
 
 // Default hints of the shared fields, added in the final pass where a class gave none.
 $defaultHints = [
@@ -367,7 +367,7 @@ $data = [
                     ...$service,
                 ]),
                 'mebel-qaz-amortizatorlari' => $card('F04_2', $n('Mebel qaz amortizatorları', 'Мебельные газлифты', 'Furniture gas struts'), $ps, [
-                    $hint('Nyutonla, kq ilə əvəz edilmir. Qapının çəkisi, ölçüsü, montaj nöqtələri və amortizator sayına görə seçilir.', 'В ньютонах, не в кг. Подбирается по весу и размеру двери, точкам крепления и числу газлифтов.', 'In newtons, not kg. Chosen by door weight and size, fixing points and number of struts.')
+                    $hint('Nyutonla, kg ilə əvəz edilmir. Qapının çəkisi, ölçüsü, montaj nöqtələri və amortizator sayına görə seçilir.', 'В ньютонах, не в кг. Подбирается по весу и размеру двери, точкам крепления и числу газлифтов.', 'In newtons, not kg. Chosen by door weight and size, fixing points and number of struts.')
                         + $force + ['required' => true, 'filter' => true],
                     $mm('F04_2', 'aciq-uzunluq', $n('Açıq uzunluq', 'Длина в открытом положении', 'Extended length'), ['required' => true, 'filter' => true]
                         + $hint('Bərkitmə mərkəzləri arasında.', 'Между центрами крепления.', 'Between fixing centres.')),

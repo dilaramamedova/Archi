@@ -72,7 +72,7 @@ return [
         'integer' => $r(':name tam rəqəm olmalıdır', '«:name» должно быть целым числом', ':name must be a whole number'),
         'document_invalid' => $r(':name: fayl yükləyin və ya https:// ilə başlayan link yazın', '«:name»: загрузите файл или укажите ссылку https://', ':name: upload a file or give an https:// link'),
         'sale_unit_required' => $r('Satış vahidini seçin', 'Выберите единицу продажи', 'Choose the sales unit'),
-        'out_of_range_max' => $r(':name 0-dan böyük və :max-dan kiçik olmalıdır', '«:name»: больше 0 и не больше :max', ':name must be above 0 and at most :max'),
+        'out_of_range_max' => $r(':name 0-dan böyük olmalıdır, ən çoxu :max ola bilər', '«:name»: больше 0 и не больше :max', ':name must be above 0 and at most :max'),
         'availability_custom_on_order' => $r('Fərdi ölçüdə mövcudluq «Sifarişlə» olmalıdır', 'Для индивидуального размера наличие — «Под заказ»', 'A custom size must be «Made to order»'),
         'price_on_request' => $r('Qiymət sorğu ilə', 'Цена по запросу', 'Price on request'),
         'badge_on_request' => $r('Sorğu ilə', 'По запросу', 'On request'),

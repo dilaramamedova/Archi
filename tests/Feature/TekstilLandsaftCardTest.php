@@ -112,23 +112,23 @@ class TekstilLandsaftCardTest extends TestCase
 
     public function test_a_towel_card_and_its_care_fields(): void
     {
-        $schema = $this->schema('desmal');
+        $schema = $this->schema('desmallar');
         $towel = [
             'kart-tx12-2-teyinat' => 'hamam', 'kart-tx-reng' => 'ag', 'kart-tx-naxis' => 'tek-reng', 'kart-tx-yuma' => 'masin',
             'kart-tx-parca-terkibi' => ['pambiq'], 'kart-tx-terkib-faiz' => '100% pambıq',
             'kart-tx-olcu' => ['length' => '140', 'width' => '70'], 'kart-tx-yuma-temp' => '60',
         ];
 
-        $this->save('tekstil', 'desmal', $this->card($schema, $towel), ['price_basis' => 'set'])->assertOk();
+        $this->save('tekstil', 'desmallar', $this->card($schema, $towel), ['price_basis' => 'set'])->assertOk();
         $this->assertSame('set', Product::latest('id')->firstOrFail()->sale_unit);
 
         unset($towel['kart-tx-reng']);
-        $this->save('tekstil', 'desmal', $this->card($schema, $towel))
+        $this->save('tekstil', 'desmallar', $this->card($schema, $towel))
             ->assertStatus(422)->assertJsonValidationErrors(['card.'.$this->field($schema, 'kart-tx-reng')['id']]);
 
         // The wash temperature belongs to washable items only; fabric sells by the metre, not the piece.
         $this->assertEqualsCanonicalizing(['masin', 'zerif', 'elle'], $this->field($schema, 'kart-tx-yuma-temp')['visible_when']['in']);
-        $this->save('tekstil', 'perdelik-uzluk-parca', [], ['price_basis' => 'piece'])->assertStatus(422)->assertJsonValidationErrors(['price_basis']);
+        $this->save('tekstil', 'perde-parcalari', [], ['price_basis' => 'piece'])->assertStatus(422)->assertJsonValidationErrors(['price_basis']);
     }
 
     public function test_a_tree_sells_by_the_piece_and_a_dining_set_lists_its_contents(): void

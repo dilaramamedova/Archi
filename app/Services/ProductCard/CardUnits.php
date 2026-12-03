@@ -35,6 +35,7 @@ final class CardUnits
         'l/saat' => ['ru' => 'l/h', 'en' => 'l/h'],
         'l/gün' => ['ru' => 'l/day', 'en' => 'l/day'],
         'kq/saat' => ['ru' => 'kg/h', 'en' => 'kg/h'],
+        'kg/saat' => ['ru' => 'kg/h', 'en' => 'kg/h'],
         'kq/m²' => ['ru' => 'kg/m²', 'en' => 'kg/m²'],
         'BTU/saat' => ['ru' => 'BTU/h', 'en' => 'BTU/h'],
         'dövr/dəq' => ['ru' => 'об/мин', 'en' => 'rpm'],

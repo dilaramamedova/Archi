@@ -108,9 +108,9 @@ $concealed = [
         'when' => ['attr' => 'kart-san-gizli-govde', 'in' => ['ayrica']]],
 ];
 $pressure = [
-    ['slug' => 'kart-san-tezyiq-min', 'name' => $n('İş təzyiqi, min', 'Рабочее давление, мин.', 'Working pressure, min'), 'type' => 'decimal', 'unit' => 'bar',
+    ['slug' => 'kart-san-tezyiq-min', 'name' => $n('İş təzyiqi, minimum', 'Рабочее давление, мин.', 'Working pressure, min'), 'type' => 'decimal', 'unit' => 'bar',
         'rules' => ['lte' => 'kart-san-tezyiq-maks'], 'hint' => $n('İstehsalçı məlumatına görə.', 'По данным производителя.', 'Per the maker.')],
-    ['slug' => 'kart-san-tezyiq-maks', 'name' => $n('İş təzyiqi, maks', 'Рабочее давление, макс.', 'Working pressure, max'), 'type' => 'decimal', 'unit' => 'bar'],
+    ['slug' => 'kart-san-tezyiq-maks', 'name' => $n('İş təzyiqi, maksimum', 'Рабочее давление, макс.', 'Working pressure, max'), 'type' => 'decimal', 'unit' => 'bar'],
 ];
 $flow = [
     ['slug' => 'kart-san-serfiyyat', 'name' => $n('Su sərfiyyatı', 'Расход воды', 'Flow rate'), 'type' => 'decimal', 'unit' => 'l/dəq'],
@@ -149,9 +149,9 @@ $hand = ['slug' => 'kart-san-istiqamet', 'name' => $n('İstiqamət', 'Сторо
     ['Sol', 'sol'], ['Sağ', 'sag'], ['Çevrilə bilən', 'cevrile-bilen'],
 ])];
 $widthRange = fn (bool $req = false): array => [
-    ['slug' => 'kart-san-montaj-eni-min', 'name' => $n('Montaj eni, min', 'Монтажная ширина, мин.', 'Fitting width, min'), 'type' => 'decimal', 'required' => $req, 'unit' => 'mm',
+    ['slug' => 'kart-san-montaj-eni-min', 'name' => $n('Montaj eni, minimum', 'Монтажная ширина, мин.', 'Fitting width, min'), 'type' => 'decimal', 'required' => $req, 'unit' => 'mm',
         'rules' => ['lte' => 'kart-san-montaj-eni-maks']],
-    ['slug' => 'kart-san-montaj-eni-maks', 'name' => $n('Montaj eni, maks', 'Монтажная ширина, макс.', 'Fitting width, max'), 'type' => 'decimal', 'required' => $req, 'unit' => 'mm'],
+    ['slug' => 'kart-san-montaj-eni-maks', 'name' => $n('Montaj eni, maksimum', 'Монтажная ширина, макс.', 'Fitting width, max'), 'type' => 'decimal', 'required' => $req, 'unit' => 'mm'],
 ];
 
 // Accessories.
@@ -598,9 +598,9 @@ return [
                         ['Karkas arakəsmə', 'karkas'], ['Möhkəm divar', 'mohkem-divar'], ['Universal', 'universal'],
                     ]), 'hint' => $n('İstehsalçıya görə.', 'По данным производителя.', 'Per the maker.')]),
                     ...$dims(),
-                    $f('S09_1', 'derinlik-min', $n('Dərinlik tənzimlənməsi, min', 'Регулировка глубины, мин.', 'Depth adjustment, min'), 'decimal', ['unit' => 'mm',
+                    $f('S09_1', 'derinlik-min', $n('Dərinlik tənzimlənməsi, minimum', 'Регулировка глубины, мин.', 'Depth adjustment, min'), 'decimal', ['unit' => 'mm',
                         'rules' => ['lte' => 'kart-s09-1-derinlik-maks']]),
-                    $f('S09_1', 'derinlik-maks', $n('Dərinlik tənzimlənməsi, maks', 'Регулировка глубины, макс.', 'Depth adjustment, max'), 'decimal', ['unit' => 'mm']),
+                    $f('S09_1', 'derinlik-maks', $n('Dərinlik tənzimlənməsi, maksimum', 'Регулировка глубины, макс.', 'Depth adjustment, max'), 'decimal', ['unit' => 'mm']),
                     $f('S09_1', 'berkitme', $n('Sanitar cihazın bərkitmə məsafəsi', 'Межосевое расстояние крепления', 'Fixing centres'), 'decimal', ['filter' => true, 'required' => true, 'unit' => 'mm',
                         'hint' => $n('Mərkəzlərarası; adətən 180 və ya 230.', 'Межосевое; обычно 180 или 230.', 'Centre to centre; usually 180 or 230.')]),
                     $compat(false, $n('Çən sistemi (seriya / model)', 'Бачок (серия / модель)', 'Cistern (series / model)'),
@@ -850,8 +850,8 @@ return [
                     $f('S12_6', 'material', $n('Material', 'Материал', 'Material'), 'dropdown', ['filter' => true, 'options' => $opts([['Plastik', 'plastik'], ['Elastomer', 'elastomer'], ['Qarışıq', 'qarisiq']])]),
                     $f('S12_6', 'giris', $n('Giriş diametri', 'Диаметр входа', 'Inlet diameter'), 'decimal', ['filter' => true, 'required' => true, 'unit' => 'mm']),
                     $f('S12_6', 'cixis', $n('Çıxış diametri', 'Диаметр выхода', 'Outlet diameter'), 'decimal', ['filter' => true, 'required' => true, 'unit' => 'mm']),
-                    $f('S12_6', 'uzunluq-min', $n('Uzunluq, min', 'Длина, мин.', 'Length, min'), 'decimal', ['unit' => 'mm', 'rules' => ['lte' => 'kart-s12-6-uzunluq-maks']]),
-                    $f('S12_6', 'uzunluq-maks', $n('Uzunluq, maks', 'Длина, макс.', 'Length, max'), 'decimal', ['unit' => 'mm']),
+                    $f('S12_6', 'uzunluq-min', $n('Uzunluq, minimum', 'Длина, мин.', 'Length, min'), 'decimal', ['unit' => 'mm', 'rules' => ['lte' => 'kart-s12-6-uzunluq-maks']]),
+                    $f('S12_6', 'uzunluq-maks', $n('Uzunluq, maksimum', 'Длина, макс.', 'Length, max'), 'decimal', ['unit' => 'mm']),
                     $f('S12_6', 'bucaq', $n('Bucaq', 'Угол', 'Angle'), 'decimal', ['unit' => '°', 'when' => $when('kart-s12-6-nov', 'dirsek')]),
                     $f('S12_6', 'surusme', $n('Sürüşmə', 'Смещение', 'Offset'), 'decimal', ['unit' => 'mm', 'when' => $when('kart-s12-6-nov', 'eksantrik')]),
                     ['when' => $when('kart-s12-6-nov', 'installyasiya')] + $compat(false, $n('Uyğun sistem (brend, model / kod)', 'Совместимая система (бренд, модель / код)', 'Compatible system (brand, model / code)'), null, 'uygun-sistem'),
@@ -863,9 +863,9 @@ return [
                     $f('S12_7', 'material', $n('Material', 'Материал', 'Material'), 'dropdown', ['filter' => true, 'options' => [...$opts([['Duroplast', 'duroplast'], ['Termoplast', 'termoplast'], ['MDF', 'mdf']]), $other()]]),
                     $f('S12_7', 'forma', $n('Forma', 'Форма', 'Shape'), 'dropdown', ['filter' => true, 'options' => [...$opts([['Oval', 'oval'], ['D-formalı', 'd-formali'], ['Düzbucaqlı', 'duzbucaqli']]), $other()]]),
                     $size(),
-                    $f('S12_7', 'berkitme-min', $n('Bərkitmə məsafəsi, min', 'Расстояние крепления, мин.', 'Fixing distance, min'), 'decimal', ['required' => true, 'unit' => 'mm',
+                    $f('S12_7', 'berkitme-min', $n('Bərkitmə məsafəsi, minimum', 'Расстояние крепления, мин.', 'Fixing distance, min'), 'decimal', ['required' => true, 'unit' => 'mm',
                         'rules' => ['lte' => 'kart-s12-7-berkitme-maks']]),
-                    $f('S12_7', 'berkitme-maks', $n('Bərkitmə məsafəsi, maks', 'Расстояние крепления, макс.', 'Fixing distance, max'), 'decimal', ['required' => true, 'unit' => 'mm']),
+                    $f('S12_7', 'berkitme-maks', $n('Bərkitmə məsafəsi, maksimum', 'Расстояние крепления, макс.', 'Fixing distance, max'), 'decimal', ['required' => true, 'unit' => 'mm']),
                     ...$look,
                     $f('S12_7', 'yumsaq', $n('Yumşaq bağlanma', 'Микролифт', 'Soft close'), 'dropdown', ['filter' => true, 'options' => $ynn]),
                     $f('S12_7', 'cixarilma', $n('Tez çıxarılma', 'Быстросъёмное', 'Quick release'), 'dropdown', ['options' => $ynn]),
@@ -892,9 +892,9 @@ return [
                     ]), 'hint' => $n('Görünən idarəetmə və dekorativ hissə ayrıca satılırsa dəstə daxil göstərilmir.', 'Если видимая часть продаётся отдельно, в комплект её не включайте.', 'If the visible trim is sold separately, do not list it as included.')]),
                     $f('S12_9', 'sistem', $n('İdarəetmə sistemi', 'Система управления', 'Control system'), 'dropdown', ['filter' => true, 'options' => $opts([['Adi', 'adi'], ['Termostatik', 'termostatik'], ['Elektron', 'elektron']])]),
                     $f('S12_9', 'cixis', $n('Çıxış sayı', 'Число выходов', 'Outlets'), 'decimal', ['filter' => true, 'unit' => 'ədəd', 'rules' => ['integer' => true]]),
-                    $f('S12_9', 'derinlik-min', $n('Montaj dərinliyi, min', 'Глубина монтажа, мин.', 'Installation depth, min'), 'decimal', ['required' => true, 'unit' => 'mm',
+                    $f('S12_9', 'derinlik-min', $n('Montaj dərinliyi, minimum', 'Глубина монтажа, мин.', 'Installation depth, min'), 'decimal', ['required' => true, 'unit' => 'mm',
                         'rules' => ['lte' => 'kart-s12-9-derinlik-maks']]),
-                    $f('S12_9', 'derinlik-maks', $n('Montaj dərinliyi, maks', 'Глубина монтажа, макс.', 'Installation depth, max'), 'decimal', ['required' => true, 'unit' => 'mm']),
+                    $f('S12_9', 'derinlik-maks', $n('Montaj dərinliyi, maksimum', 'Глубина монтажа, макс.', 'Installation depth, max'), 'decimal', ['required' => true, 'unit' => 'mm']),
                     ['filter' => true] + $connection,
                     ...$pressure,
                     $kit('S12_9', [['Qoruyucu örtük', 'ortuk'], ['Sızdırmazlıq manjeti', 'manjet'], ['Montaj hissələri', 'montaj']]),
@@ -921,9 +921,9 @@ return [
                     $compat(),
                     $f('S12_11', 'giris', $n('Giriş yeri', 'Подвод', 'Inlet'), 'dropdown', ['filter' => true, 'options' => [...$opts([['Alt', 'alt'], ['Yan', 'yan']]), $na]]),
                     ['filter' => true] + $connection,
-                    $f('S12_11', 'hundurluk-min', $n('Hündürlük aralığı, min', 'Диапазон высоты, мин.', 'Height range, min'), 'decimal', ['unit' => 'mm',
+                    $f('S12_11', 'hundurluk-min', $n('Hündürlük aralığı, minimum', 'Диапазон высоты, мин.', 'Height range, min'), 'decimal', ['unit' => 'mm',
                         'rules' => ['lte' => 'kart-s12-11-hundurluk-maks']]),
-                    $f('S12_11', 'hundurluk-maks', $n('Hündürlük aralığı, maks', 'Диапазон высоты, макс.', 'Height range, max'), 'decimal', ['unit' => 'mm']),
+                    $f('S12_11', 'hundurluk-maks', $n('Hündürlük aralığı, maksimum', 'Диапазон высоты, макс.', 'Height range, max'), 'decimal', ['unit' => 'mm']),
                     $f('S12_11', 'rejim', $n('Su buraxma rejimi', 'Режим слива', 'Flush mode'), 'dropdown', ['filter' => true, 'options' => [...$opts([
                         ['Bir həcm', 'bir'], ['İki həcm', 'iki'], ['Start-stop', 'start-stop'],
                     ]), $na]]),

@@ -109,11 +109,11 @@ $doorThickness = fn (bool $required = false): array => [
     ['slug' => 'kart-qp-qapi-qalinligi', 'name' => $n('Qapı qalınlığı', 'Толщина двери', 'Door thickness'), 'type' => 'decimal', 'unit' => 'mm', 'required' => $required,
         'rules' => ['lte' => 'kart-qp-qapi-qalinligi-maks']]
         + $hint('Minimum; tək qiymətdə yalnız bu sahə.', 'Минимум; при одном значении — только это поле.', 'The minimum; for one value fill only this.'),
-    ['slug' => 'kart-qp-qapi-qalinligi-maks', 'name' => $n('Qapı qalınlığı, maks', 'Толщина двери, макс.', 'Door thickness, max'), 'type' => 'decimal', 'unit' => 'mm'],
+    ['slug' => 'kart-qp-qapi-qalinligi-maks', 'name' => $n('Qapı qalınlığı, maksimum', 'Толщина двери, макс.', 'Door thickness, max'), 'type' => 'decimal', 'unit' => 'mm'],
 ];
 // «Divar qalınlığı» — one value (opening) or minimum–maximum (frames).
 $wall = ['slug' => 'kart-qp-divar-qalinligi', 'name' => $n('Divar qalınlığı', 'Толщина стены', 'Wall thickness'), 'type' => 'decimal', 'unit' => 'mm'];
-$wallMax = ['slug' => 'kart-qp-divar-qalinligi-maks', 'name' => $n('Divar qalınlığı, maks', 'Толщина стены, макс.', 'Wall thickness, max'), 'type' => 'decimal', 'unit' => 'mm'];
+$wallMax = ['slug' => 'kart-qp-divar-qalinligi-maks', 'name' => $n('Divar qalınlığı, maksimum', 'Толщина стены, макс.', 'Wall thickness, max'), 'type' => 'decimal', 'unit' => 'mm'];
 
 // «Tələb olunan açılış — Tikinti açılışının eni × hündürlüyü və divar qalınlığı, mm; istehsalçı sxemi».
 $opening = [

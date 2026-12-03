@@ -413,7 +413,7 @@ final class CardInput
         if ((! $signed && $value <= 0) || ($min !== null && $value < (float) $min) || $value > (float) $max) {
             // A card's own limit (absorption ≤ 1,5) is named, not just «wrong».
             $this->errors[$key] = isset($field['rules']['max']) && ! $signed
-                ? CardText::get('out_of_range_max', ':name 0-dan böyük və :max-dan kiçik olmalıdır',['name' => $name, 'max' => str_replace('.', ',', (string) $max)])
+                ? CardText::get('out_of_range_max', ':name 0-dan böyük olmalıdır, ən çoxu :max ola bilər',['name' => $name, 'max' => str_replace('.', ',', (string) $max)])
                 : CardText::get('out_of_range', ':name üçün dəyər düzgün deyil', ['name' => $name]);
 
             return false;
