@@ -72,7 +72,12 @@ final class CardPresenter
 
             $maxSlug = $field['rules']['lte'] ?? $field['rules']['lt'] ?? null;
             $max = is_string($maxSlug) ? $bySlug->get($maxSlug) : null;
-            if ($max && in_array($field['type'], ['decimal', 'numeric'], true) && in_array($max['type'], ['decimal', 'numeric'], true)) {
+            // Only a pair whose upper field is named «…, maksimum»: a pump's duty point is
+            // checked against its «Maksimum sərf» (lte) but is no range (TZ Landşaft §3).
+            // «Üst qatın qalınlığı ≤ Ümumi qalınlıq» is a check, not a range either.
+            $isRange = $max && (self::rangeName($field['name']) !== $field['name']
+                || preg_match('/[,(:—–]\s*(maks\.?|maksimum|макс\.?|максимум|max\.?|maximum)\)?(\s*\([^()]*\))?\s*$/iu', (string) $max['name']));
+            if ($max && $isRange && in_array($field['type'], ['decimal', 'numeric'], true) && in_array($max['type'], ['decimal', 'numeric'], true)) {
                 $low = $values->get($field['id'])?->first()?->value_numeric;
                 $high = $values->get($max['id'])?->first()?->value_numeric;
                 if ($low !== null && $high !== null) {
@@ -140,7 +145,7 @@ final class CardPresenter
     /** «Asqı hündürlüyü, min» → «Asqı hündürlüyü»: the range row is named by the measure. */
     private static function rangeName(string $name): string
     {
-        return trim((string) preg_replace('/[,(:]?\s*(min\.?|minimum|мин\.?|минимум|from|от)\)?\s*$/iu', '', $name)) ?: $name;
+        return trim((string) preg_replace('/(?:[,(:—–]\s*|\s+)(min\.?|minimum|мин\.?|минимум|from|от)\)?\s*$/iu', '', $name)) ?: $name;
     }
 
     private static function value(array $field, $rows): ?string

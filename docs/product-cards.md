@@ -478,6 +478,31 @@ Satıcı xidmət üçün «Təklif edilmir» seçəndə həmin sətir saytda gö
 - **221 «Hamam xalatı».** Excel-də kartı yoxdur, parametrləri müştəri göndərməlidir.
 - **Təkrarlanan siniflər** (394/389, 392/390, 405/432). Qərarı müştəri verəcək.
 
+## Landşaft auditi (03.12.2026)
+
+Mənbə: `TZ_Landsaft_bolmesi_02.12.2026.docx`. Miqrasiyalar: `2026_12_03_110000_rename_landsaft_slugs`, `2026_12_03_110100_apply_landsaft_audit`.
+
+**Xidmətlər (§2).** Hər kart yalnız öz xidmətlərini soruşur (`landsaft.php`, `$serviceOf` / `$serviceSets`):
+- **Bitkilər və qazon:** çatdırılma, əkin, hazırlıq.
+- **Torpaq, malç və çınqıl:** çatdırılma, hazırlıq.
+- **Örtük, bordür, terras, hasar, darvaza, çardaq, hovuz, süni qazon:** çatdırılma, montaj, hazırlıq.
+- **Qalan kartlar:** çatdırılma, montaj.
+
+**Vahid və adlar (§3).**
+- **Vahid rəqəmin yanında.** «Qablaşdırmada miqdar», «Yük həddi» və L12_4 «Materialın miqdarı» vahidi ilə bir sətirdə göstərilir («10 ədəd», «150 kg»): `rules.unit_from`.
+- **Hündürlük / Qalınlıq.** Plitə, bordür və terras kartlarında (L01_1–L01_3, L02_1, L03_1) üçüncü ölçü «Qalınlıq» adlanır: `kart-ls-qalinliq`, `$dims(..., thick: true)`. Qalan kartlarda «Hündürlük»dür.
+- **Uzunluq vahidi.** «cm» yerinə «sm» yazılır. Hazır hovuzun ölçüləri mm ilədir.
+- **Min/maks adları.** ru/en adlarda da «минимум / maximum» yazılır.
+- **Nasos.** Sahələr «İş nöqtəsində sərf / basqı» adlanır.
+
+**Aralıq sətri.** `lte` cütü yalnız adı aralıq olanda bir sətirdə göstərilir: aşağı sahə «…, minimum» və ya yuxarı sahə «…, maksimum» adlanmalıdır. Nasosun iş nöqtəsi ilə «Maksimum sərf», üst qatın qalınlığı ilə «Ümumi qalınlıq» kimi yoxlama cütləri ayrı sətirlərdə qalır. Əvvəl bunlar səhvən «3–14 mm» kimi göstərilirdi.
+
+**Slug-lar (§4).** 4 qrupun və 15 sinfin slug-ı dəyişdi. Sinif 226-nın slug-ında daxili qeyd var idi; indi `terras-lovheleri`dir.
+
+**Gözləyir.**
+- **Kartsız 11 sinif** (229, 230, 231, 239, 240, 242–245, 252, 253): Excel-də yoxdur.
+- **Kəsişən siniflər:** 243 ↔ Santexnika, 244/245 ↔ Elektrik, 228/415 ↔ Döşəmə «İdman örtüyü».
+
 ## Agent yoxlaması (18.11.2026)
 
 Üç Excel üzrə 6 agent (3 admin, 3 satıcı+alıcı) lokal saytda məhsul əlavə etdi. Düzəlişlər

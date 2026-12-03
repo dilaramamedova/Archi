@@ -62,17 +62,41 @@ $services = [
     ['slug' => 'kart-ls-xidmet-hazirliq', 'name' => $n('Hazırlıq işləri', 'Подготовительные работы', 'Site preparation'), 'type' => 'dropdown', 'options' => $serviceOptions]
         + $hint('Torpaq işləri, əsasın və bünövrənin hazırlanması.', 'Земляные работы, подготовка основания и фундамента.', 'Earthworks, base and foundation preparation.'),
 ];
+// TZ Landşaft 02.12.2026 §2: a card asks only the services its goods have — no «Əkin xidməti» on
+// a pool robot. Plants and lawns: delivery, planting, preparation; soil, mulch, gravel:
+// delivery, preparation; surfaces, kerbs, decking, fences, gates, pergolas, pools: delivery,
+// installation, preparation; everything else: delivery and installation.
+[$svcDelivery, $svcInstall, $svcPlanting, $svcPrep] = $services;
+$serviceSets = [
+    'plant' => [$svcDelivery, $svcPlanting, $svcPrep],
+    'bulk' => [$svcDelivery, $svcPrep],
+    'build' => [$svcDelivery, $svcInstall, $svcPrep],
+    'goods' => [$svcDelivery, $svcInstall],
+];
+$serviceOf = [
+    'L05_1' => 'plant', 'L05_2' => 'plant', 'L05_4' => 'plant', 'L05_5' => 'plant',
+    'L06_1' => 'bulk', 'L06_2' => 'bulk', 'L06_3' => 'bulk', 'L06_4' => 'bulk',
+    'L01_1' => 'build', 'L01_2' => 'build', 'L01_3' => 'build', 'L02_1' => 'build', 'L02_2' => 'build', 'L02_3' => 'build',
+    'L03_1' => 'build', 'L03_2' => 'build', 'L04_1' => 'build', 'L04_2' => 'build', 'L04_3' => 'build', 'L05_3' => 'build',
+    'L09_1' => 'build', 'L12_1' => 'build',
+];
 $card = fn (string $code, array $name, array $units, array $fields, array $extra = []): array => [
-    'code' => $code, 'name' => $name, 'sale' => 'unit', 'units' => $units, 'fields' => [...$fields, ...$services],
+    'code' => $code, 'name' => $name, 'sale' => 'unit', 'units' => $units, 'fields' => [...$fields, ...$serviceSets[$serviceOf[$code] ?? 'goods']],
 ] + $extra;
 
 // «Ölçülər* — 3 rəqəm: uzunluq × en × hündürlük / qalınlıq, mm» (unit is per class).
 $lengthField = ['slug' => 'kart-ls-uzunluq', 'name' => $n('Uzunluq', 'Длина', 'Length'), 'type' => 'decimal'];
-$dims = fn (bool $req = true, string $unit = 'mm', ?array $h = null): array => [
+// TZ Landşaft 02.12.2026 §3: the third measure is named per class — «Qalınlıq» for slabs,
+// kerbs and decking ($thick), «Hündürlük» for the rest.
+$dims = fn (bool $req = true, string $unit = 'mm', ?array $h = null, bool $thick = false): array => [
     $lengthField + ['required' => $req, 'unit' => $unit]
-        + ['hint' => $h ?? $n('Ölçülər: uzunluq × en × hündürlük / qalınlıq.', 'Размеры: длина × ширина × высота / толщина.', 'Size: length × width × height / thickness.')],
+        + ['hint' => $h ?? ($thick
+            ? $n('Ölçülər: uzunluq × en × qalınlıq.', 'Размеры: длина × ширина × толщина.', 'Size: length × width × thickness.')
+            : $n('Ölçülər: uzunluq × en × hündürlük.', 'Размеры: длина × ширина × высота.', 'Size: length × width × height.'))],
     ['slug' => 'kart-ls-en', 'name' => $n('En', 'Ширина', 'Width'), 'type' => 'decimal', 'required' => $req, 'unit' => $unit],
-    ['slug' => 'kart-ls-hundurluk', 'name' => $n('Hündürlük / qalınlıq', 'Высота / толщина', 'Height / thickness'), 'type' => 'decimal', 'required' => $req, 'unit' => $unit],
+    $thick
+        ? ['slug' => 'kart-ls-qalinliq', 'name' => $n('Qalınlıq', 'Толщина', 'Thickness'), 'type' => 'decimal', 'required' => $req, 'unit' => $unit]
+        : ['slug' => 'kart-ls-hundurluk', 'name' => $n('Hündürlük', 'Высота', 'Height'), 'type' => 'decimal', 'required' => $req, 'unit' => $unit],
 ];
 
 // «Rəng və səth* — iki seçim: rəng kataloqdan; hamar / teksturalı / mat / parlaq / digər».
@@ -102,7 +126,8 @@ $techDocH = fn (string $az, string $ru, string $en): array => $hint($az, $ru, $e
 
 // «Qablaşdırma* — rəqəm və vahid: ədəd sayı və ya xalis həcm / çəki; ədəd / l / kg / m / m²».
 $packing = [
-    ['slug' => 'kart-ls-qablasdirma', 'name' => $n('Qablaşdırmada miqdar', 'Количество в упаковке', 'Quantity per pack'), 'type' => 'decimal', 'required' => true]
+    ['slug' => 'kart-ls-qablasdirma', 'name' => $n('Qablaşdırmada miqdar', 'Количество в упаковке', 'Quantity per pack'), 'type' => 'decimal', 'required' => true,
+        'rules' => ['unit_from' => 'kart-ls-qablasdirma-vahid']]
         + $hint('Ədəd sayı və ya xalis həcm / çəki; tək satılan məhsulda 1 ədəd.', 'Число штук или нетто объём / вес; для штучного товара — 1 шт.', 'Piece count or net volume / weight; 1 piece for an item sold singly.'),
     ['slug' => 'kart-ls-qablasdirma-vahid', 'name' => $n('Qablaşdırmanın vahidi', 'Единица упаковки', 'Pack unit'), 'type' => 'dropdown', 'required' => true,
         'options' => $opts([['ədəd', 'eded'], ['l', 'l'], ['kg', 'kg'], ['m', 'm'], ['m²', 'm2']])],
@@ -119,7 +144,7 @@ $compat = fn (bool $req = true, ?array $h = null): array => ['slug' => 'kart-ls-
 
 // «Yük həddi — rəqəm, vahid və sənəd: istehsalçının yük göstəricisi və şərti».
 $load = [
-    ['slug' => 'kart-ls-yuk', 'name' => $n('Yük həddi', 'Допустимая нагрузка', 'Load limit'), 'type' => 'decimal']
+    ['slug' => 'kart-ls-yuk', 'name' => $n('Yük həddi', 'Допустимая нагрузка', 'Load limit'), 'type' => 'decimal', 'rules' => ['unit_from' => 'kart-ls-yuk-vahid']]
         + $hint('İstehsalçının göstəricisi; sənədi «Texniki məlumat»a əlavə edin.', 'Показатель производителя; документ — в «Технической информации».', 'The maker’s figure; attach the document under «Technical data».'),
     ['slug' => 'kart-ls-yuk-vahid', 'name' => $n('Yük həddinin vahidi', 'Единица нагрузки', 'Load unit'), 'type' => 'dropdown',
         'options' => $opts([['kg', 'kg'], ['kg/m²', 'kg-m2'], ['kN', 'kn'], ['ton', 'ton']])],
@@ -138,9 +163,9 @@ $connection = [
 
 // «İş təzyiqi — 2 rəqəm: minimum–maksimum, bar».
 $pressure = [
-    ['slug' => 'kart-ls-tezyiq-min', 'name' => $n('İş təzyiqi, minimum', 'Рабочее давление, мин.', 'Working pressure, min'), 'type' => 'decimal', 'unit' => 'bar',
+    ['slug' => 'kart-ls-tezyiq-min', 'name' => $n('İş təzyiqi, minimum', 'Рабочее давление, минимум', 'Working pressure, minimum'), 'type' => 'decimal', 'unit' => 'bar',
         'rules' => ['lte' => 'kart-ls-tezyiq-maks']] + $hint('İstehsalçı məlumatına görə.', 'По данным производителя.', 'Per the maker.'),
-    ['slug' => 'kart-ls-tezyiq-maks', 'name' => $n('İş təzyiqi, maksimum', 'Рабочее давление, макс.', 'Working pressure, max'), 'type' => 'decimal', 'unit' => 'bar'],
+    ['slug' => 'kart-ls-tezyiq-maks', 'name' => $n('İş təzyiqi, maksimum', 'Рабочее давление, максимум', 'Working pressure, maximum'), 'type' => 'decimal', 'unit' => 'bar'],
 ];
 
 // «Elektrik təchizatı — şəbəkə / adapter / batareya / günəş paneli; V, AC/DC, W və IP».
@@ -196,9 +221,9 @@ $waterVolume = ['slug' => 'kart-ls-su-tutumu', 'name' => $n('Su tutumu', 'Объ
 
 // «Fraksiya — 2 rəqəm: minimum–maksimum, mm».
 $fraction = fn (bool $req = true): array => [
-    ['slug' => 'kart-ls-fraksiya-min', 'name' => $n('Fraksiya, minimum', 'Фракция, мин.', 'Grain size, min'), 'type' => 'decimal', 'required' => $req, 'unit' => 'mm',
+    ['slug' => 'kart-ls-fraksiya-min', 'name' => $n('Fraksiya, minimum', 'Фракция, минимум', 'Grain size, minimum'), 'type' => 'decimal', 'required' => $req, 'unit' => 'mm',
         'rules' => ['lte' => 'kart-ls-fraksiya-maks']],
-    ['slug' => 'kart-ls-fraksiya-maks', 'name' => $n('Fraksiya, maksimum', 'Фракция, макс.', 'Grain size, max'), 'type' => 'decimal', 'required' => $req, 'unit' => 'mm'],
+    ['slug' => 'kart-ls-fraksiya-maks', 'name' => $n('Fraksiya, maksimum', 'Фракция, максимум', 'Grain size, maximum'), 'type' => 'decimal', 'required' => $req, 'unit' => 'mm'],
 ];
 
 // Lawns and plants.
@@ -218,7 +243,7 @@ $rollSize = ['slug' => 'kart-ls-rulon-olcu', 'name' => $n('Rulon ölçüsü', '�
 $plant = [
     ['slug' => 'kart-ls-bitki', 'name' => $n('Növ və sort', 'Вид и сорт', 'Species and cultivar'), 'type' => 'text', 'required' => true]
         + $hint('Azərbaycanca ad, botaniki ad və sort, məs. Qara şam — Pinus nigra, Austriaca.', 'Название, ботаническое название и сорт.', 'Common name, botanical name and cultivar.'),
-    ['slug' => 'kart-ls-satis-hundurluk', 'name' => $n('Satış hündürlüyü', 'Высота при продаже', 'Height as sold'), 'type' => 'decimal', 'required' => true, 'unit' => 'cm']
+    ['slug' => 'kart-ls-satis-hundurluk', 'name' => $n('Satış hündürlüyü', 'Высота при продаже', 'Height as sold'), 'type' => 'decimal', 'required' => true, 'unit' => 'sm']
         + $hint('Qab nəzərə alınmadan.', 'Без учёта горшка.', 'Without the pot.'),
     ['slug' => 'kart-ls-kok', 'name' => $n('Kök sistemi', 'Корневая система', 'Root system'), 'type' => 'dropdown', 'required' => true, 'filter' => true,
         'options' => $opts([['Konteyner', 'konteyner'], ['Torpaq topası', 'torpaq-topasi'], ['Açıq kök', 'aciq-kok']])],
@@ -243,14 +268,14 @@ return [
     'groups' => [
         // ════ 1. Bağ yolları və meydançalar üçün örtüklər ══════════════════
         [
-            'slug' => 'seki-salinmasi-ve-ortukler',
+            'slug' => 'bag-yollari-ve-meydanca-ortukleri',
             'name' => $n('Bağ yolları və meydançalar üçün örtüklər', 'Покрытия для садовых дорожек и площадок', 'Garden path and yard surfacing'),
             'classes' => [
-                'seki-dasi-seki-plitesi' => $card('L01_1', $n('Tamet və səki plitələri', 'Брусчатка и тротуарная плитка', 'Pavers and paving slabs'), ['m2', 'piece', 'pack'], [
+                'tamet-ve-seki-pliteleri' => $card('L01_1', $n('Tamet və səki plitələri', 'Брусчатка и тротуарная плитка', 'Pavers and paving slabs'), ['m2', 'piece', 'pack'], [
                     $f('L01_1', 'material', $n('Material', 'Материал', 'Material'), 'dropdown', ['required' => true, 'filter' => true, 'options' => $opts([
                         ['Beton', 'beton'], ['Klinker', 'klinker'], ['Təbii daş', 'tebii-das'], ['Xarici istifadə üçün keramika', 'keramika'],
                     ])]),
-                    ...$dims(),
+                    ...$dims(true, 'mm', null, true),
                     $f('L01_1', 'teyinat', $n('Təyinat', 'Назначение', 'Use'), 'dropdown', ['required' => true, 'filter' => true, 'options' => $opts([
                         ['Piyada yolu', 'piyada'], ['Avtomobil sahəsi', 'avtomobil'],
                     ])] + $hint('İstehsalçıya görə. Daşıma qabiliyyəti yalnız qalınlıqdan çıxarılmır: əsas qat və montaj da nəzərə alınır.', 'По данным производителя; несущая способность зависит и от основания и укладки.', 'Per the maker; load capacity also depends on the base and laying.')),
@@ -271,7 +296,7 @@ return [
                     $f('L01_2', 'forma', $n('Forma', 'Форма', 'Shape'), 'dropdown', ['required' => true, 'options' => $opts([
                         ['Dairəvi', 'dairevi'], ['Düzbucaqlı', 'duzbucaqli'], ['Sərbəst', 'serbest'], ['Modul', 'modul'],
                     ])]),
-                    ...$dims(),
+                    ...$dims(true, 'mm', null, true),
                     ...$look,
                     $f('L01_2', 'doseme', $n('Döşəmə üsulu', 'Способ укладки', 'Laying method'), 'dropdown', ['options' => $opts([
                         ['Torpağa', 'torpaq'], ['Çınqıla', 'cinqil'], ['Quma', 'qum'], ['Yapışdırma', 'yapisdirma'], ['Birləşən modul', 'modul'],
@@ -279,14 +304,14 @@ return [
                     ...$outdoor,
                     ...$packing,
                 ]),
-                'rezin-ortuk-usaqidman-meydancalari-ucun' => $card('L01_3', $n('Rezin meydança örtükləri', 'Резиновые покрытия для площадок', 'Rubber playground and sports surfacing'), ['m2', 'roll', 'piece'], [
+                'rezin-meydanca-ortukleri' => $card('L01_3', $n('Rezin meydança örtükləri', 'Резиновые покрытия для площадок', 'Rubber playground and sports surfacing'), ['m2', 'roll', 'piece'], [
                     $f('L01_3', 'tip', $n('Tip', 'Тип', 'Type'), 'dropdown', ['required' => true, 'filter' => true, 'options' => $opts([
                         ['Plitə', 'plite'], ['Rulon', 'rulon'], ['Modul', 'modul'],
                     ])]),
                     $f('L01_3', 'material', $n('Material', 'Материал', 'Material'), 'dropdown', ['required' => true, 'options' => [...$opts([
                         ['SBR', 'sbr'], ['EPDM', 'epdm'], ['Kombinə', 'kombine'],
                     ]), $other()]]),
-                    ...$dims(),
+                    ...$dims(true, 'mm', null, true),
                     ...$look,
                     $f('L01_3', 'birlesme', $n('Birləşmə', 'Соединение', 'Joining'), 'dropdown', ['options' => $opts([
                         ['Yapışdırma', 'yapisdirma'], ['Kilid', 'kilid'], ['Sərbəst', 'serbest'],
@@ -313,7 +338,7 @@ return [
             'name' => $n('Terras örtükləri və komplektləşdiricilər', 'Террасные покрытия и комплектующие', 'Decking and accessories'),
             'classes' => [
                 // The old «Terras lövhəsi (Bölmə 2 — Döşəmələrə baxın)» class becomes the card.
-                'terras-lovhesi-bolme-2-dosemelere-baxin' => $card('L02_1', $n('Terras lövhələri', 'Террасная доска', 'Decking boards'), ['m2', 'lm', 'piece'], [
+                'terras-lovheleri' => $card('L02_1', $n('Terras lövhələri', 'Террасная доска', 'Decking boards'), ['m2', 'lm', 'piece'], [
                     $f('L02_1', 'material', $n('Material', 'Материал', 'Material'), 'dropdown', ['required' => true, 'filter' => true, 'options' => $opts([
                         ['Ağac', 'agac'], ['Termoağac', 'termoagac'], ['WPC (ağac-polimer kompozit)', 'wpc'],
                     ])]),
@@ -321,7 +346,7 @@ return [
                         ['Şam', 'sam'], ['Larç', 'larc'], ['Sidr', 'sidr'], ['Tik', 'tik'], ['İpe', 'ipe'], ['Merbau', 'merbau'],
                         ['Kumaru', 'kumaru'], ['Palıd', 'palid'], ['Ağcaqayın', 'agcaqayin'],
                     ]), $other()]]),
-                    ...$dims(),
+                    ...$dims(true, 'mm', null, true),
                     $f('L02_1', 'profil', $n('Profil', 'Профиль', 'Profile'), 'dropdown', ['required' => true, 'options' => $opts([['Bütöv', 'butov'], ['Boşluqlu', 'bosluqlu']])]),
                     ...$look,
                     $f('L02_1', 'berkitme', $n('Bərkitmə', 'Крепление', 'Fixing'), 'dropdown', ['required' => true, 'options' => [...$opts([
@@ -339,9 +364,9 @@ return [
                     ])]),
                     $material,
                     ...$dims(),
-                    $f('L02_2', 'hundurluk-min', $n('Hündürlük diapazonu, minimum', 'Диапазон высоты, мин.', 'Height range, min'), 'decimal', ['unit' => 'mm',
+                    $f('L02_2', 'hundurluk-min', $n('Hündürlük diapazonu, minimum', 'Диапазон высоты, минимум', 'Height range, minimum'), 'decimal', ['unit' => 'mm',
                         'rules' => ['lte' => 'kart-l02-2-hundurluk-maks'], 'when' => $when('kart-l02-2-tip', 'dayaq')]),
-                    $f('L02_2', 'hundurluk-maks', $n('Hündürlük diapazonu, maksimum', 'Диапазон высоты, макс.', 'Height range, max'), 'decimal', ['unit' => 'mm',
+                    $f('L02_2', 'hundurluk-maks', $n('Hündürlük diapazonu, maksimum', 'Диапазон высоты, максимум', 'Height range, maximum'), 'decimal', ['unit' => 'mm',
                         'when' => $when('kart-l02-2-tip', 'dayaq')]),
                     ...$load,
                     $compat(),
@@ -368,11 +393,11 @@ return [
             'slug' => 'bordurler-ve-bag-ayiricilari',
             'name' => $n('Bordürlər və bağ ayırıcıları', 'Бордюры и садовые ограничители', 'Kerbs and garden edging'),
             'classes' => [
-                'bordurler' => $card('L03_1', $n('Bağ və səki bordürləri', 'Садовые и тротуарные бордюры', 'Garden and pavement kerbs'), ['piece', 'lm', 'pack'], [
+                'bag-ve-seki-bordurleri' => $card('L03_1', $n('Bağ və səki bordürləri', 'Садовые и тротуарные бордюры', 'Garden and pavement kerbs'), ['piece', 'lm', 'pack'], [
                     $f('L03_1', 'material', $n('Material', 'Материал', 'Material'), 'dropdown', ['required' => true, 'filter' => true, 'options' => $opts([
                         ['Beton', 'beton'], ['Təbii daş', 'tebii-das'], ['Metal', 'metal'], ['Plastik', 'plastik'], ['Ağac', 'agac'],
                     ])]),
-                    ...$dims(),
+                    ...$dims(true, 'mm', null, true),
                     $f('L03_1', 'forma', $n('Forma', 'Форма', 'Shape'), 'dropdown', ['required' => true, 'options' => $opts([['Düz', 'duz'], ['Əyri', 'eyri'], ['Künc', 'kunc']])]),
                     ...$look,
                     $f('L03_1', 'teyinat', $n('Təyinat', 'Назначение', 'Use'), 'dropdown', ['required' => true, 'filter' => true, 'options' => $opts([
@@ -401,7 +426,7 @@ return [
             'slug' => 'hasarlar-darvazalar-ve-avtomatika',
             'name' => $n('Hasarlar, darvazalar və bağ qapıları', 'Заборы, ворота и калитки', 'Fences, gates and garden doors'),
             'classes' => [
-                'hasarlar-ve-darvazalar' => $card('L04_1', $n('Hasar panelləri və torları', 'Заборные панели и сетки', 'Fence panels and mesh'), ['piece', 'lm', 'm2', 'roll'], [
+                'hasar-panelleri-ve-torlari' => $card('L04_1', $n('Hasar panelləri və torları', 'Заборные панели и сетки', 'Fence panels and mesh'), ['piece', 'lm', 'm2', 'roll'], [
                     $f('L04_1', 'tip', $n('Tip', 'Тип', 'Type'), 'dropdown', ['required' => true, 'filter' => true, 'options' => $opts([
                         ['Panel', 'panel'], ['Qaynaqlı tor', 'qaynaqli-tor'], ['Hörmə tor', 'horme-tor'], ['Dekorativ bölmə', 'dekorativ'],
                     ])]),
@@ -449,7 +474,7 @@ return [
                     ...$load,
                     $techDoc,
                 ]),
-                'darvazalar-ucun-avtomatika-oturucu-slaqbaum' => $card('L04_4', $n('Darvaza avtomatikası', 'Автоматика для ворот', 'Gate automation'), $ps, [
+                'darvaza-avtomatikasi' => $card('L04_4', $n('Darvaza avtomatikası', 'Автоматика для ворот', 'Gate automation'), $ps, [
                     $f('L04_4', 'darvaza', $n('Darvaza tipi', 'Тип ворот', 'Gate type'), 'dropdown', ['required' => true, 'filter' => true, 'options' => [...$opts([
                         ['Qanadlı', 'qanadli'], ['Sürüşən', 'surusen'],
                     ]), $other()]]),
@@ -472,7 +497,7 @@ return [
 
         // ════ 5. Qazonlar və bitkilər ══════════════════════════════════════
         [
-            'slug' => 'yasillasdirma-ve-suvarma',
+            'slug' => 'qazonlar-ve-bitkiler',
             'name' => $n('Qazonlar və bitkilər', 'Газоны и растения', 'Lawns and plants'),
             'classes' => [
                 'rulon-qazon' => $card('L05_1', $n('Rulon qazon', 'Рулонный газон', 'Turf rolls'), ['m2', 'roll'], [
@@ -519,7 +544,7 @@ return [
                     $kit('L05_3', [['Birləşmə lenti', 'lent'], ['Yapışqan', 'yapisqan'], ['Bərkidici', 'berkidici']]),
                     $techDoc,
                 ]),
-                'bitkiler-ve-qazon' => $card('L05_4', $n('Ağaclar və kollar', 'Деревья и кустарники', 'Trees and shrubs'), ['piece'], [
+                'agaclar-ve-kollar' => $card('L05_4', $n('Ağaclar və kollar', 'Деревья и кустарники', 'Trees and shrubs'), ['piece'], [
                     ...$plant,
                     $f('L05_4', 'qrup', $n('Bitki qrupu', 'Группа растений', 'Plant group'), 'dropdown', ['required' => true, 'filter' => true, 'options' => $opts([
                         ['Ağac', 'agac'], ['Kol', 'kol'], ['Sarmaşıq', 'sarmasiq'],
@@ -527,8 +552,8 @@ return [
                     $f('L05_4', 'yarpaq', $n('Yarpaq tipi', 'Тип листвы', 'Foliage'), 'dropdown', ['filter' => true, 'options' => $opts([
                         ['Həmişəyaşıl', 'hemiseyasil'], ['Yarpaqtökən', 'yarpaqtoken'],
                     ])]),
-                    $f('L05_4', 'govde', $n('Gövdə çevrəsi', 'Обхват ствола', 'Trunk girth'), 'decimal', ['unit' => 'cm']),
-                    $f('L05_4', 'govde-hundurluk', $n('Çevrənin ölçüldüyü hündürlük', 'Высота измерения обхвата', 'Girth measured at'), 'decimal', ['unit' => 'cm']),
+                    $f('L05_4', 'govde', $n('Gövdə çevrəsi', 'Обхват ствола', 'Trunk girth'), 'decimal', ['unit' => 'sm']),
+                    $f('L05_4', 'govde-hundurluk', $n('Çevrənin ölçüldüyü hündürlük', 'Высота измерения обхвата', 'Girth measured at'), 'decimal', ['unit' => 'sm']),
                 ]),
                 'guller-ve-ortucu-bitkiler' => $card('L05_5', $n('Güllər və örtücü bitkilər', 'Цветы и почвопокровные растения', 'Flowers and ground-cover plants'), ['piece', 'pack'], [
                     ...$plant,
@@ -548,7 +573,7 @@ return [
             'slug' => 'ekin-ve-landsaft-dekorasiyasi-materiallari',
             'name' => $n('Əkin və landşaft dekorasiyası üçün materiallar', 'Материалы для посадки и ландшафтного декора', 'Planting and landscape decor materials'),
             'classes' => [
-                'munbit-torpaq-ve-malc' => $card('L06_1', $n('Torpaqlar və substratlar', 'Грунты и субстраты', 'Soils and substrates'), ['pack'], [
+                'torpaqlar-ve-substratlar' => $card('L06_1', $n('Torpaqlar və substratlar', 'Грунты и субстраты', 'Soils and substrates'), ['pack'], [
                     $f('L06_1', 'tip', $n('Tip', 'Тип', 'Type'), 'dropdown', ['required' => true, 'filter' => true, 'options' => $opts([
                         ['Bağ torpağı', 'bag-torpagi'], ['Universal substrat', 'universal'], ['Torf', 'torf'], ['Kompost', 'kompost'], ['Xüsusi qarışıq', 'xususi'],
                     ])]),
@@ -561,9 +586,9 @@ return [
                     ]), $other()]]),
                     $f('L06_1', 'terkib-faiz', $n('Tərkib, %', 'Состав, %', 'Composition, %'), 'text',
                         $hint('Məlumdursa nisbətlər, məs. 70% torf, 20% kompost, 10% perlit.', 'Доли, если известны.', 'Proportions, if known.')),
-                    $f('L06_1', 'ph-min', $n('pH, minimum', 'pH, мин.', 'pH, min'), 'decimal', ['rules' => ['lte' => 'kart-l06-1-ph-maks', 'max' => 14]]
+                    $f('L06_1', 'ph-min', $n('pH, minimum', 'pH, минимум', 'pH, minimum'), 'decimal', ['rules' => ['lte' => 'kart-l06-1-ph-maks', 'max' => 14]]
                         + $hint('İstehsalçıya görə.', 'По данным производителя.', 'Per the maker.')),
-                    $f('L06_1', 'ph-maks', $n('pH, maksimum', 'pH, макс.', 'pH, max'), 'decimal', ['rules' => ['max' => 14]]),
+                    $f('L06_1', 'ph-maks', $n('pH, maksimum', 'pH, максимум', 'pH, maximum'), 'decimal', ['rules' => ['max' => 14]]),
                     ...$packing,
                     $f('L06_1', 'gubre', $n('Gübrə əlavə edilib', 'С удобрением', 'Fertiliser added'), 'dropdown', ['options' => $ynn]),
                 ]),
@@ -667,7 +692,7 @@ return [
                     ])]),
                     $lengthField + ['unit' => 'm', 'when' => $when('kart-l07-4-tip', 'boru', 'lent')],
                     $f('L07_4', 'diametr', $n('Diametr', 'Диаметр', 'Diameter'), 'decimal', ['unit' => 'mm', 'when' => $when('kart-l07-4-tip', 'boru', 'lent')]),
-                    $f('L07_4', 'addim', $n('Damcılayıcı addımı', 'Шаг капельниц', 'Emitter spacing'), 'decimal', ['unit' => 'cm']),
+                    $f('L07_4', 'addim', $n('Damcılayıcı addımı', 'Шаг капельниц', 'Emitter spacing'), 'decimal', ['unit' => 'sm']),
                     $f('L07_4', 'serf', $n('Bir damcılayıcının sərfi', 'Расход капельницы', 'Emitter flow'), 'decimal', ['required' => true, 'unit' => 'l/saat']
                         + $hint('Nominal təzyiqdə.', 'При номинальном давлении.', 'At nominal pressure.')),
                     ...$pressure,
@@ -675,7 +700,7 @@ return [
                     $kit('L07_4', [['Boru', 'boru'], ['Filtr', 'filtr'], ['Reduktor', 'reduktor'], ['Birləşdirici', 'birlesdirici'], ['Taymer', 'taymer']]),
                     $techDoc,
                 ]),
-                'avtomatik-suvarma' => $card('L07_5', $n('Suvarma taymerləri və kontrollerləri', 'Таймеры и контроллеры полива', 'Irrigation timers and controllers'), $ps, [
+                'suvarma-taymerleri-ve-kontrollerleri' => $card('L07_5', $n('Suvarma taymerləri və kontrollerləri', 'Таймеры и контроллеры полива', 'Irrigation timers and controllers'), $ps, [
                     $f('L07_5', 'tip', $n('Tip', 'Тип', 'Type'), 'dropdown', ['required' => true, 'filter' => true, 'options' => $opts([
                         ['Kran taymeri', 'kran-taymeri'], ['Çoxzonalı kontroller', 'kontroller'], ['Sensor', 'sensor'],
                     ])]),
@@ -730,7 +755,7 @@ return [
                     $setList + ['when' => $when('kart-l08-1-tip', 'dest')],
                 ]),
                 // The old «Küçə mebeli» class.
-                'kuce-mebeli' => $card('L08_2', $n('Bağ divanları, kresloları və skamyaları', 'Садовые диваны, кресла и скамейки', 'Garden sofas, armchairs and benches'), $ps, [
+                'bag-divanlari-kreslolari-ve-skamyalari' => $card('L08_2', $n('Bağ divanları, kresloları və skamyaları', 'Садовые диваны, кресла и скамейки', 'Garden sofas, armchairs and benches'), $ps, [
                     $f('L08_2', 'tip', $n('Tip', 'Тип', 'Type'), 'dropdown', ['required' => true, 'filter' => true, 'options' => $opts([
                         ['Divan', 'divan'], ['Kreslo', 'kreslo'], ['Skamya', 'skamya'], ['İstirahət dəsti', 'dest'],
                     ])]),
@@ -747,7 +772,7 @@ return [
                     $kit('L08_3', [['Döşəkçə', 'dosekce'], ['Yastıq', 'yastiq'], ['Günəşlik', 'guneslik']]),
                 ]),
                 // The old «Bağ yelləncəyi (patio)» class.
-                'bag-yellenceyi-patio' => $card('L08_4', $n('Hamaklar və bağ yelləncəkləri', 'Гамаки и садовые качели', 'Hammocks and garden swings'), $ps, [
+                'hamaklar-ve-bag-yellencekleri' => $card('L08_4', $n('Hamaklar və bağ yelləncəkləri', 'Гамаки и садовые качели', 'Hammocks and garden swings'), $ps, [
                     $f('L08_4', 'tip', $n('Tip', 'Тип', 'Type'), 'dropdown', ['required' => true, 'filter' => true, 'options' => $opts([
                         ['Hamak', 'hamak'], ['Asma kreslo', 'asma-kreslo'], ['Bağ yelləncəyi', 'yellencek'],
                     ])]),
@@ -784,10 +809,10 @@ return [
 
         // ════ 9. Çardaqlar, perqolalar və bağ çətirləri ════════════════════
         [
-            'slug' => 'maf-bag-koskleri-ve-aciq-hava-metbexi',
+            'slug' => 'cardaqlar-perqolalar-ve-bag-cetirleri',
             'name' => $n('Çardaqlar, perqolalar və bağ çətirləri', 'Беседки, перголы и садовые зонты', 'Gazebos, pergolas and parasols'),
             'classes' => [
-                'perqolalar-ve-maf-kicik-memarliq-formalari' => $card('L09_1', $n('Çardaqlar və perqolalar', 'Беседки и перголы', 'Gazebos and pergolas'), $ps, [
+                'cardaqlar-ve-perqolalar' => $card('L09_1', $n('Çardaqlar və perqolalar', 'Беседки и перголы', 'Gazebos and pergolas'), $ps, [
                     $f('L09_1', 'tip', $n('Tip', 'Тип', 'Type'), 'dropdown', ['required' => true, 'filter' => true, 'options' => $opts([['Çardaq', 'cardaq'], ['Perqola', 'perqola']])]),
                     $frame,
                     ...$dims(),
@@ -811,10 +836,10 @@ return [
                     $f('L09_2', 'forma', $n('Çətirin forması', 'Форма купола', 'Canopy shape'), 'dropdown', ['required' => true, 'options' => $opts([
                         ['Dairəvi', 'dairevi'], ['Düzbucaqlı / kvadrat', 'duzbucaqli'],
                     ])]),
-                    $f('L09_2', 'diametr', $n('Çətirin diametri', 'Диаметр купола', 'Canopy diameter'), 'decimal', ['required' => true, 'unit' => 'cm', 'when' => $when('kart-l09-2-forma', 'dairevi')]),
-                    $f('L09_2', 'olcu', $n('Çətirin ölçüsü', 'Размер купола', 'Canopy size'), 'size', ['required' => true, 'unit' => 'cm', 'when' => $when('kart-l09-2-forma', 'duzbucaqli')]
+                    $f('L09_2', 'diametr', $n('Çətirin diametri', 'Диаметр купола', 'Canopy diameter'), 'decimal', ['required' => true, 'unit' => 'sm', 'when' => $when('kart-l09-2-forma', 'dairevi')]),
+                    $f('L09_2', 'olcu', $n('Çətirin ölçüsü', 'Размер купола', 'Canopy size'), 'size', ['required' => true, 'unit' => 'sm', 'when' => $when('kart-l09-2-forma', 'duzbucaqli')]
                         + $hint('Uzunluq × en.', 'Длина × ширина.', 'Length × width.')),
-                    $f('L09_2', 'hundurluk', $n('Hündürlük', 'Высота', 'Height'), 'decimal', ['unit' => 'cm']),
+                    $f('L09_2', 'hundurluk', $n('Hündürlük', 'Высота', 'Height'), 'decimal', ['unit' => 'sm']),
                     $frame,
                     $f('L09_2', 'parca', $n('Parça', 'Ткань', 'Fabric'), 'dropdown', ['required' => true, 'options' => [...$opts([['Polyester', 'polyester'], ['Akril', 'akril']]), $other()]]),
                     ...$look,
@@ -845,7 +870,7 @@ return [
             'name' => $n('Manqallar, qrillər və açıq hava ocaqları', 'Мангалы, грили и уличные очаги', 'Barbecues, grills and fire pits'),
             'classes' => [
                 // The old «Barbekü zonası / açıq hava mətbəxi» class.
-                'barbeku-zonasi-aciq-hava-metbexi' => $card('L10_1', $n('Manqallar və qrillər', 'Мангалы и грили', 'Barbecues and grills'), $ps, [
+                'manqallar-ve-qriller' => $card('L10_1', $n('Manqallar və qrillər', 'Мангалы и грили', 'Barbecues and grills'), $ps, [
                     $f('L10_1', 'tip', $n('Tip', 'Тип', 'Type'), 'dropdown', ['required' => true, 'filter' => true, 'options' => $opts([
                         ['Manqal', 'manqal'], ['Qril', 'qril'], ['Barbekü', 'barbeku'],
                     ])]),
@@ -854,7 +879,7 @@ return [
                     ])]),
                     $material,
                     ...$dims(),
-                    $f('L10_1', 'bisirme', $n('Bişirmə sahəsi', 'Рабочая поверхность', 'Cooking area'), 'size', ['required' => true, 'unit' => 'cm']
+                    $f('L10_1', 'bisirme', $n('Bişirmə sahəsi', 'Рабочая поверхность', 'Cooking area'), 'size', ['required' => true, 'unit' => 'sm']
                         + $hint('En × dərinlik.', 'Ширина × глубина.', 'Width × depth.')),
                     $f('L10_1', 'brulor', $n('Brülör sayı', 'Число горелок', 'Burners'), 'decimal', ['unit' => 'ədəd', 'rules' => ['integer' => true], 'when' => $when('kart-l10-1-yanacaq', 'qaz')]),
                     $f('L10_1', 'guc', $n('Güc', 'Мощность', 'Power'), 'decimal', ['unit' => 'kW', 'when' => $when('kart-l10-1-yanacaq', 'qaz', 'elektrik')]),
@@ -950,11 +975,11 @@ return [
 
         // ════ 12. Hovuzlar, fəvvarələr və dekorativ su hövzələri ═══════════
         [
-            'slug' => 'su-obyektleri',
+            'slug' => 'hovuzlar-ve-fevvareler',
             'name' => $n('Hovuzlar, fəvvarələr və dekorativ su hövzələri', 'Бассейны, фонтаны и декоративные водоёмы', 'Pools, fountains and water features'),
             'classes' => [
                 // The old «Hovuz kasası» class (group «Hovuzlar (konstruksiya)»).
-                'hovuz-kasasi' => $card('L12_1', $n('Hazır hovuzlar', 'Готовые бассейны', 'Ready-made pools'), $ps, [
+                'hazir-hovuzlar' => $card('L12_1', $n('Hazır hovuzlar', 'Готовые бассейны', 'Ready-made pools'), $ps, [
                     $f('L12_1', 'tip', $n('Tip', 'Тип', 'Type'), 'dropdown', ['required' => true, 'filter' => true, 'options' => $opts([
                         ['Şişmə', 'sisme'], ['Karkaslı', 'karkasli'], ['Sərt hazır kasa', 'kasa'],
                     ])]),
@@ -962,8 +987,8 @@ return [
                         ['Dairəvi', 'dairevi'], ['Oval', 'oval'], ['Düzbucaqlı', 'duzbucaqli'],
                     ]), $other()]]),
                     $material,
-                    ...$dims(true, 'cm', $n('Xarici ölçülər: uzunluq × en × hündürlük.', 'Внешние размеры: длина × ширина × высота.', 'Outer size: length × width × height.')),
-                    $f('L12_1', 'derinlik', $n('İşçi su dərinliyi', 'Рабочая глубина', 'Water depth'), 'decimal', ['required' => true, 'unit' => 'cm']),
+                    ...$dims(true, 'mm', $n('Xarici ölçülər: uzunluq × en × hündürlük.', 'Внешние размеры: длина × ширина × высота.', 'Outer size: length × width × height.')),
+                    $f('L12_1', 'derinlik', $n('İşçi su dərinliyi', 'Рабочая глубина', 'Water depth'), 'decimal', ['required' => true, 'unit' => 'mm']),
                     ['required' => true] + $waterVolume + $hint('İstehsalçının doldurma səviyyəsində.', 'При уровне заполнения производителя.', 'At the maker’s fill level.'),
                     $f('L12_1', 'yerlesme', $n('Yerləşmə', 'Установка', 'Placement'), 'dropdown', ['required' => true, 'options' => $opts([
                         ['Yerüstü', 'yerustu'], ['Torpağa yerləşdirilən', 'torpaga'],
@@ -971,7 +996,7 @@ return [
                     $kit('L12_1', [['Nasos', 'nasos'], ['Filtr', 'filtr'], ['Nərdivan', 'nerdivan'], ['Örtük', 'ortuk'], ['Altlıq', 'altliq']]),
                     $techDoc,
                 ]),
-                'dekorativ-fevvare' => $card('L12_2', $n('Fəvvarələr və dekorativ su kasaları', 'Фонтаны и декоративные чаши', 'Fountains and water bowls'), $ps, [
+                'fevvareler-ve-dekorativ-su-kasalari' => $card('L12_2', $n('Fəvvarələr və dekorativ su kasaları', 'Фонтаны и декоративные чаши', 'Fountains and water bowls'), $ps, [
                     $f('L12_2', 'tip', $n('Tip', 'Тип', 'Type'), 'dropdown', ['required' => true, 'filter' => true, 'options' => $opts([
                         ['Hazır fəvvarə', 'fevvare'], ['Dekorativ su kasası', 'kasa'], ['Hazır gölməçə kasası', 'golmece'],
                     ])]),
@@ -988,9 +1013,9 @@ return [
                         ['Hovuz dövriyyəsi', 'hovuz'], ['Fəvvarə', 'fevvare'], ['Gölməçə', 'golmece'],
                     ])]),
                     $f('L12_3', 'qurasdirma', $n('Quraşdırma', 'Установка', 'Installation'), 'dropdown', ['required' => true, 'options' => $opts([['Sualtı', 'sualti'], ['Xarici', 'xarici']])]),
-                    $f('L12_3', 'serf', $n('İş nöqtəsi: sərf', 'Рабочая точка: расход', 'Duty point: flow'), 'decimal', ['required' => true, 'unit' => 'm³/saat',
+                    $f('L12_3', 'serf', $n('İş nöqtəsində sərf', 'Расход в рабочей точке', 'Flow at duty point'), 'decimal', ['required' => true, 'unit' => 'm³/saat',
                         'rules' => ['lte' => 'kart-l12-3-maks-serf']] + $hint('İstehsalçı əyrisindən; əyrini «Texniki məlumat»a əlavə edin.', 'По кривой производителя; кривую приложите в «Технической информации».', 'From the maker’s curve; attach it under «Technical data».')),
-                    $f('L12_3', 'basqi', $n('İş nöqtəsi: basqı', 'Рабочая точка: напор', 'Duty point: head'), 'decimal', ['required' => true, 'unit' => 'm',
+                    $f('L12_3', 'basqi', $n('İş nöqtəsində basqı', 'Напор в рабочей точке', 'Head at duty point'), 'decimal', ['required' => true, 'unit' => 'm',
                         'rules' => ['lte' => 'kart-l12-3-maks-basqi']] + $hint('Həmin sərfdəki basqı.', 'Напор при этом расходе.', 'The head at that flow.')),
                     $f('L12_3', 'maks-serf', $n('Maksimum sərf', 'Максимальный расход', 'Maximum flow'), 'decimal', ['unit' => 'm³/saat']),
                     $f('L12_3', 'maks-basqi', $n('Maksimum basqı', 'Максимальный напор', 'Maximum head'), 'decimal', ['unit' => 'm']
@@ -1011,7 +1036,7 @@ return [
                     $f('L12_4', 'filtr-material', $n('Filtr materialı', 'Фильтрующий материал', 'Filter media'), 'dropdown', ['options' => $opts([
                         ['Qum', 'qum'], ['Şüşə', 'suse'], ['Kartuş', 'kartus'], ['Süngər', 'sunger'], ['Bioloji material', 'bioloji'],
                     ])]),
-                    $f('L12_4', 'miqdar', $n('Materialın miqdarı', 'Количество материала', 'Media quantity'), 'decimal'),
+                    $f('L12_4', 'miqdar', $n('Materialın miqdarı', 'Количество материала', 'Media quantity'), 'decimal', ['rules' => ['unit_from' => 'kart-l12-4-miqdar-vahid']]),
                     $f('L12_4', 'miqdar-vahid', $n('Miqdarın vahidi', 'Единица количества', 'Quantity unit'), 'dropdown', ['options' => $opts([['kg', 'kg'], ['ədəd', 'eded']])]),
                     $compat(),
                     $kit('L12_4', [['Klapan', 'klapan'], ['Filtr materialı', 'filtr-materiali'], ['Nasos', 'nasos']]),
@@ -1076,10 +1101,10 @@ return [
 
     // Duplicates of a card class: products move over, the old class closes.
     'merge' => [
-        'seki-ucun-tebii-das-yasti-das' => ['into' => 'seki-dasi-seki-plitesi', 'set' => ['kart-l01-1-material' => 'tebii-das']],
-        'bag-kosku' => ['into' => 'perqolalar-ve-maf-kicik-memarliq-formalari', 'set' => ['kart-l09-1-tip' => 'cardaq']],
+        'seki-ucun-tebii-das-yasti-das' => ['into' => 'tamet-ve-seki-pliteleri', 'set' => ['kart-l01-1-material' => 'tebii-das']],
+        'bag-kosku' => ['into' => 'cardaqlar-ve-perqolalar', 'set' => ['kart-l09-1-tip' => 'cardaq']],
         'hovuzlar-ve-su-obyektleri-ucun-avadanliq' => 'hovuz-ortukleri-nerdivanlari-ve-aksesuarlari',
-        'golmece-ve-su-obyektleri-plyonka-avadanliq' => ['into' => 'dekorativ-fevvare', 'set' => ['kart-l12-2-tip' => 'golmece']],
+        'golmece-ve-su-obyektleri-plyonka-avadanliq' => ['into' => 'fevvareler-ve-dekorativ-su-kasalari', 'set' => ['kart-l12-2-tip' => 'golmece']],
     ],
 
     'retire_groups' => ['drenaj-ve-geosintetika', 'maf-hasarlar-ve-su-obyektleri', 'hovuzlar-konstruksiya'],

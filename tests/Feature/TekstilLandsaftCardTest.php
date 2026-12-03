@@ -133,13 +133,13 @@ class TekstilLandsaftCardTest extends TestCase
 
     public function test_a_tree_sells_by_the_piece_and_a_dining_set_lists_its_contents(): void
     {
-        $tree = $this->schema('bitkiler-ve-qazon');
+        $tree = $this->schema('agaclar-ve-kollar');
         $card = $this->card($tree, [
             'kart-ls-kok' => 'konteyner', 'kart-ls-isiq-teleb' => 'gunes', 'kart-l05-4-qrup' => 'agac',
             'kart-ls-bitki' => 'Qara şam — Pinus nigra', 'kart-ls-satis-hundurluk' => '150',
         ]);
-        $this->save('landsaft', 'bitkiler-ve-qazon', $card)->assertOk();
-        $this->save('landsaft', 'bitkiler-ve-qazon', $card, ['price_basis' => 'set'])->assertStatus(422)->assertJsonValidationErrors(['price_basis']);
+        $this->save('landsaft', 'agaclar-ve-kollar', $card)->assertOk();
+        $this->save('landsaft', 'agaclar-ve-kollar', $card, ['price_basis' => 'set'])->assertStatus(422)->assertJsonValidationErrors(['price_basis']);
 
         $dining = $this->schema('bag-masalari-ve-stullari');
         $set = [
@@ -157,6 +157,6 @@ class TekstilLandsaftCardTest extends TestCase
         // Lamps moved to the Elektrik section; drainage duplicates folded into one group.
         $this->assertTrue(Category::where('slug', 'interyer-dekoru')->value('is_active'));
         $this->assertNull(Category::where('slug', 'drenaj-ve-geosintetika')->where('is_active', true)->first());
-        $this->assertSame('L01_1', SubCategory::where('slug', 'seki-dasi-seki-plitesi')->firstOrFail()->card_settings['code']);
+        $this->assertSame('L01_1', SubCategory::where('slug', 'tamet-ve-seki-pliteleri')->firstOrFail()->card_settings['code']);
     }
 }
