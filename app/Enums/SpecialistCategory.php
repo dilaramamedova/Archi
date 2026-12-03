@@ -42,7 +42,7 @@ enum SpecialistCategory: string
     private function fallbackLabel(): string
     {
         return match ($this) {
-            self::Architect => 'Arxitektorlar',
+            self::Architect => 'Memarlar',
             self::Designer => 'İnteryer dizaynerlər',
             self::Master => 'Ustalar',
             self::Company => 'Tikinti şirkətləri',
@@ -55,7 +55,7 @@ enum SpecialistCategory: string
     public function singularLabel(): string
     {
         return self::translatedLabel('specialists.kind.'.$this->value, match ($this) {
-            self::Architect => 'Arxitektor',
+            self::Architect => 'Memar',
             self::Designer => 'İnteryer dizayner',
             self::Master => 'Usta',
             self::Company => 'Tikinti şirkəti',

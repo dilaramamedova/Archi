@@ -17,7 +17,7 @@
 
     // Services loaded from DB via route closure ($services collection passed from route).
     // Price units for the <select>; the first one is the design's default.
-    $units = ['sqm', 'hour', 'piece', 'linear'];
+    $units = \App\Models\SpecialistService::UNITS;
 @endphp
 
 {{-- Header, settings sidebar and the two-column body come from the cabinet shell. --}}

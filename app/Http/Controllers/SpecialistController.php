@@ -7,6 +7,7 @@ use App\Enums\SpecialistCategory;
 use App\Enums\SpecialistCategoryGroup;
 use App\Enums\UserStatus;
 use App\Models\SpecialistProfile;
+use App\Models\SpecialistService;
 use App\Models\SpecialistSpecialty;
 use App\Services\SearchService;
 use Illuminate\Database\Eloquent\Builder;
@@ -105,7 +106,15 @@ class SpecialistController extends Controller
             ->withMin(
                 ['services as min_service_price' => fn (Builder $q) => $q->where('is_active', true)],
                 'price',
-            );
+            )
+            // …and that service's unit, so the card reads «≈ 10 ₼/m²» like the profile
+            // (TZ Mütəxəssislər 30.11.2026 §5).
+            ->addSelect(['min_service_unit' => SpecialistService::query()->select('unit')
+                ->whereColumn('specialist_services.specialist_profile_id', 'specialist_profiles.id')
+                ->where('specialist_services.is_active', true)
+                ->whereNotNull('specialist_services.price')
+                ->orderBy('specialist_services.price')
+                ->limit(1)]);
 
         // Free-text search over craft/skills/specialty/user name.
         if ($request->filled('q')) {

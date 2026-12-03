@@ -120,6 +120,29 @@ class SpecialistProfile extends Model
      * card. The count keeps an accessor so the camelCase `$s->reviewsCount`
      * form the views use still resolves.
      */
+    /**
+     * The featured badge in the words of the profile's kind (TZ Mütəxəssislər 30.11.2026 §5):
+     * «Top usta» for a craftsman or a crew, «Top şirkət» for a company, «Top mütəxəssis» for
+     * an architect, a designer or an agent.
+     */
+    public function topBadgeLabel(): string
+    {
+        return match ($this->specialty?->category) {
+            \App\Enums\SpecialistCategory::Company => (string) t('specialists.card.badge_top_company'),
+            \App\Enums\SpecialistCategory::Architect, \App\Enums\SpecialistCategory::Designer, \App\Enums\SpecialistCategory::Realtor => (string) t('specialists.card.badge_top_specialist'),
+            default => (string) t('specialists.card.badge_top'),
+        };
+    }
+
+    /**
+     * «Bu həftə N boş yer» is a booking slot of someone who comes to do the job; an agent
+     * or a company is not booked by the week (TZ Mütəxəssislər 30.11.2026 §6).
+     */
+    public function showsWeeklySlots(): bool
+    {
+        return ! in_array($this->specialty?->category, [\App\Enums\SpecialistCategory::Company, \App\Enums\SpecialistCategory::Realtor], true);
+    }
+
     public function getAverageRatingAttribute(): float
     {
         return round((float) $this->rating_avg, 1);

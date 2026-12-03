@@ -147,7 +147,7 @@ final class SpecialistCabinetController extends Controller
             'services.*.name' => ['required', 'string', 'max:150'],
             'services.*.description' => ['nullable', 'string', 'max:255'],
             'services.*.price' => ['nullable', 'numeric', 'min:0', 'max:99999999.99'],
-            'services.*.unit' => ['required', Rule::in(['sqm', 'hour', 'piece', 'linear'])],
+            'services.*.unit' => ['required', Rule::in(\App\Models\SpecialistService::UNITS)],
             'services.*.is_active' => ['required', 'boolean'],
         ]);
 

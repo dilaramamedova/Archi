@@ -56,6 +56,11 @@ class TranslationsSeeder extends Seeder
             $groups[$group] = array_merge($groups[$group] ?? [], $items);
         }
 
+        // TZ Mütəxəssislər 30.11.2026: units, card price, badges, filters, «Memar».
+        foreach (require database_path('seeders/data/specialists_tz_translations.php') as $group => $items) {
+            $groups[$group] = array_merge($groups[$group] ?? [], $items);
+        }
+
         foreach ($groups as $group => $items) {
             foreach ($items as $key => $value) {
                 Translation::updateOrCreate(
@@ -2667,7 +2672,7 @@ class TranslationsSeeder extends Seeder
                 // The four groups of the header's "Mütəxəssislər" mega panel
                 // (App\Enums\SpecialistCategory). Rendered on the active-filter chip and
                 // in the admin's specialty form.
-                'category.architect' => ['az' => 'Arxitektorlar', 'ru' => 'Архитекторы', 'en' => 'Architects'],
+                'category.architect' => ['az' => 'Memarlar', 'ru' => 'Архитекторы', 'en' => 'Architects'],
                 'category.company' => ['az' => 'Tikinti şirkətləri', 'ru' => 'Строительные компании', 'en' => 'Construction companies'],
                 'category.designer' => ['az' => 'İnteryer dizaynerlər', 'ru' => 'Дизайнеры интерьера', 'en' => 'Interior designers'],
                 'category.master' => ['az' => 'Ustalar', 'ru' => 'Мастера', 'en' => 'Craftsmen'],

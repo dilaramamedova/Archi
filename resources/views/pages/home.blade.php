@@ -258,7 +258,7 @@
 </div></div>
 
 {{-- ===================== LEAD FORM ===================== --}}
-<section class="bg-[#f5f7f9] py-[72px] max-[560px]:py-14">
+<section id="lead" class="scroll-mt-24 bg-[#f5f7f9] py-[72px] max-[560px]:py-14">
   <div class="wrap">
     <div class="inner flex items-center gap-14 max-[900px]:flex-col">
       <div class="flex flex-1 flex-col gap-5">

@@ -16,7 +16,9 @@
   .sp-crumbs.ui-crumbs { @apply leading-normal; }
 
   /* heading row — the eyebrow is <x-ui.eyebrow variant="flat"> */
-  .sp-head          { @apply flex items-end justify-between max-[640px]:flex-col max-[640px]:items-start max-[640px]:gap-4; }
+  /* ≤980px the tools row goes full width (filter sheet button + sort), so it drops below
+     the heading — on a tablet (~820px) the count used to sit glued to «Filtrlər». */
+  .sp-head          { @apply flex items-end justify-between max-[980px]:flex-col max-[980px]:items-start max-[980px]:gap-4; }
   .sp-head-l        { @apply flex flex-col gap-3; }
   /* legacy delta: 1px tracking and a 55% label, not the flat variant's .5px / full black.
      Three classes are needed to outrank `.ui-eyebrow[data-variant="flat"] p` (0,2,1). */

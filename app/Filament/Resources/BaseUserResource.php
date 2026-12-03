@@ -326,7 +326,13 @@ abstract class BaseUserResource extends Resource
                 Forms\Components\Select::make('city')->label('Şəhər')->options(self::cityOptions())->native(false)->required(),
                 Forms\Components\TextInput::make('phone')->label('Əlaqə telefonu')->tel()->maxLength(30),
                 Forms\Components\TextInput::make('whatsapp')->label('WhatsApp')->tel()->maxLength(30),
-                Forms\Components\TextInput::make('avatar_path')->label('Avatar yolu')->maxLength(255),
+                // An upload, not a typed path (TZ Mütəxəssislər 30.11.2026 §3) — same disk and
+                // folder as the cabinet's avatar upload.
+                Forms\Components\FileUpload::make('avatar_path')->label('Avatar')
+                    ->image()->avatar()->imageEditor()
+                    ->disk('public')->directory('specialists/avatars')
+                    ->acceptedFileTypes(['image/jpeg', 'image/png', 'image/webp'])
+                    ->maxSize(5120),
                 Forms\Components\TagsInput::make('skills')->label('Bacarıqlar')->columnSpanFull(),
                 Forms\Components\Textarea::make('about')->label('Haqqında')->columnSpanFull(),
                 Forms\Components\TextInput::make('available_slots')->label('Həftəlik boş slot')->numeric()->minValue(0)->maxValue(20),

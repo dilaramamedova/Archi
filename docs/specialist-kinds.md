@@ -102,3 +102,15 @@ The tests are in `tests/Feature/SpecialistKindsTest.php`. They cover:
 - sections;
 - profile blocks;
 - the admin filter and view.
+
+## TZ Mütəxəssislər (30.11.2026)
+
+- **Qeydiyyat.** Briqadir və Makler `/register`-də öz kartları ilə qeydiyyatdan keçir, «Usta» siyahısında görünmürlər. Dəstə və agentlik məlumatları kabinetdə doldurulur. Boş bölmədəki «Qeydiyyatdan keç» linki uyğun kartı açır: `?role=foreman|realtor|master`.
+- **Xidmət vahidləri.** `SpecialistService::UNITS`: sqm, linear («xətti metr»), hour, piece, month (ay), project (layihə), service (sabit qiymət). Qiymət mətni `unitLabel()` / `priceLabel()` ilə yazılır («≈ 400 ₼/ay»). Siyahı kartı ən ucuz xidmətin vahidini `min_service_unit` sahəsindən götürür.
+- **Təcrübə filtri.** Filtr çipləri 1–2, 3–4, 5–9 və 10+ ildir; aralıqlar artıq üst-üstə düşmür.
+- **«Top» nişanı.** Nişan növə görə yazılır: «Top usta», «Top şirkət», «Top mütəxəssis» (`topBadgeLabel()`).
+- **Həftəlik boş yer.** «Bu həftə N boş yer» Makler və tikinti şirkətində göstərilmir (`showsWeeklySlots()`).
+- **Səhifə başlığı.** Hər `?type=` səhifəsinin öz `<title>`-i var. Profil breadcrumb-ında növ səviyyəsi də göstərilir: «Memarlar».
+- **«Memar» termini.** «Arxitektor» hər yerdə «Memar» ilə əvəz olundu.
+- **Pulsuz konsultasiya.** Footer-dəki linki ana səhifədəki müraciət formasını açır: `/#lead`.
+- **Admin avatar.** Admin paneldə avatar şəkil kimi yüklənir (FileUpload, `specialists/avatars`).

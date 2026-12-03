@@ -19,7 +19,7 @@ $panel = ['az' => 'Mütəxəssis paneli', 'ru' => 'Панель специали
 return [
     'specialists' => [
         // Singular kind labels — one row in the admin is one person, not «Briqadirlər».
-        'kind.architect' => ['az' => 'Arxitektor', 'ru' => 'Архитектор', 'en' => 'Architect'],
+        'kind.architect' => ['az' => 'Memar', 'ru' => 'Архитектор', 'en' => 'Architect'],
         'kind.designer' => ['az' => 'İnteryer dizayner', 'ru' => 'Дизайнер интерьера', 'en' => 'Interior designer'],
         'kind.master' => ['az' => 'Usta', 'ru' => 'Мастер', 'en' => 'Craftsman'],
         'kind.company' => ['az' => 'Tikinti şirkəti', 'ru' => 'Строительная компания', 'en' => 'Construction company'],

@@ -29,11 +29,14 @@
 
   {{-- breadcrumb --}}
   {{-- 14px crumbs on desktop, 12px on the mobile comp (Figma 777:3143) --}}
-  <x-ui.breadcrumbs class="pp-crumbs text-sm max-[640px]:text-xs" :items="[
+  {{-- Home / Mütəxəssislər / <kind, e.g. Memarlar> / Name (TZ Mütəxəssislər 30.11.2026 §5). --}}
+  @php $kindCategory = $specialist->specialty?->category; @endphp
+  <x-ui.breadcrumbs class="pp-crumbs text-sm max-[640px]:text-xs" :items="array_values(array_filter([
       ['label' => t('specialist.crumb_home'), 'href' => route('home')],
       ['label' => t('specialist.crumb_specialists'), 'href' => route('specialists')],
+      $kindCategory ? ['label' => $kindCategory->label(), 'href' => route('specialists', ['type' => $kindCategory->value])] : null,
       ['label' => $fullName],
-  ]" />
+  ]))" />
 
   {{-- header --}}
   <div class="pp-head">
@@ -48,7 +51,7 @@
                <=640. Desktop keeps the existing look on purpose. --}}
           <div class="ring max-[640px]:ring-0"><img src="{{ $avatarUrl }}" alt="{{ $fullName }}"></div>
           @if ($specialist->is_featured)
-            <span class="pp-badge"><img src="/assets/icon-crown-gold.svg" alt="">{{ t('specialist.id.badge_top') }}</span>
+            <span class="pp-badge"><img src="/assets/icon-crown-gold.svg" alt="">{{ $specialist->topBadgeLabel() }}</span>
           @endif
           <button type="button" class="pp-fav" id="ppFav" data-on="false" aria-pressed="false" aria-label="{{ t('specialist.id.fav_aria') }}"><img src="/assets/icon-heart-pointed.svg" alt=""></button>
         </div>
@@ -133,7 +136,7 @@
       <div class="pp-stat"><span class="k">{{ t('specialist.book.member_k') }}</span><span class="v">{{ $specialist->created_at->translatedFormat('M Y') }}</span></div>
       @if ($specialist->is_on_vacation)
         <div class="pp-free"><span class="d"></span>{{ t('specialist.book.on_vacation') }}</div>
-      @elseif ($specialist->available_slots > 0 && \Illuminate\Support\Facades\Lang::has('specialist.book.slots_left'))
+      @elseif ($specialist->showsWeeklySlots() && $specialist->available_slots > 0 && \Illuminate\Support\Facades\Lang::has('specialist.book.slots_left'))
         <div class="pp-free"><span class="d"></span>{{ t('specialist.book.slots_left', ['count' => $specialist->available_slots]) }}</div>
       @endif
     </aside>
@@ -277,7 +280,7 @@
         @foreach ($services as $svc)
           <a class="pp-svc">
             <span class="l"><span class="t">{{ $svc->name }}</span><span class="s">{{ $svc->description ?? '' }}</span></span>
-            <span class="rr"><span class="pr">{{ $svc->price ? '≈ ' . number_format($svc->price, 0) . ' ' . t('sell.form.currency') . ($svc->unit === 'sqm' ? '/m²' : ($svc->unit === 'metre' ? '/m' : '')) : '' }}</span><span class="ar">&rarr;</span></span>
+            <span class="rr"><span class="pr">{{ $svc->priceLabel() ?? '' }}</span><span class="ar">&rarr;</span></span>
           </a>
         @endforeach
       </div>

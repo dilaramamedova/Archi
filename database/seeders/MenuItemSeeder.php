@@ -40,7 +40,7 @@ class MenuItemSeeder extends Seeder
 
         // Mega Specialists cards
         $megaSpec = [
-            ['label' => ['az' => 'Arxitektorlar', 'ru' => 'Архитекторы', 'en' => 'Architects'], 'description' => ['az' => 'Layihə, plan çəkmə', 'ru' => 'Проекты, чертежи', 'en' => 'Projects, blueprints'], 'icon' => 'icon-blueprint.svg', 'url' => '/specialists?type=architect', 'sort_order' => 1],
+            ['label' => ['az' => 'Memarlar', 'ru' => 'Архитекторы', 'en' => 'Architects'], 'description' => ['az' => 'Layihə, plan çəkmə', 'ru' => 'Проекты, чертежи', 'en' => 'Projects, blueprints'], 'icon' => 'icon-blueprint.svg', 'url' => '/specialists?type=architect', 'sort_order' => 1],
             ['label' => ['az' => 'İnteryer dizaynerlər', 'ru' => 'Интерьерные дизайнеры', 'en' => 'Interior designers'], 'description' => ['az' => 'Daxili dizayn həlləri', 'ru' => 'Решения дизайна интерьера', 'en' => 'Interior design solutions'], 'icon' => 'icon-interior-design.svg', 'url' => '/specialists?type=designer', 'sort_order' => 2],
             ['label' => ['az' => 'Ustalar', 'ru' => 'Мастера', 'en' => 'Masters'], 'description' => ['az' => 'Kafelçi, boyaçı, elektrik', 'ru' => 'Плиточник, маляр, электрик', 'en' => 'Tiler, painter, electrician'], 'icon' => 'icon-hammer-wrench.svg', 'url' => '/specialists?type=master', 'sort_order' => 3],
             ['label' => ['az' => 'Tikinti şirkətləri', 'ru' => 'Строительные компании', 'en' => 'Construction companies'], 'description' => ['az' => 'Tam təmir xidmətləri', 'ru' => 'Полные ремонтные услуги', 'en' => 'Full renovation services'], 'icon' => 'icon-tower-crane.svg', 'url' => '/specialists?type=company', 'sort_order' => 5],
@@ -96,7 +96,7 @@ class MenuItemSeeder extends Seeder
                 'sort_order' => 4,
                 'children' => [
                     ['label' => ['az' => 'Haqqımızda', 'ru' => 'О нас', 'en' => 'About us'], 'url' => '/about', 'sort_order' => 1],
-                    ['label' => ['az' => 'Pulsuz konsultasiya', 'ru' => 'Бесплатная консультация', 'en' => 'Free consultation'], 'url' => '/specialists', 'sort_order' => 2],
+                    ['label' => ['az' => 'Pulsuz konsultasiya', 'ru' => 'Бесплатная консультация', 'en' => 'Free consultation'], 'url' => '/#lead', 'sort_order' => 2],
                     ['label' => ['az' => 'Məqalələr', 'ru' => 'Статьи', 'en' => 'Articles'], 'url' => '/blog', 'sort_order' => 3],
                     ['label' => ['az' => 'Yardım mərkəzi', 'ru' => 'Центр помощи', 'en' => 'Help center'], 'url' => '/about', 'sort_order' => 4],
                     ['label' => ['az' => 'Əlaqə', 'ru' => 'Контакты', 'en' => 'Contact'], 'url' => '/about', 'sort_order' => 5],

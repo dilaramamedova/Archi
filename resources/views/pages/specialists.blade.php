@@ -17,7 +17,8 @@
     $activeVerified = request()->boolean('verified');
     $activeFree = request()->boolean('free');
 @endphp
-<x-layout page="specialists" :title="t('specialists.title')">
+{{-- Each ?type= page has its own title («Memarlar — ARCHİ») — TZ Mütəxəssislər §5, SEO. --}}
+<x-layout page="specialists" :title="$activeCategory ? t('specialists.title_type', ['type' => $activeCategory->label()]) : t('specialists.title')">
 
 <main class="wrap spec-cat">
 
@@ -124,10 +125,11 @@
       <div class="sp-fs" id="spYearBlock">
         <p class="sp-fs-title">{{ t('specialists.filters.exp_title') }}</p>
         <div class="sp-years">
-          <span class="sp-year" data-min="1" data-max="3" data-on="{{ $activeMinYears === '1' && $activeMaxYears === '3' ? 'true' : 'false' }}">{{ t('specialists.filters.years_1_3') }}</span>
-          <span class="sp-year" data-min="3" data-max="5" data-on="{{ $activeMinYears === '3' && $activeMaxYears === '5' ? 'true' : 'false' }}">{{ t('specialists.filters.years_3_5') }}</span>
-          <span class="sp-year" data-min="5" data-max="10" data-on="{{ $activeMinYears === '5' && $activeMaxYears === '10' ? 'true' : 'false' }}">{{ t('specialists.filters.years_5_10') }}</span>
-          <span class="sp-year" data-min="10" data-max="99" data-on="{{ $activeMinYears === '10' && $activeMaxYears === '99' ? 'true' : 'false' }}">{{ t('specialists.filters.years_10') }}</span>
+          {{-- Both bounds are inclusive, so the ranges must not touch: 5 years used to
+               match «3–5» and «5–10» (TZ Mütəxəssislər 30.11.2026 §4). --}}
+          @foreach ([[1, 2, 'years_1_2'], [3, 4, 'years_3_4'], [5, 9, 'years_5_9'], [10, 99, 'years_10']] as [$yMin, $yMax, $yKey])
+            <span class="sp-year" data-min="{{ $yMin }}" data-max="{{ $yMax }}" data-on="{{ $activeMinYears === (string) $yMin && $activeMaxYears === (string) $yMax ? 'true' : 'false' }}">{{ t('specialists.filters.'.$yKey) }}</span>
+          @endforeach
         </div>
       </div>
 
@@ -185,7 +187,9 @@
                  tall enough to compete with a section that has cards. --}}
             <p class="sp-sec-empty">
               <span class="t">{{ t('specialists.group.empty') }}</span>
-              <a class="cta" href="{{ route('register') }}">{{ t('specialists.group.empty_cta') }}</a>
+              {{-- Straight to the matching card: a Briqadir / Makler has a card of their own;
+                   everyone else signs up as «Usta / Mütəxəssis». --}}
+              <a class="cta" href="{{ route('register', ['role' => in_array($section['group']->value, ['foreman', 'realtor'], true) ? $section['group']->value : 'master']) }}">{{ t('specialists.group.empty_cta') }}</a>
             </p>
           @else
             <div class="sp-grid">
@@ -195,7 +199,7 @@
                     // card of every block carries the same tint.
                     $tint = $tints[$loop->index % 4];
                     $badges = [];
-                    if ($s->is_featured) { $badges[] = ['class' => 'top-master', 'label' => t('specialists.card.badge_top')]; }
+                    if ($s->is_featured) { $badges[] = ['class' => 'top-master', 'label' => $s->topBadgeLabel()]; }
                     // is_verified is the admin-set editorial flag, not the promotion one.
                     if ($s->is_verified) { $badges[] = ['class' => 'ok', 'label' => t('specialists.card.badge_verified')]; }
                     $initials = mb_strtoupper(mb_substr($s->user->first_name ?? $s->user->name, 0, 1) . mb_substr($s->user->last_name ?? '', 0, 1));
@@ -238,7 +242,7 @@
                   <div class="foot">
                     {{-- "from X ₼", not the "/m²" wording: the cheapest active service may be
                          priced per job just as easily as per metre. --}}
-                    <span class="price">@if ($s->min_service_price !== null){{ t('specialists.card.price_from', ['price' => number_format($s->min_service_price, 0)]) }}@endif</span>
+                    <span class="price">@if ($s->min_service_price !== null){{ t('specialists.card.price_from_unit', ['price' => number_format($s->min_service_price, 0), 'unit' => \App\Models\SpecialistService::unitLabel($s->min_service_unit)]) }}@endif</span>
                     <span class="ui-btn ui-btn-primary h-[38px] px-4 text-[13px] font-semibold whitespace-nowrap duration-200"
                           data-hover="true">{{ t('specialists.card.view_profile') }}</span>
                   </div>
