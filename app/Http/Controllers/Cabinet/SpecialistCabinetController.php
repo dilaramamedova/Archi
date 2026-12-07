@@ -44,11 +44,12 @@ final class SpecialistCabinetController extends Controller
             'kind' => $kind,
             'details' => SpecialistDetails::of($profile, $kind),
             'specialtyKinds' => $specialtyRows
-                ->filter(fn (SpecialistSpecialty $s): bool => $s->category?->hasOwnKind() ?? false)
+                ->filter(fn (SpecialistSpecialty $s): bool => $s->category?->hasDetails() ?? false)
                 ->mapWithKeys(fn (SpecialistSpecialty $s): array => [$s->id => $s->category->value]),
             'tradeOptions' => SpecialistDetails::tradeOptions(),
             'dealTypeOptions' => SpecialistDetails::dealTypeOptions(),
             'propertyTypeOptions' => SpecialistDetails::propertyTypeOptions(),
+            'furnitureTypeOptions' => SpecialistDetails::furnitureTypeOptions(),
         ]);
     }
 

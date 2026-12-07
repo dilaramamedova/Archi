@@ -61,6 +61,11 @@ class TranslationsSeeder extends Seeder
             $groups[$group] = array_merge($groups[$group] ?? [], $items);
         }
 
+        // TZ Tamamlayıcı məhsullar 04.12.2026: «Unutma, bunu da al», mebel şirkətləri.
+        foreach (require database_path('seeders/data/complements_translations.php') as $group => $items) {
+            $groups[$group] = array_merge($groups[$group] ?? [], $items);
+        }
+
         foreach ($groups as $group => $items) {
             foreach ($items as $key => $value) {
                 Translation::updateOrCreate(

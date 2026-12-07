@@ -128,7 +128,7 @@ class SpecialistProfile extends Model
     public function topBadgeLabel(): string
     {
         return match ($this->specialty?->category) {
-            \App\Enums\SpecialistCategory::Company => (string) t('specialists.card.badge_top_company'),
+            \App\Enums\SpecialistCategory::Company, \App\Enums\SpecialistCategory::FurnitureCompany => (string) t('specialists.card.badge_top_company'),
             \App\Enums\SpecialistCategory::Architect, \App\Enums\SpecialistCategory::Designer, \App\Enums\SpecialistCategory::Realtor => (string) t('specialists.card.badge_top_specialist'),
             default => (string) t('specialists.card.badge_top'),
         };
@@ -140,7 +140,7 @@ class SpecialistProfile extends Model
      */
     public function showsWeeklySlots(): bool
     {
-        return ! in_array($this->specialty?->category, [\App\Enums\SpecialistCategory::Company, \App\Enums\SpecialistCategory::Realtor], true);
+        return ! in_array($this->specialty?->category, [\App\Enums\SpecialistCategory::Company, \App\Enums\SpecialistCategory::FurnitureCompany, \App\Enums\SpecialistCategory::Realtor], true);
     }
 
     public function getAverageRatingAttribute(): float

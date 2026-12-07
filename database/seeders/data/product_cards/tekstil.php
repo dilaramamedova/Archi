@@ -907,6 +907,27 @@ return [
                     $kit('T15_6', [['Dibçək', 'dibcek'], ['Kaşpo', 'kaspo'], ['Dayaq', 'dayaq']]),
                     $setContents,
                 ]),
+                // TZ Tamamlayıcı məhsullar 04.12.2026 §5: live room plants had no class (only the
+                // artificial ones above); the card's six fields are the TZ's own.
+                'otaq-bitkileri' => $card('T15_7', $n('Otaq bitkiləri', 'Комнатные растения', 'House plants'), $ps, [
+                    $f('T15_7', 'nov', $n('Bitki növü', 'Вид растения', 'Plant type'), 'dropdown', ['required' => true, 'filter' => true, 'options' => [...$opts([
+                        ['Dekorativ yarpaqlı', 'yarpaqli'], ['Çiçəkli', 'cicekli'], ['Sukkulent və kaktus', 'sukkulent'], ['Palma', 'palma'],
+                        ['Fikus', 'fikus'], ['Monstera və aroidlər', 'monstera'], ['Orxideya', 'orxideya'], ['Sallanan (ampel)', 'ampel'], ['Bonsay', 'bonsay'],
+                    ]), $other()]] + $hint('Növ və ya qrup; dəqiq adı məhsulun adında yazın.', 'Вид или группа; точное название — в названии товара.', 'Kind or group; the exact name goes in the product name.')),
+                    $f('T15_7', 'hundurluk', $n('Hündürlük', 'Высота', 'Height'), 'decimal', ['required' => true, 'unit' => 'sm', 'filter' => true]
+                        + $hint('Dibçəklə birlikdə, satış anında.', 'Вместе с горшком, на момент продажи.', 'With the pot, as sold.')),
+                    $f('T15_7', 'dibcek-diametri', $n('Dibçək diametri', 'Диаметр горшка', 'Pot diameter'), 'decimal', ['required' => true, 'unit' => 'sm']),
+                    $f('T15_7', 'isiq', $n('İşıq tələbi', 'Потребность в свете', 'Light'), 'dropdown', ['required' => true, 'filter' => true, 'options' => $opts([
+                        ['Kölgəyə dözümlü', 'kolge'], ['Səpələnmiş işıq', 'sepelenmis'], ['Parlaq işıq', 'parlaq'], ['Birbaşa günəş', 'gunes'],
+                    ])]),
+                    $f('T15_7', 'suvarma', $n('Suvarma tezliyi', 'Частота полива', 'Watering'), 'dropdown', ['required' => true, 'options' => $opts([
+                        ['Həftədə 2–3 dəfə', 'heftede-2-3'], ['Həftədə 1 dəfə', 'heftede-1'], ['2 həftədə 1 dəfə', '2-heftede-1'], ['Ayda 1 dəfə və daha az', 'ayda-1'],
+                    ])]),
+                    $f('T15_7', 'heyvan', $n('Ev heyvanları üçün təhlükəsizlik', 'Безопасность для домашних животных', 'Pet safety'), 'dropdown', ['required' => true, 'filter' => 'secondary',
+                        'options' => [...$opts([['Təhlükəsizdir', 'tehlukesiz'], ['Zəhərlidir', 'zeherli']]), $ns]]
+                        + $hint('İstehsalçının və ya bağçılıq təsərrüfatının məlumatı.', 'По данным производителя или питомника.', 'Per the grower’s data.')),
+                    $kit('T15_7', [['Dibçək', 'dibcek'], ['Kaşpo', 'kaspo'], ['Dayaq', 'dayaq']]),
+                ]),
             ],
         ],
     ],

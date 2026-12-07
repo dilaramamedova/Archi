@@ -11,6 +11,7 @@ use App\Services\Laminate\LaminateCatalog;
 use App\Services\Laminate\LaminatePresenter;
 use App\Services\ProductCard\CardPresenter;
 use App\Services\ProductCard\CardUnits;
+use App\Services\Complements;
 use App\Support\ProductViewCounter;
 use Illuminate\Support\Collection;
 
@@ -61,23 +62,9 @@ class ProductController extends Controller
             ->where('product_id', $product->id)
             ->exists();
 
-        // "Bunları da unutma" — the accessories an admin picked on the product
-        // (product_accessory pivot). The older frequently_bought_together JSON
-        // column is kept as a fallback for products filled in before that field
-        // existed; the section is hidden entirely when both are empty.
-        $fbtProducts = $product->accessoryProducts()
-            ->visible()
-            ->approved()
-            ->with(['images', 'category'])
-            ->get();
-
-        if ($fbtProducts->isEmpty() && ! empty($product->frequently_bought_together)) {
-            $fbtProducts = Product::whereIn('id', $product->frequently_bought_together)
-                ->visible()
-                ->approved()
-                ->with(['images', 'category'])
-                ->get();
-        }
+        // «Unutma, bunu da al» (TZ Tamamlayıcı məhsullar 04.12.2026 §2): the accessories an admin
+        // picked on the product first, then one product per complement class of its class.
+        $complements = Complements::forProduct($product);
 
         $related = Product::visible()->approved()
             ->where('category_id', $product->category_id)
@@ -86,16 +73,27 @@ class ProductController extends Controller
             ->take(4)
             ->get();
 
-        $specialists = SpecialistProfile::where('is_featured', true)
-            ->whereHas('user', fn ($q) => $q->where('status', UserStatus::Active))
-            ->with(['user', 'specialty'])
-            // The card prints a project count; without this the block cost one
-            // COUNT per specialist on every product page render.
-            ->withCount(['approvedPortfolioItems as portfolio_count'])
-            ->take(4)
-            ->get();
-
-        return view('pages.product', compact('product', 'related', 'specialists', 'fbtProducts', 'attributeSpecs', 'ratingCounts', 'isWished', 'laminateCard', 'card'));
+        // «Ən çox tələb olunan ustalar» only of the trade that installs this class (TZ §3):
+        // laminate → «Laminat/parket ustası». No trade on the class (a sofa, a vase) — no
+        // block. A furniture class made to order points at the furniture companies (§4).
+        $specialty = $product->subCategory?->specialistSpecialty;
+        $specialists = $specialty && $specialty->is_active
+            ? SpecialistProfile::query()
+                ->where('specialist_specialty_id', $specialty->id)
+                ->whereHas('user', fn ($q) => $q->where('status', UserStatus::Active))
+                ->listable()
+                ->with(['user', 'specialty'])
+                // The card prints a project count; without this the block cost one
+                // COUNT per specialist on every product page render.
+                ->withCount(['approvedPortfolioItems as portfolio_count'])
+                ->orderByDesc('is_featured')
+                ->orderByDesc('rating_avg')
+                ->orderBy('id')
+                ->take(4)
+                ->get()
+            : collect();
+        $specialistsKind = $specialty?->category;
+        return view('pages.product', compact('product', 'related', 'specialists', 'specialistsKind', 'specialty', 'complements', 'attributeSpecs', 'ratingCounts', 'isWished', 'laminateCard', 'card'));
     }
 
     /**

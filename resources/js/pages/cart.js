@@ -5,6 +5,8 @@
 
 import { open as openLoginModal } from '../shared/login-modal.js';
 import popup from '../shared/popup.js';
+import initComplements from '../shared/complements.js';
+import { initCardSliders } from '../shared/card-slider.js';
 
 // The delivery rule is handed over by Blade from OrderController — the class that
 // actually charges it. Keeping a second copy here is how a cart ends up showing one
@@ -259,6 +261,8 @@ export default function init() {
           el.dataset.i = n;
         });
         if (emptyEl) emptyEl.hidden = cart.length > 0;
+        // a class left the cart, so its complements may be suggested again
+        refreshComplements();
         // the focused button just left the document — keep the tab position nearby
         const nextRm = next && next.querySelector('[data-a="rm"]');
         if (nextRm) nextRm.focus();
@@ -286,6 +290,69 @@ export default function init() {
 
       save();
       currentTotal = renderSum();
+    });
+  }
+
+  // ---- «Unutma, bunu da al» ----
+  // The block is server-rendered from the cart's product ids (GET /cart/complements)
+  // and swapped in after every change of the cart's contents — quantity changes do not
+  // touch it. Only the newest request may paint, so a slow answer for an older cart
+  // never overwrites a newer one.
+  const cmpEl = document.getElementById('cartComplements');
+  const cmpUrl = cmpEl?.dataset.url || '/cart/complements';
+  let cmpKey = null;
+  let cmpSeq = 0;
+  let cmpTimer = 0;
+
+  async function refreshComplements() {
+    if (!cmpEl) return;
+    const ids = [...new Set(cart.map((c) => Math.trunc(+c.id)).filter((id) => id > 0))].sort((a, b) => a - b);
+    const key = ids.join(',');
+    if (key === cmpKey) return;
+    cmpKey = key;
+    const seq = ++cmpSeq;
+
+    if (!ids.length) {
+      cmpEl.innerHTML = '';
+      return;
+    }
+
+    let html = '';
+    try {
+      const res = await fetch(`${cmpUrl}?ids=${encodeURIComponent(key)}`, {
+        headers: { Accept: 'text/html', 'X-Requested-With': 'XMLHttpRequest' },
+      });
+      if (!res.ok) throw new Error(String(res.status));
+      html = (await res.text()).trim();
+    } catch (e) {
+      // A suggestion block is optional: on failure keep whatever is shown and let the
+      // next cart change try again.
+      if (seq === cmpSeq) cmpKey = null;
+      return;
+    }
+    if (seq !== cmpSeq) return;
+
+    cmpEl.innerHTML = html;
+    // the row is new markup, so it gets its slider arrows here (card-slider.js only
+    // scans the page once, on load)
+    if (html) initCardSliders(cmpEl);
+  }
+
+  if (cmpEl) {
+    initComplements(cmpEl, {
+      // The shared module has already written localStorage and told the account cart;
+      // bring this page's copy of the cart in line and redraw the list.
+      onAdded({ id, qty, row }) {
+        const existing = cart.find((c) => (id && +c.id === id) || c.name === row.name);
+        if (existing) existing.qty = qty;
+        else cart.push({ ...row });
+        save();
+        render();
+        // the product's class is in the cart now, so the block changes — after a beat,
+        // so the ✓ on the button is seen before the card goes away
+        clearTimeout(cmpTimer);
+        cmpTimer = setTimeout(refreshComplements, 700);
+      },
     });
   }
 
@@ -537,4 +604,5 @@ export default function init() {
   save();
   render();
   reconcileWithServer();
+  refreshComplements();
 }

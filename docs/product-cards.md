@@ -625,3 +625,33 @@ səbət və sifariş onu istifadə edir:
    `ProductCardSeeder::FILES`-a əlavə et. Slug toqquşmasını əvvəlcə yoxla: importer
    eyni slug-lu sinfi başqa bölmədən köçürər.
 4. `tests/Feature/ProductCardTest.php` nümunəsi ilə yeni qaydaları testlə.
+
+## Tamamlayıcı məhsullar (07.12.2026)
+
+Mənbə: `TZ_Tamamlayici_mehsullar_04.12.2026.docx`.
+
+**Tamamlayıcı siniflər.**
+- **Cədvəl.** Əlaqələr `sub_category_complements` cədvəlindədir: əsas sinif, tamamlayıcı sinif, `kind` (`required` / `recommended`), `sort_order`, `quantity_rule`, `calculator_material_norm_id`.
+- **Admin.** Sinfin redaktə səhifəsində «Tamamlayıcı siniflər» bölməsi var (`ComplementsRelationManager`).
+- **İdxal.** Müştərinin xlsx cədvəlindən idxal hələ edilməyib, fayl gözlənilir.
+
+**«Unutma, bunu da al» bloku.** Seçimi `App\Services\Complements` edir:
+- `forProduct()` — məhsul səhifəsi üçün:
+  - əvvəl məhsulda əl ilə seçilmiş aksessuarlar gəlir;
+  - sonra hər tamamlayıcı sinifdən bir məhsul: «Mütləq» siniflər «Tövsiyə»dən əvvəl;
+  - sinif daxilində üstünlük: eyni brend → stokda olan → ən çox satılan;
+  - ən çox 6 kart; məhsulu olmayan sinif göstərilmir.
+- `forCart()` — səbət üçün: eyni qayda, amma səbətdə artıq olan siniflər çıxarılır.
+- **Şablon.** Hər iki səhifə eyni partial-dan istifadə edir: `pages/partials/complements-block.blade.php`. Səbət səhifəsi onu `GET /cart/complements?ids=…` ilə alır.
+- **JS.** «Səbətə əlavə et» düyməsini `resources/js/shared/complements.js` idarə edir.
+
+**Usta bloku.** Məhsul səhifəsində yalnız `sub_categories.specialist_specialty_id`-də göstərilən ixtisasın ustaları çıxır:
+- sahə boşdursa, blok gizlənir;
+- ixtisas «Mebel şirkəti»dirsə (`furniture_company`), blokun başlığı «Sifarişlə hazırlayan mebel şirkətləri» olur.
+
+**Mebel şirkətləri.** `SpecialistCategory::FurnitureCompany` kataloqda ayrıca bölmədir.
+- **Detallar.** `hasDetails()` true qaytarır, ona görə profilin `details` bloku var: `furniture_types`, `own_production`, `made_to_order`, `lead_time_days`.
+- **Qeydiyyat.** Ayrıca qeydiyyat kartı yoxdur (`hasOwnKind()` false), mütəxəssis «Mebel şirkəti» ixtisasını «Usta / Mütəxəssis» siyahısından seçir.
+- **Sinifləri.** 9 sifarişli mebel sinfi bu ixtisasa bağlanıb (miqrasiya 2026_12_07_100100).
+
+**Otaq bitkiləri.** Yeni kart T15_7 Tekstil → İnteryer dekoru qrupundadır, «Süni bitkilər» sinfinin yanında.

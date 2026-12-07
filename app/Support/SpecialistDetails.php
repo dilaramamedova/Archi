@@ -23,6 +23,8 @@ use Illuminate\Validation\Rule;
  *          crew_members (list of {name, specialty_id, experience_years}),
  *          takes_full_projects (bool).
  * Realtor: agency_name, deal_types[], property_types[], service_areas, license_no.
+ * FurnitureCompany: furniture_types[], own_production (bool), made_to_order (bool),
+ *          lead_time_days (int) — TZ Tamamlayıcı məhsullar 04.12.2026 §4.
  *
  * See docs/specialist-kinds.md.
  */
@@ -42,6 +44,11 @@ final class SpecialistDetails
 
     public const REALTOR_KEYS = ['agency_name', 'deal_types', 'property_types', 'service_areas', 'license_no'];
 
+    /** mətbəx / şkaf və qarderob / yataq otağı / qonaq otağı / ofis / uşaq / hamam / kommersiya */
+    public const FURNITURE_TYPES = ['kitchen', 'wardrobe', 'bedroom', 'living', 'office', 'children', 'bathroom', 'commercial'];
+
+    public const FURNITURE_KEYS = ['furniture_types', 'own_production', 'made_to_order', 'lead_time_days'];
+
     /** The own kind of a profile (Foreman/Realtor), or null for every other specialist. */
     public static function kindOf(?SpecialistProfile $profile): ?SpecialistCategory
     {
@@ -60,7 +67,8 @@ final class SpecialistDetails
 
     public static function ownKind(?SpecialistCategory $category): ?SpecialistCategory
     {
-        return $category?->hasOwnKind() ? $category : null;
+        // Not only the own-card kinds: a furniture company has a details block too.
+        return $category?->hasDetails() ? $category : null;
     }
 
     /**
@@ -104,6 +112,13 @@ final class SpecialistDetails
                 $prefix.'service_areas' => ['nullable', 'string', 'max:300'],
                 $prefix.'license_no' => ['nullable', 'string', 'max:60'],
             ],
+            SpecialistCategory::FurnitureCompany => [
+                $prefix.'furniture_types' => ['nullable', 'array'],
+                $prefix.'furniture_types.*' => ['string', Rule::in(self::FURNITURE_TYPES)],
+                $prefix.'own_production' => ['nullable', 'boolean'],
+                $prefix.'made_to_order' => ['nullable', 'boolean'],
+                $prefix.'lead_time_days' => ['nullable', 'integer', 'min:1', 'max:365'],
+            ],
             default => [],
         };
     }
@@ -142,6 +157,13 @@ final class SpecialistDetails
                 $prefix.'property_types.*' => $label('realtor.property_types', 'Əmlak növləri'),
                 $prefix.'service_areas' => $label('realtor.service_areas', 'Xidmət göstərdiyiniz ərazilər'),
                 $prefix.'license_no' => $label('realtor.license', 'Lisenziya nömrəsi'),
+            ],
+            SpecialistCategory::FurnitureCompany => [
+                $prefix.'furniture_types' => $label('furniture.types', 'Mebel növləri'),
+                $prefix.'furniture_types.*' => $label('furniture.types', 'Mebel növləri'),
+                $prefix.'own_production' => $label('furniture.own_production', 'Öz istehsalımız var'),
+                $prefix.'made_to_order' => $label('furniture.made_to_order', 'Sifarişlə hazırlayırıq'),
+                $prefix.'lead_time_days' => $label('furniture.lead_time', 'Hazırlanma müddəti (gün)'),
             ],
             default => [],
         };
@@ -205,6 +227,12 @@ final class SpecialistDetails
                 'service_areas' => self::stringOrNull($input['service_areas'] ?? null),
                 'license_no' => self::stringOrNull($input['license_no'] ?? null),
             ],
+            SpecialistCategory::FurnitureCompany => [
+                'furniture_types' => self::pick($input['furniture_types'] ?? [], self::FURNITURE_TYPES),
+                'own_production' => filter_var($input['own_production'] ?? false, FILTER_VALIDATE_BOOLEAN),
+                'made_to_order' => filter_var($input['made_to_order'] ?? false, FILTER_VALIDATE_BOOLEAN),
+                'lead_time_days' => self::intOrNull($input['lead_time_days'] ?? null),
+            ],
             default => null,
         };
     }
@@ -228,6 +256,7 @@ final class SpecialistDetails
         return match ($kind) {
             SpecialistCategory::Foreman => ($details['crew_size'] ?? 0) > 0 && ($details['crew_trades'] ?? []) !== [],
             SpecialistCategory::Realtor => ($details['deal_types'] ?? []) !== [] && ($details['property_types'] ?? []) !== [],
+            SpecialistCategory::FurnitureCompany => ($details['furniture_types'] ?? []) !== [],
             default => true,
         };
     }
@@ -245,6 +274,9 @@ final class SpecialistDetails
             SpecialistCategory::Realtor => filled($details['agency_name'] ?? null)
                 ? t('specialists.card.agency', ['name' => $details['agency_name']])
                 : null,
+            SpecialistCategory::FurnitureCompany => ($details['made_to_order'] ?? false)
+                ? t('specialists.card.made_to_order')
+                : null,
             default => null,
         };
     }
@@ -253,6 +285,12 @@ final class SpecialistDetails
     public static function dealTypeOptions(): array
     {
         return self::labels('deal_type', self::DEAL_TYPES);
+    }
+
+    /** @return array<string, string> value => translated label */
+    public static function furnitureTypeOptions(): array
+    {
+        return self::labels('furniture_type', self::FURNITURE_TYPES);
     }
 
     /** @return array<string, string> value => translated label */

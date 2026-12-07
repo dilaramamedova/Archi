@@ -71,7 +71,7 @@ function initSkills(root, onChange) {
   input.addEventListener('blur', commit);
 }
 
-// Briqadir / Makler blocks (docs/specialist-kinds.md). The blade renders both; the one
+// Briqadir / Makler / Mebel şirkəti blocks (docs/specialist-kinds.md). The blade renders all; the one
 // matching the selected specialty's kind is shown, and switching the specialty select
 // swaps them live so the visitor sees what they are about to save.
 function initKindBlocks(root, onChange) {
@@ -189,7 +189,7 @@ function showFieldErrors(root, errors, details) {
       const row = rows[Number(m[1])];
       control = row?.querySelector(`[data-f="${m[2]}"]`) || null;
       anchor = row;
-    } else if ((m = key.match(/^details\.(deal_types|property_types|crew_trades)(\.\d+)?$/))) {
+    } else if ((m = key.match(/^details\.(deal_types|property_types|crew_trades|furniture_types)(\.\d+)?$/))) {
       const group = root.querySelector(`[data-multi="${m[1]}"]`);
       group?.classList.add('sc-opts-error');
       anchor = group;

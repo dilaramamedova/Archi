@@ -39,6 +39,21 @@ class SubCategory extends Model
         return $this->belongsTo(Category::class);
     }
 
+    /** «Tamamlayıcı siniflər» — what a buyer of this class also needs (required first). */
+    public function complements(): HasMany
+    {
+        return $this->hasMany(SubCategoryComplement::class)
+            ->orderByRaw("kind = 'required' desc")
+            ->orderBy('sort_order')
+            ->orderBy('id');
+    }
+
+    /** The trade that installs this class («Usta ixtisası»); null hides the specialists block. */
+    public function specialistSpecialty(): BelongsTo
+    {
+        return $this->belongsTo(SpecialistSpecialty::class);
+    }
+
     public function products(): HasMany
     {
         return $this->hasMany(Product::class);

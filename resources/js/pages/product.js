@@ -4,6 +4,7 @@
 // (ARCHITECTURE.md §7.1); the round card cursor comes from shared/cursor.js.
 
 import popup from '../shared/popup.js';
+import initComplements from '../shared/complements.js';
 
 // Gallery: picking a thumbnail cross-fades the main image.
 function initGallery() {
@@ -468,6 +469,8 @@ export default function init() {
   initQuoteForm();
   initQty();
   initAddToCart();
+  // «Unutma, bunu da al» — its own add buttons, writing to the same localStorage cart
+  initComplements(document.querySelector('[data-complements]'));
   initWish();
   initTabs();
   initReviewFilter();

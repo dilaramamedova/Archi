@@ -239,6 +239,36 @@
         </div>
       @endif
     </section>
+  @elseif ($kind === \App\Enums\SpecialistCategory::FurnitureCompany
+      && (($details['furniture_types'] ?? []) !== [] || ($details['own_production'] ?? false) || ($details['made_to_order'] ?? false)))
+    {{-- «Mebel şirkəti» (TZ Tamamlayıcı məhsullar 04.12.2026 §4): production facts and
+         the furniture it makes. The lead time only means something next to «made to
+         order», so it is shown there. --}}
+    @php
+        $furnitureLabels = \App\Support\SpecialistDetails::furnitureTypeOptions();
+    @endphp
+    <section class="pp-sec pp-kind" data-kind="furniture_company">
+      <div class="pp-sechead">
+        <x-ui.eyebrow variant="flat" class="pp-eyebrow gap-3 max-[640px]:gap-2" :label="$kind->singularLabel()" />
+        <h2>{{ t('specialist.furniture.heading') }}</h2>
+      </div>
+      <div class="pp-kind-facts">
+        @if ($details['own_production'] ?? false)
+          <div class="pp-kind-fact"><span class="pp-kind-flag"><img src="/assets/icon-check-green.svg" alt="">{{ t('specialist.furniture.own_production') }}</span></div>
+        @endif
+        @if ($details['made_to_order'] ?? false)
+          <div class="pp-kind-fact">
+            <span class="pp-kind-flag"><img src="/assets/icon-check-green.svg" alt="">{{ t('specialist.furniture.made_to_order') }}@if (($details['lead_time_days'] ?? 0) > 0)<span class="font-normal text-black/60">· {{ t('specialist.furniture.lead_time', ['days' => $details['lead_time_days']]) }}</span>@endif</span>
+          </div>
+        @endif
+      </div>
+      @if (($details['furniture_types'] ?? []) !== [])
+        <div class="pp-kind-row">
+          <span class="k">{{ t('specialist.furniture.types') }}</span>
+          <div class="pp-tags">@foreach ($details['furniture_types'] as $v)<span class="pp-tag">{{ $furnitureLabels[$v] ?? $v }}</span>@endforeach</div>
+        </div>
+      @endif
+    </section>
   @endif
 
   {{-- portfolio --}}

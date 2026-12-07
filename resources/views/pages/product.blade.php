@@ -444,32 +444,12 @@
       @endif
     </div>
 
-    {{-- ===================== FREQUENTLY BOUGHT TOGETHER ===================== --}}
-    @if ($fbtProducts->isNotEmpty())
+    {{-- ===================== «UNUTMA, BUNU DA AL» ===================== --}}
+    {{-- Accessories picked on the product, then one product per complement class
+         (App\Services\Complements). Above «Oxşar məhsullar». --}}
+    @if ($complements->isNotEmpty())
     <div class="pd-section">
-      <div class="sec-tag"><span class="line"></span><p>{{ t('product.fbt.tag') }}</p></div>
-      <div class="sec-title mb-2.5">{{ t('product.fbt.title') }}</div>
-      <p class="pdb-lead">{{ t('product.fbt.lead') }}</p>
-
-      {{-- Accessories only: this is a recommendation row like "Oxşar məhsullar",
-           not a bundle — checkout has no bundle pricing to total up. --}}
-      <div class="fbt-cards" id="fbtCards">
-        @foreach ($fbtProducts as $fbt)
-          @php
-              $fbtBadges = [['label' => $fbt->stockBadge()]];
-          @endphp
-          <x-pcard :product-id="$fbt->id" :href="route('product.show', $fbt->slug)"
-                   :img="$fbt->mainImageUrl"
-                   :badges="$fbtBadges"
-                   :rate="$fbt->reviewsCount > 0 ? number_format($fbt->averageRating, 1) : null"
-                   :reviews="$fbt->reviewsCount > 0 ? $fbt->reviewsCount . ' ' . t('product.fbt.card_reviews') : null"
-                   :cat="$fbt->category?->name"
-                   :name="$fbt->name"
-                   :now="$fbt->priceLabel()"
-                   :old="$fbt->oldPriceLabel()"
-                   :off="$fbt->discountLabel()" />
-        @endforeach
-      </div>
+      @include('pages.partials.complements-block', ['complements' => $complements])
     </div>
     @endif
 
@@ -553,30 +533,32 @@
 </div></div>
 @endif
 
-{{-- ===================== FEATURED SPECIALISTS ===================== --}}
+{{-- ===================== SPECIALISTS FOR THIS CLASS ===================== --}}
+{{-- Only the trade that installs this class (sub_categories.specialist_specialty_id —
+     TZ Tamamlayıcı məhsullar §3): laminate shows laminate fitters, not tilers. A class
+     with no trade (a sofa, a vase) or nobody of that trade yet shows no block. A
+     made-to-order furniture class points at «Mebel şirkətləri» (§4). --}}
+@if ($specialists->isNotEmpty())
+@php
+    $forFurniture = $specialistsKind === \App\Enums\SpecialistCategory::FurnitureCompany;
+@endphp
 <div class="wrap"><div class="inner section">
-  {{-- The heading says "Seçilmiş mütəxəssislər" and ProductController only loads
-       is_featured profiles here, so the link has to carry the same filter — pointing at
-       the bare /specialists dropped the visitor into the full directory and the four
-       cards they had just been looking at were nowhere near the top. Matches the
-       identical section on /catalog. --}}
-  <x-section-head :tag="t('product.specialists.tag')" :title="t('product.specialists.title')"
-                  :more="route('specialists', ['featured' => 1])" />
+  <x-section-head :tag="t('product.specialists.tag')"
+                  :title="$forFurniture ? t('product.specialists.title_furniture') : t('product.specialists.title')"
+                  :more="route('specialists', ['spec' => $specialty->id])" />
   <div class="grid4" id="specGrid">
-    @forelse ($specialists as $s)
+    @foreach ($specialists as $s)
       <x-scard :href="route('specialist.show', $s)"
                :bg="['#f5fbff', '#fdf5ff', '#f5fffb', '#fff5f5'][$loop->index % 4]"
-               :avatar="$s->user?->avatar ?? '/assets/icon-user.svg'"
+               :avatar="$s->avatar_path ? storage_url($s->avatar_path) : ($s->user?->avatar ?? '/assets/icon-user.svg')"
                :role="$s->craft_label"
                :rate="null"
                :reviews="null"
                :name="$s->user?->name"
                :exp="$s->experience_years ? $s->experience_years . ' ' . t('home.specialists.years') : null"
-               :proj="($s->portfolio_count ?? $s->approvedPortfolioItems()->count()) . ' ' . t('home.specialists.projects')" />
-    @empty
-      <p class="w-full py-8 text-sm text-black/45">{{ $tOr('home.specialists.empty', 'Hələ seçilmiş mütəxəssis yoxdur.') }}</p>
-    @endforelse
+               :proj="($s->portfolio_count ?? 0) . ' ' . t('home.specialists.projects')" />
+    @endforeach
   </div>
 </div></div>
-
+@endif
 </x-layout>

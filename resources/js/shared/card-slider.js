@@ -1,5 +1,5 @@
 /**
- * Card rows (.grid4 / .blog-grid / .fbt-cards) scroll sideways instead of
+ * Card rows (.grid4 / .blog-grid / .fbt-cards / .cmp-cards) scroll sideways instead of
  * wrapping — see the .crow-row rules in app.css. This module adds the arrow
  * buttons on top of that, but only for rows that actually overflow: with four
  * cards per view on desktop that means "more than 4 cards", which is exactly
@@ -12,7 +12,7 @@
  * Opt a row out with data-no-slider.
  */
 
-const ROW_SELECTOR = '.grid4, .blog-grid, .fbt-cards';
+const ROW_SELECTOR = '.grid4, .blog-grid, .fbt-cards, .cmp-cards';
 const ARROW_ICON = '/assets/icon-arrow-right.svg';
 
 function button(kind, label) {

@@ -4,6 +4,7 @@ namespace App\Filament\Resources;
 
 use App\Filament\Resources\SubCategoryResource\Pages;
 use App\Filament\Resources\SubCategoryResource\RelationManagers\AttributesRelationManager;
+use App\Filament\Resources\SubCategoryResource\RelationManagers\ComplementsRelationManager;
 use App\Filament\Support\TranslatableSearch;
 use App\Models\Category;
 use App\Models\SubCategory;
@@ -82,6 +83,17 @@ class SubCategoryResource extends Resource
                     ->searchable()
                     ->preload(),
 
+                // TZ Tamamlayıcı məhsullar §3: the product page shows only specialists of this
+                // trade; empty hides the block (a sofa, a vase).
+                Forms\Components\Select::make('specialist_specialty_id')
+                    ->label('Usta ixtisası')
+                    ->relationship('specialistSpecialty', 'name', fn (Builder $query): Builder => $query->where('is_active', true)->orderBy('sort_order'))
+                    ->getOptionLabelFromRecordUsing(fn ($record): string => (string) $record->name)
+                    ->searchable()
+                    ->preload()
+                    ->placeholder('Yoxdur — məhsul səhifəsində usta bloku gizlədilir')
+                    ->helperText('Bu sinfin məhsullarını quraşdıran ixtisas. Mebel şirkəti seçiləndə blok «Sifarişlə hazırlayan mebel şirkətləri» adlanır.'),
+
                 Forms\Components\TextInput::make('sort_order')
                     ->label('Sıra')
                     ->numeric()
@@ -148,6 +160,7 @@ class SubCategoryResource extends Resource
     {
         return [
             AttributesRelationManager::class,
+            ComplementsRelationManager::class,
         ];
     }
 

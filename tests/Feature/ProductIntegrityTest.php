@@ -477,7 +477,7 @@ class ProductIntegrityTest extends TestCase
 
         $html = $this->get(route('product.show', $product->slug))->assertOk()->getContent();
 
-        $this->assertStringContainsString('id="fbtCards"', $html);
+        $this->assertStringContainsString('data-complements', $html);
         $this->assertStringContainsString('Aksessuar A', $html);
     }
 
@@ -491,7 +491,7 @@ class ProductIntegrityTest extends TestCase
         $html = $this->get(route('product.show', $product->slug))->assertOk()->getContent();
 
         $this->assertStringNotContainsString('Gizli aksessuar', $html);
-        $this->assertStringNotContainsString('id="fbtCards"', $html);
+        $this->assertStringNotContainsString('data-complements', $html);
     }
 
     public function test_fbt_block_is_absent_without_accessories(): void
@@ -500,7 +500,7 @@ class ProductIntegrityTest extends TestCase
 
         $this->get(route('product.show', $product->slug))
             ->assertOk()
-            ->assertDontSee('id="fbtCards"', false);
+            ->assertDontSee('data-complements', false);
     }
 
     public function test_similar_products_section_is_absent_without_siblings(): void

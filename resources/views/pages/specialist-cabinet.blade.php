@@ -115,6 +115,7 @@
       $kindValue = $kind?->value;
       $fd = $kindValue === 'foreman' ? $details : \App\Support\SpecialistDetails::normalize(\App\Enums\SpecialistCategory::Foreman, []);
       $rd = $kindValue === 'realtor' ? $details : \App\Support\SpecialistDetails::normalize(\App\Enums\SpecialistCategory::Realtor, []);
+      $mfd = $kindValue === 'furniture_company' ? $details : \App\Support\SpecialistDetails::normalize(\App\Enums\SpecialistCategory::FurnitureCompany, []);
   @endphp
   <div class="hidden" data-specialty-kinds='@json($specialtyKinds)'></div>
 
@@ -233,6 +234,48 @@
                   :placeholder="t('specialist-cabinet.realtor.service_areas_placeholder')"
                   :value="$rd['service_areas'] ?? ''" />
     </x-cabinet.field>
+
+  </x-cabinet.card>
+
+  {{-- «Mebel şirkəti» (TZ Tamamlayıcı məhsullar 04.12.2026 §4) — same pattern as the two
+       blocks above: shown for the furniture_company kind, posted only while visible. --}}
+  <x-cabinet.card gap="gap-[18px]" class="sc-kind [&[hidden]]:hidden" data-kind-block="furniture_company" :hidden="$kindValue !== 'furniture_company'"
+      :title="t('specialist-cabinet.furniture.heading')">
+
+    <x-cabinet.field full :label="t('specialist-cabinet.furniture.types')" tag="p">
+      <div class="sc-opts" data-multi="furniture_types">
+        @foreach ($furnitureTypeOptions as $value => $label)
+          <label class="sc-opt">
+            <input type="checkbox" value="{{ $value }}" @checked(in_array($value, $mfd['furniture_types'] ?? [], true))>
+            <span>{{ $label }}</span>
+          </label>
+        @endforeach
+      </div>
+    </x-cabinet.field>
+
+    {{-- the toggles carry their own text, so the fields have no label above them --}}
+    <div class="cab-field-row">
+      <x-cabinet.field tag="p">
+        <label class="sc-opt sc-opt-wide">
+          <input type="checkbox" name="details[own_production]" @checked($mfd['own_production'] ?? false)>
+          <span>{{ t('specialist-cabinet.furniture.own_production') }}</span>
+        </label>
+      </x-cabinet.field>
+      <x-cabinet.field tag="p">
+        <label class="sc-opt sc-opt-wide">
+          <input type="checkbox" name="details[made_to_order]" @checked($mfd['made_to_order'] ?? false)>
+          <span>{{ t('specialist-cabinet.furniture.made_to_order') }}</span>
+        </label>
+      </x-cabinet.field>
+    </div>
+
+    <div class="cab-field-row">
+      <x-cabinet.field :label="t('specialist-cabinet.furniture.lead_time')" for="sc-lead-time">
+        <x-ui.input variant="b2b" type="number" min="1" max="365" id="sc-lead-time"
+                    name="details[lead_time_days]" class="sc-input" inputmode="numeric"
+                    :value="$mfd['lead_time_days'] ?? ''" />
+      </x-cabinet.field>
+    </div>
 
   </x-cabinet.card>
 

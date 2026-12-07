@@ -329,6 +329,8 @@ Route::post('/api/newsletter/subscribe', [NewsletterController::class, 'subscrib
 Route::get('/api/cart/count', [CartController::class, 'count'])->name('api.cart.count');
 // Public on purpose: guests get an empty list, so the calculator can always ask.
 Route::get('/api/cart/items', [CartController::class, 'items'])->name('api.cart.items');
+// «Unutma, bunu da al» for the cart page — public, the cart may be a guest's localStorage.
+Route::get('/cart/complements', [CartController::class, 'complements'])->name('cart.complements');
 
 // Placing an order requires an account: the cart opens the login modal for guests, and
 // this guard is what actually enforces it.

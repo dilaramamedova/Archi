@@ -427,7 +427,7 @@
      the only thing the breakpoints below change; `--crow-gap` must mirror the
      row's own gap so the arithmetic stays exact (see .sr .grid4 in search.css).
      card-slider.js adds the arrow buttons whenever a row actually overflows. */
-  .grid4, .blog-grid, .fbt-cards {
+  .grid4, .blog-grid, .fbt-cards, .cmp-cards {
     @apply flex snap-x snap-mandatory scroll-smooth overflow-x-auto overscroll-x-contain gap-2;
     --crow-gap: .5rem;
     --crow-per: 4;
@@ -435,12 +435,13 @@
   }
   .grid4::-webkit-scrollbar,
   .blog-grid::-webkit-scrollbar,
-  .fbt-cards::-webkit-scrollbar { display: none; }
+  .fbt-cards::-webkit-scrollbar,
+  .cmp-cards::-webkit-scrollbar { display: none; }
 
   /* `flex-none!` beats the `flex-1` on .pcard/.scard/.post, which is declared
      later in this file — without it the cards would shrink to fit and the row
      would never overflow, so it could never scroll. */
-  .grid4 > *, .blog-grid > *, .fbt-cards > * {
+  .grid4 > *, .blog-grid > *, .fbt-cards > *, .cmp-cards > * {
     @apply flex-none! snap-start;
     width: calc((100% - var(--crow-gap) * (var(--crow-per) - 1)) / var(--crow-per));
   }
@@ -457,6 +458,32 @@
   .crow-btn.next  { @apply right-2; }
   .crow-btn.prev img { @apply rotate-180; }
   .crow-btn[hidden] { @apply hidden; }
+
+  /* ---- «Unutma, bunu da al» (resources/views/pages/partials/complements-block) ----
+     Product page and cart page (fetched by cart.js into #cartComplements). The row is
+     the shared card row above; each slot is a column — the product card, then its own
+     «Səbətə əlavə et» and «Hamısına bax». Slots stretch to the tallest card so the
+     buttons of one row sit on one line; the card takes the spare height (its flex-1). */
+  .cmp-cards               { @apply items-stretch; }
+  .cmp-cards .badges       { @apply items-center; }
+  .cmp-item                { @apply flex min-w-0 flex-col; }
+  .cmp-actions             { @apply mt-2.5 flex flex-col items-stretch gap-1; }
+  /* small yellow primary button — same family as .ui-btn-primary / .pd-add,
+     with .pd-add's two confirmation states */
+  .cmp-add                 { @apply flex h-11 w-full cursor-pointer items-center justify-center gap-2 rounded-ds border-0
+                                    bg-yellow px-3 text-sm font-semibold text-ink [font-family:inherit]
+                                    transition-[filter,background-color,color] duration-200 hover:brightness-95; }
+  .cmp-add img             { @apply size-[18px] shrink-0; }
+  .cmp-add span            { @apply truncate; }
+  .cmp-add[data-added="true"]        { @apply bg-green text-white; }
+  .cmp-add[data-added="true"] img    { @apply brightness-0 invert; }
+  .cmp-add[data-added="already"]     { @apply bg-gray-soft text-black/60; }
+  .cmp-add[data-added="already"] img { @apply opacity-50; }
+  .cmp-all                 { @apply flex min-h-9 items-center justify-center text-[13px] font-medium text-black/55
+                                    underline decoration-black/20 underline-offset-4 transition-colors duration-150
+                                    hover:text-ink hover:decoration-ink; }
+  /* «Mütləq» — the yellow .mine badge, a step bolder than the stock badge beside it */
+  .pcard .badges .b.cmp-req { @apply font-semibold; }
 
   /* ---- section head (home · catalog · specialists · blog) ---- */
   .section   { @apply py-10; }
@@ -998,12 +1025,12 @@
      RESPONSIVE (shared part only — page-specific rules stay in the page CSS)
      ========================================================================== */
   @media (max-width: 1200px) {
-    .grid4, .blog-grid, .fbt-cards { --crow-per: 3; }
+    .grid4, .blog-grid, .fbt-cards, .cmp-cards { --crow-per: 3; }
     /* five cluster columns get too narrow for the long section names */
     .mega-cats.mega-clusters { @apply grid-cols-3; }
   }
   @media (max-width: 900px) {
-    .grid4, .blog-grid, .fbt-cards { --crow-per: 2; }
+    .grid4, .blog-grid, .fbt-cards, .cmp-cards { --crow-per: 2; }
     /* the arrows sit under a thumb on touch screens — swiping is the gesture there */
     .crow-btn        { @apply hidden; }
     .search          { @apply hidden; }
@@ -1056,7 +1083,7 @@
        screen, which turned every row into a long swipe and made the page read as a
        list rather than a catalogue. `.pcard` survives 165px because its price row
        already wraps the old price / discount badge onto their own line. */
-    .grid4, .fbt-cards { --crow-per: 2; }
+    .grid4, .fbt-cards, .cmp-cards { --crow-per: 2; }
     /* Blog posts keep the 1.15 peek: a post card is a 16:9 cover plus a headline and
        a two-line excerpt — at half width the excerpt is unreadable, and Figma shows
        them full-bleed one at a time. The 0.15 sliver is what says "this row scrolls". */
@@ -1069,6 +1096,26 @@
     .pcard .badges         { @apply flex-wrap; }
     .pcard .badges .b,
     .scard .badges .b      { @apply px-1.5 py-0.5 text-[10px]; }
+    /* «Unutma, bunu da al»: the m-home card (as home.css / product.css give their own
+       rows) wherever the block lands — the cart page has no page-scoped card rules. */
+    .cmp-cards             { @apply gap-3; --crow-gap: .75rem; }
+    .cmp .pcard            { @apply gap-2 rounded-none border-0 p-0; }
+    .cmp .pcard .ph        { @apply h-[150px]; }
+    .cmp .pcard .ph > img.prod { @apply h-[72%]; }
+    .cmp .pcard .badges    { @apply max-w-full; }
+    .cmp .pcard .rating img { @apply size-4; }
+    .cmp .pcard .rating p  { @apply text-[13px]; }
+    .cmp .pcard .cat       { @apply line-clamp-1 text-[10px]; }
+    .cmp .pcard .name      { @apply line-clamp-2 min-h-[32px] text-[13px] leading-[1.21] font-semibold; }
+    .cmp .pcard .price     { @apply flex-wrap items-center gap-1.5; }
+    .cmp .pcard .price .now { @apply text-[15px] font-bold; }
+    .cmp .pcard .price .old { @apply text-[11px]; }
+    .cmp .pcard .price .off { @apply text-[10px]; }
+    .cmp-actions           { @apply mt-2; }
+    .cmp-add               { @apply h-10 gap-1.5 px-2 text-[13px]; }
+    .cmp-add img           { @apply size-4; }
+    /* 44px touch target; the underline stays under the text */
+    .cmp-all               { @apply min-h-11 text-xs; }
     .scard .badges .b img  { @apply size-3.5; }
     /* A long category or product name used to be sliced mid-word: the crumb row is
        overflow-hidden with no ellipsis. Let it scroll sideways instead. */

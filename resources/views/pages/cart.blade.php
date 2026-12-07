@@ -141,6 +141,12 @@
       </aside>
 
     </div>
+
+    {{-- «Unutma, bunu da al»: cart.js fetches the block from /cart/complements with the
+         cart's product ids after every change of the cart's contents; empty when there
+         is nothing to suggest. Full width under the list and the summary so the card
+         row gets the same room as on the product page. --}}
+    <div id="cartComplements" data-url="{{ route('cart.complements') }}"></div>
   </div>
 </section>
 

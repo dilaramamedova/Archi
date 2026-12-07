@@ -3,6 +3,8 @@
 namespace App\Http\Controllers;
 
 use App\Models\CartItem;
+use App\Models\Product;
+use App\Services\Complements;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -94,6 +96,22 @@ class CartController extends Controller
             'success' => true,
             'count' => auth()->user()->cartItems()->count(),
         ]);
+    }
+
+    /**
+     * «Unutma, bunu da al» for the cart page (TZ Tamamlayıcı məhsullar 04.12.2026 §2): the
+     * complements of the classes in the cart, minus the classes already there. The cart
+     * lives in localStorage, so cart.js posts its product ids; the block comes back as
+     * HTML (the same partial as the product page) — empty when there is nothing to add.
+     */
+    public function complements(Request $request)
+    {
+        $ids = collect(explode(',', (string) $request->query('ids', '')))
+            ->map(fn ($id) => (int) $id)->filter()->unique()->take(100)->values();
+
+        $products = $ids->isEmpty() ? collect() : Product::query()->whereIn('id', $ids)->get(['id', 'sub_category_id', 'brand_id']);
+
+        return response()->view('pages.partials.complements-block', ['complements' => Complements::forCart($products)]);
     }
 
     /**

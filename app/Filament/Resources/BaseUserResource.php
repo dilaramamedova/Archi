@@ -409,6 +409,17 @@ abstract class BaseUserResource extends Resource
                     Forms\Components\TextInput::make('details.service_areas')->label('Xidmət göstərdiyi ərazilər')
                         ->maxLength(300)->columnSpanFull(),
                 ])->columns(2)->columnSpanFull(),
+            Schemas\Components\Fieldset::make('Mebel şirkəti')
+                ->visible($kindIs(SpecialistCategory::FurnitureCompany))
+                ->schema([
+                    Forms\Components\Toggle::make('details.own_production')->label('Öz istehsalı var')->inline(false),
+                    Forms\Components\Toggle::make('details.made_to_order')->label('Sifarişlə hazırlayır')->inline(false),
+                    Forms\Components\TextInput::make('details.lead_time_days')->label('Hazırlanma müddəti (gün)')
+                        ->numeric()->integer()->minValue(1)->maxValue(365),
+                    Forms\Components\CheckboxList::make('details.furniture_types')->label('Mebel növləri')
+                        ->options(fn (): array => SpecialistDetails::furnitureTypeOptions())
+                        ->columns(4)->columnSpanFull(),
+                ])->columns(3)->columnSpanFull(),
         ];
     }
 
@@ -473,6 +484,16 @@ abstract class BaseUserResource extends Resource
             Infolists\Components\TextEntry::make('kind_service_areas')->label('Xidmət göstərdiyi ərazilər')
                 ->state(fn (User $record) => $details($record)['service_areas'] ?? null)
                 ->placeholder('—')->columnSpanFull()->visible($kindIs(SpecialistCategory::Realtor)),
+            Infolists\Components\TextEntry::make('kind_furniture_types')->label('Mebel növləri')->badge()
+                ->state(fn (User $record): array => array_values(array_intersect_key(SpecialistDetails::furnitureTypeOptions(), array_flip($details($record)['furniture_types'] ?? []))))
+                ->placeholder('—')->columnSpanFull()->visible($kindIs(SpecialistCategory::FurnitureCompany)),
+            Infolists\Components\TextEntry::make('kind_production')->label('İstehsal / sifariş')
+                ->state(fn (User $record): string => collect([
+                    ($details($record)['own_production'] ?? false) ? 'Öz istehsalı' : null,
+                    ($details($record)['made_to_order'] ?? false) ? 'Sifarişlə hazırlayır' : null,
+                    ($details($record)['lead_time_days'] ?? null) ? $details($record)['lead_time_days'].' gün' : null,
+                ])->filter()->implode(' · ') ?: '—')
+                ->visible($kindIs(SpecialistCategory::FurnitureCompany)),
         ];
     }
 

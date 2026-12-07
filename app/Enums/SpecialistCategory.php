@@ -28,6 +28,9 @@ enum SpecialistCategory: string
     case Master = 'master';
     case Company = 'company';
 
+    /** «Mebel şirkəti» — makes furniture, often to order (TZ Tamamlayıcı məhsullar 04.12.2026 §4). */
+    case FurnitureCompany = 'furniture_company';
+
     /** «Briqadir» — a foreman who leads his own crew («usta dəstəsi») and takes whole jobs. */
     case Foreman = 'foreman';
 
@@ -46,6 +49,7 @@ enum SpecialistCategory: string
             self::Designer => 'İnteryer dizaynerlər',
             self::Master => 'Ustalar',
             self::Company => 'Tikinti şirkətləri',
+            self::FurnitureCompany => 'Mebel şirkətləri',
             self::Foreman => 'Briqadirlər',
             self::Realtor => 'Maklerlər',
         };
@@ -59,6 +63,7 @@ enum SpecialistCategory: string
             self::Designer => 'İnteryer dizayner',
             self::Master => 'Usta',
             self::Company => 'Tikinti şirkəti',
+            self::FurnitureCompany => 'Mebel şirkəti',
             self::Foreman => 'Briqadir',
             self::Realtor => 'Makler',
         });
@@ -81,6 +86,15 @@ enum SpecialistCategory: string
     public function hasOwnKind(): bool
     {
         return in_array($this, self::ownKinds(), true);
+    }
+
+    /**
+     * Kinds whose profile carries its own details block (specialist_profiles.details):
+     * the two own-card kinds plus the furniture company («istehsal, sifarişlə hazırlama»).
+     */
+    public function hasDetails(): bool
+    {
+        return in_array($this, [self::Foreman, self::Realtor, self::FurnitureCompany], true);
     }
 
     /** @return list<self> */
@@ -106,6 +120,7 @@ enum SpecialistCategory: string
             self::Architect, self::Designer => SpecialistCategoryGroup::Design,
             self::Master => SpecialistCategoryGroup::Master,
             self::Company => SpecialistCategoryGroup::Company,
+            self::FurnitureCompany => SpecialistCategoryGroup::FurnitureCompany,
             self::Foreman => SpecialistCategoryGroup::Foreman,
             self::Realtor => SpecialistCategoryGroup::Realtor,
         };

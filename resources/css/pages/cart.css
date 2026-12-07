@@ -10,6 +10,18 @@
      Size, gap and line-height are caller utilities on the element itself. */
   #ctPage .ui-crumbs .cur { @apply font-normal; }
 
+  /* «Unutma, bunu da al» under the list (filled by cart.js; the block itself is styled
+     with the shared .cmp rules in app.css). Collapsed while empty so the page column's
+     gap does not leave a blank band, and the section title is stepped down so it does
+     not outrank the page's 30px h1. */
+  #cartComplements:empty      { @apply hidden; }
+  #cartComplements .cmp       { @apply pt-6; }
+  #cartComplements .sec-title { @apply text-[28px] leading-[1.2]; }
+  @media (max-width: 560px) {
+    #cartComplements .cmp       { @apply pt-4; }
+    #cartComplements .sec-title { @apply text-[22px]; }
+  }
+
   /* Mobile item row (Figma "basket-html — Mobile", 375).
      Five children — thumb, details, stepper, line total, remove — do not fit on one
      line at 375px; `flex-wrap` used to break them at arbitrary points, squeezing the

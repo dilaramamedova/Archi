@@ -31,6 +31,9 @@ enum SpecialistCategoryGroup: string
 
     case Company = 'company';
 
+    /** Furniture makers — production and made-to-order furniture. */
+    case FurnitureCompany = 'furniture_company';
+
     /** Real-estate agents: a different visitor question, so a section of its own. */
     case Realtor = 'realtor';
 
@@ -43,7 +46,7 @@ enum SpecialistCategoryGroup: string
     /** Display order of the sections, top to bottom. */
     public static function ordered(): array
     {
-        return [self::Design, self::Master, self::Foreman, self::Company, self::Realtor, self::Other];
+        return [self::Design, self::Master, self::Foreman, self::Company, self::FurnitureCompany, self::Realtor, self::Other];
     }
 
     public function rank(): int
@@ -53,8 +56,9 @@ enum SpecialistCategoryGroup: string
             self::Master => 2,
             self::Foreman => 3,
             self::Company => 4,
-            self::Realtor => 5,
-            self::Other => 6,
+            self::FurnitureCompany => 5,
+            self::Realtor => 6,
+            self::Other => 7,
         };
     }
 
@@ -93,6 +97,7 @@ enum SpecialistCategoryGroup: string
             self::Master => [SpecialistCategory::Master],
             self::Foreman => [SpecialistCategory::Foreman],
             self::Company => [SpecialistCategory::Company],
+            self::FurnitureCompany => [SpecialistCategory::FurnitureCompany],
             self::Realtor => [SpecialistCategory::Realtor],
             self::Other => [],
         };
@@ -121,6 +126,7 @@ enum SpecialistCategoryGroup: string
             self::Master => 'Ustalar',
             self::Foreman => 'Briqadirlər',
             self::Company => 'Tikinti şirkətləri',
+            self::FurnitureCompany => 'Mebel şirkətləri',
             self::Realtor => 'Maklerlər',
             self::Other => 'Digər mütəxəssislər',
         };
@@ -133,6 +139,7 @@ enum SpecialistCategoryGroup: string
             self::Master => 'Təmir və quraşdırma işlərini görən peşəkarlar',
             self::Foreman => 'Öz usta dəstəsi ilə işi bütövlükdə götürən briqadirlər',
             self::Company => 'Tam dövrlü tikinti və təmir şirkətləri',
+            self::FurnitureCompany => 'Mebel istehsalı və sifarişlə hazırlanması',
             self::Realtor => 'Mənzil, ev və obyektlərin alqı-satqısı və kirayəsi',
             self::Other => 'İxtisası hələ təyin olunmamış mütəxəssislər',
         };
