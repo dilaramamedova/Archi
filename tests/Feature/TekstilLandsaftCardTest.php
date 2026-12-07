@@ -97,7 +97,7 @@ class TekstilLandsaftCardTest extends TestCase
 
     public function test_both_workbooks_build_their_trees(): void
     {
-        $this->assertSame(39, $this->cardClasses('tekstil')->count());
+        $this->assertSame(40, $this->cardClasses('tekstil')->count()); // + T15_7 Otaq bitkiləri (04.12.2026)
         $this->assertSame(48, $this->cardClasses('landsaft')->count());
 
         $textileGroups = Category::where('parent_id', $this->sections['tekstil']->id)->where('is_active', true)->orderBy('sort_order')->pluck('slug')->all();
@@ -107,7 +107,7 @@ class TekstilLandsaftCardTest extends TestCase
         // Re-running changes nothing.
         app(CardImporter::class)->importFile('tekstil');
         app(CardImporter::class)->importFile('landsaft');
-        $this->assertSame(87, $this->cardClasses('tekstil')->count() + $this->cardClasses('landsaft')->count());
+        $this->assertSame(88, $this->cardClasses('tekstil')->count() + $this->cardClasses('landsaft')->count());
     }
 
     public function test_a_towel_card_and_its_care_fields(): void

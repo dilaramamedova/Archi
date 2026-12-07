@@ -380,6 +380,8 @@ final class SpecialistKindsTest extends TestCase
                 SpecialistCategoryGroup::Master,
                 SpecialistCategoryGroup::Foreman,
                 SpecialistCategoryGroup::Company,
+                // Empty on the unfiltered directory, still listed (TZ Tamamlayıcı məhsullar §4).
+                SpecialistCategoryGroup::FurnitureCompany,
                 SpecialistCategoryGroup::Realtor,
             ],
             $this->get('/specialists')->assertOk()->viewData('groups')->pluck('group')->all(),
