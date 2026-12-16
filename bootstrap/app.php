@@ -1,6 +1,9 @@
 <?php
 
 use App\Http\Middleware\EnsureUserHasRole;
+use App\Http\Middleware\EnsureUserIsActive;
+use App\Http\Middleware\ScalarQueryParams;
+use App\Http\Middleware\SecurityHeaders;
 use App\Http\Middleware\SetLocale;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
@@ -18,8 +21,13 @@ return Application::configure(basePath: dirname(__DIR__))
             'role' => EnsureUserHasRole::class,
         ]);
 
+        // A blocked / deactivated account loses its live session too, not only the next
+        // login (pre-launch QA 16.12.2026: it could keep ordering until the session expired).
         $middleware->web(append: [
             SetLocale::class,
+            EnsureUserIsActive::class,
+            ScalarQueryParams::class,
+            SecurityHeaders::class,
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {

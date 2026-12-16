@@ -21,12 +21,16 @@ class AccountController extends Controller
     {
         $user = $request->user();
 
+        if (is_string($request->input('phone')) && trim($request->input('phone')) !== '') {
+            $request->merge(['phone' => \App\Support\Phone::normalize($request->input('phone'))]);
+        }
+
         $validated = $request->validate([
             'first_name' => 'required|string|max:100',
             'last_name' => 'nullable|string|max:100',
             // users.phone is UNIQUE; without this rule a number already taken by
             // another account reached the database and came back as a 500.
-            'phone' => ['nullable', 'string', 'max:30', Rule::unique('users', 'phone')->ignore($user->id)],
+            'phone' => ['nullable', 'string', 'max:30', 'regex:/^\+\d{10,15}$/', Rule::unique('users', 'phone')->ignore($user->id)],
         ]);
 
         // `name` is the column the navbar, the checkout prefill and the seller's

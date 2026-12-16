@@ -52,6 +52,8 @@ export function syncCartBadge(serverCount) {
 function store(d) {
   const id = +d.productId || null;
   const name = (d.name || '').trim();
+  // The seller's minimum order (data-cart-qty), not always 1 — checkout rejects less.
+  const step = Math.max(1, +d.cartQty || 1);
   const row = {
     id,
     name,
@@ -60,7 +62,7 @@ function store(d) {
     img: d.cartImg || '',
     calc: d.cartUnit || '',
     price: +d.cartPrice || 0,
-    qty: 1,
+    qty: step,
     stock: d.cartStock || '',
     inStock: true,
   };
@@ -68,20 +70,20 @@ function store(d) {
   try {
     const cart = JSON.parse(localStorage.getItem(CART_KEY) || '[]');
     // The id is what checkout posts; fall back to the name for carts saved before it existed.
-    const existing = cart.find((c) => (id && +c.id === id) || (name && c.name === name));
+    const existing = cart.find((c) => (id && +c.id === id) || (!c.id && name && c.name === name));
     if (existing) {
-      existing.qty = (existing.qty || 1) + 1;
-      if (id) existing.id = id;
+      existing.qty = (existing.qty || 1) + step;
+      if (id && !existing.id) existing.id = id;
       if (!existing.img && row.img) existing.img = row.img;
       localStorage.setItem(CART_KEY, JSON.stringify(cart));
       return { added: false, qty: existing.qty, row: existing };
     }
     cart.push(row);
     localStorage.setItem(CART_KEY, JSON.stringify(cart));
-    return { added: true, qty: 1, row };
+    return { added: true, qty: step, row };
   } catch (e) {
     // localStorage blocked — nothing is persisted, but the click is still a fresh add
-    return { added: true, qty: 1, row };
+    return { added: true, qty: step, row };
   }
 }
 

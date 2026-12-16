@@ -5,6 +5,7 @@
 
 import popup from '../shared/popup.js';
 import initComplements from '../shared/complements.js';
+import { open as openLoginModal } from '../shared/login-modal.js';
 
 // Gallery: picking a thumbnail cross-fades the main image.
 function initGallery() {
@@ -103,12 +104,14 @@ function initAddToCart() {
       const id = +d.productId || null;
       const cart = JSON.parse(localStorage.getItem('archi-cart') || '[]');
       // The id is what checkout posts; fall back to the name for carts saved before it existed.
-      const existing = cart.find((c) => (id && +c.id === id) || c.name === name.trim());
+      // By id; the name only for legacy rows saved before the id existed — two sellers may
+      // list the same name, and matching on it replaced the other product (QA 16.12.2026).
+      const existing = cart.find((c) => (id && +c.id === id) || (!c.id && c.name === name.trim()));
       if (existing) {
         // Update quantity instead of silently ignoring
         existing.qty = (existing.qty || 1) + qty;
         storedQty = existing.qty;
-        if (id) existing.id = id;
+        if (id && !existing.id) existing.id = id;
         // Backfill the image for rows saved before it was stored
         if (!existing.img && d.cartImg) existing.img = d.cartImg;
         localStorage.setItem('archi-cart', JSON.stringify(cart));
@@ -210,9 +213,13 @@ function isGuest() {
   return !document.querySelector('[data-user]');
 }
 
+// Guests get the shared login modal and come back to this product after signing in
+// (QA 16.12.2026: the heart sent them to /login and then to the home page). Without the
+// modal on the page, fall back to /login.
 function requireAuth() {
   if (isGuest()) {
-    window.location.href = '/login';
+    if (document.getElementById('lmOverlay')) openLoginModal({ redirectTo: window.location.href });
+    else window.location.href = '/login';
     return true;
   }
   return false;

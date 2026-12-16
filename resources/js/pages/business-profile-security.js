@@ -1,4 +1,4 @@
-import { authFetch, clearErrors, showErrors, setLoading } from '../shared/auth.js';
+import { authFetch, clearErrors, showFailure, failureMessage, setLoading } from '../shared/auth.js';
 
 // Page module for "business-profile-security": real password change (POST /cabinet/password)
 // and the danger-zone account deactivation (POST /cabinet/deactivate).
@@ -13,7 +13,7 @@ export default function init() {
       clearErrors(pwdForm);
       setLoading(pwdBtn, true);
 
-      const res = await authFetch('/cabinet/password', {
+      const res = await authFetch(pwdForm.action || '/cabinet/password', {
         current_password: pwdForm.querySelector('[name="current_password"]').value,
         password: pwdForm.querySelector('[name="password"]').value,
         password_confirmation: pwdForm.querySelector('[name="password_confirmation"]').value,
@@ -25,8 +25,8 @@ export default function init() {
         archiPopup.success(res.data.message);
         pwdForm.reset();
       } else {
-        // per-field errors render inline; the general part is surfaced by showErrors
-        showErrors(pwdForm, res.errors, true);
+        // 422 field errors inline + popup; 419 / 429 / 5xx a translated popup.
+        showFailure(pwdForm, res);
       }
     });
   }
@@ -68,6 +68,6 @@ export default function init() {
       return;
     }
 
-    archiPopup.error(response.errors?.password?.[0] || response.message || document.body.dataset.errGeneric);
+    archiPopup.error(failureMessage(response));
   });
 }

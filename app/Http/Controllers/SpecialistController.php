@@ -38,7 +38,8 @@ class SpecialistController extends Controller
 
     public function show(SpecialistProfile $specialist)
     {
-        $specialist->load(['user', 'specialty', 'services' => fn ($q) => $q->where('is_active', true), 'approvedPortfolioItems']);
+        // schedules: the profile prints the weekly hours the master set in the cabinet.
+        $specialist->load(['user', 'specialty', 'services' => fn ($q) => $q->where('is_active', true), 'approvedPortfolioItems', 'schedules']);
 
         // Abort if the owning user account is not active.
         if (! $specialist->user || $specialist->user->status !== UserStatus::Active) {
@@ -116,19 +117,26 @@ class SpecialistController extends Controller
                 ->orderBy('specialist_services.price')
                 ->limit(1)]);
 
+        // Every parameter is read through a type check: input() hands back an array for
+        // ?q[]=x / ?city[]=… / ?spec[]=…, and casting one to string, or passing it on to
+        // City::canonical(), was a 500 on a malformed URL. The view gets these sanitized
+        // values instead of calling request() itself.
+        $filters = $this->filters($request);
+
         // Free-text search over craft/skills/specialty/user name.
-        if ($request->filled('q')) {
-            $query = SearchService::buildSpecialistQuery($query, (string) $request->input('q'));
+        if ($filters['q'] !== '') {
+            $query = SearchService::buildSpecialistQuery($query, $filters['q']);
         }
 
-        // Accept either the slug ("baku") or the label ("Bakı") — rows store the label.
-        if ($request->filled('city') && ($city = City::canonical($request->input('city')))) {
-            $query->where('specialist_profiles.city', $city);
+        // Several cities at once — the sidebar is a checkbox list. Accept either the slug
+        // ("baku") or the label ("Bakı"); rows store the label.
+        if ($filters['cities'] !== []) {
+            $query->whereIn('specialist_profiles.city', $filters['cities']);
         }
 
         // Filter by the normalized specialist specialty relation.
-        if ($request->filled('spec')) {
-            $query->where('specialist_profiles.specialist_specialty_id', (int) $request->input('spec'));
+        if ($filters['spec'] !== null) {
+            $query->where('specialist_profiles.specialist_specialty_id', $filters['spec']);
         }
 
         // The header's "Mütəxəssislər" mega panel links here as ?type=architect etc.
@@ -150,18 +158,26 @@ class SpecialistController extends Controller
         }
 
         // Filter by minimum experience years
-        if ($request->filled('min_years')) {
-            $query->where('specialist_profiles.experience_years', '>=', (int) $request->input('min_years'));
+        if ($filters['min_years'] !== null) {
+            $query->where('specialist_profiles.experience_years', '>=', $filters['min_years']);
         }
 
         // Filter by max experience years
-        if ($request->filled('max_years')) {
-            $query->where('specialist_profiles.experience_years', '<=', (int) $request->input('max_years'));
+        if ($filters['max_years'] !== null) {
+            $query->where('specialist_profiles.experience_years', '<=', $filters['max_years']);
         }
 
-        // Filter by availability (not on vacation)
+        // «Bu həftə boş olanlar»: not on vacation AND a free slot this week. Companies and
+        // agents are not booked by the week (showsWeeklySlots()), so for them not being
+        // on vacation is enough — the slot count is meaningless and usually 0.
         if ($request->boolean('free', false)) {
-            $query->where('specialist_profiles.is_on_vacation', false);
+            $query->where('specialist_profiles.is_on_vacation', false)
+                ->where(fn (Builder $q) => $q->where('specialist_profiles.available_slots', '>', 0)
+                    ->orWhereIn('specialist_specialties.category', [
+                        SpecialistCategory::Company->value,
+                        SpecialistCategory::FurnitureCompany->value,
+                        SpecialistCategory::Realtor->value,
+                    ]));
         }
 
         // An editorial verification, not the promotion flag — see the is_verified
@@ -178,8 +194,7 @@ class SpecialistController extends Controller
         // same question the paginator does.
         $sectionTotals = $this->sectionTotals($query);
 
-        $sort = $request->input('sort', 'rating');
-        [$sortColumn, $sortDirection] = self::SORTS[is_string($sort) ? $sort : ''] ?? self::SORTS['rating'];
+        [$sortColumn, $sortDirection] = self::SORTS[$filters['sort']];
 
         // Section first: the grid renders one block per group, so the rows of a group
         // have to arrive together even across a page boundary.
@@ -223,6 +238,7 @@ class SpecialistController extends Controller
             'cities' => $cities,
             'specialties' => $specialties,
             'activeCategory' => $activeCategory,
+            'filters' => $filters,
             'groups' => $this->groupForDisplay(
                 $specialists->getCollection(),
                 $sectionTotals,
@@ -304,6 +320,42 @@ class SpecialistController extends Controller
                     || $section['group'] === SpecialistCategoryGroup::Other;
             })
             ->values();
+    }
+
+    /**
+     * The directory's query parameters, each one type-checked: a value of the wrong
+     * shape (an array, junk) is ignored rather than cast.
+     *
+     * @return array{q: string, cities: list<string>, spec: ?int, min_years: ?int, max_years: ?int, sort: string}
+     */
+    private function filters(Request $request): array
+    {
+        $int = static function (mixed $value): ?int {
+            return is_string($value) && preg_match('/^\d{1,9}$/', trim($value)) ? (int) trim($value) : null;
+        };
+
+        $q = $request->query('q');
+        $sort = $request->query('sort');
+
+        // ?city=baku (old links, one city) and ?city=Bakı,Gəncə (the sidebar's checkbox
+        // list, one comma-separated value — the global ScalarQueryParams middleware drops
+        // array params). Anything that is not a known city is dropped.
+        $city = $request->query('city');
+        $cities = collect(is_string($city) ? explode(',', $city) : [])
+            ->map(fn (string $c): ?string => City::canonical($c))
+            ->filter()
+            ->unique()
+            ->values()
+            ->all();
+
+        return [
+            'q' => is_string($q) ? trim($q) : '',
+            'cities' => $cities,
+            'spec' => $int($request->query('spec')),
+            'min_years' => $int($request->query('min_years')),
+            'max_years' => $int($request->query('max_years')),
+            'sort' => is_string($sort) && isset(self::SORTS[$sort]) ? $sort : 'rating',
+        ];
     }
 
     /** Is any filter, search term or sort narrowing the listing? */

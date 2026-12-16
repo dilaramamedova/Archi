@@ -15,9 +15,19 @@
     // The portfolio holds photos, not jobs — label it as portfolio work, never as
     // "completed projects". Dropped entirely until the honest label exists.
     $hasPortfolioLabel = \Illuminate\Support\Facades\Lang::has('specialist.meta.portfolio_label');
+    // Pluralised keys (ru has three forms, en two); the plain key is the fallback until
+    // the qa_specialists data file is in the database.
+    $hasPlural = fn (string $key): bool => \Illuminate\Support\Facades\Lang::has($key);
     $metaParts = collect([
-        $specialist->experience_years ? t('specialist.meta.experience', ['years' => $specialist->experience_years]) : null,
-        $portfolioItems->isNotEmpty() && $hasPortfolioLabel
+        $specialist->experience_years
+            ? ($hasPlural('specialist.meta.experience_plural')
+                ? trans_choice('specialist.meta.experience_plural', (int) $specialist->experience_years, ['years' => $specialist->experience_years])
+                : t('specialist.meta.experience', ['years' => $specialist->experience_years]))
+            : null,
+        $portfolioItems->isNotEmpty() && $hasPlural('specialist.meta.portfolio_plural')
+            ? trans_choice('specialist.meta.portfolio_plural', $portfolioItems->count(), ['count' => $portfolioItems->count()])
+            : null,
+        $portfolioItems->isNotEmpty() && ! $hasPlural('specialist.meta.portfolio_plural') && $hasPortfolioLabel
             ? $portfolioItems->count() . ' ' . t('specialist.meta.portfolio_label', ['count' => $portfolioItems->count()])
             : null,
         \App\Enums\City::display($specialist->city),
@@ -53,7 +63,8 @@
           @if ($specialist->is_featured)
             <span class="pp-badge"><img src="/assets/icon-crown-gold.svg" alt="">{{ $specialist->topBadgeLabel() }}</span>
           @endif
-          <button type="button" class="pp-fav" id="ppFav" data-on="false" aria-pressed="false" aria-label="{{ t('specialist.id.fav_aria') }}"><img src="/assets/icon-heart-pointed.svg" alt=""></button>
+          {{-- The favourite heart is gone until specialists can really be saved: it only
+               toggled its icon and nothing was stored. --}}
         </div>
         <div class="pp-id-r">
           {{-- The chip is back: specialist_profiles.is_verified now exists and is set by
@@ -71,7 +82,9 @@
             <div class="pp-rate">
               <span class="pp-stars"><x-ui.stars :rating="$avgRating" icon="/assets/icon-star-amber.svg" /></span>
               <span class="v">{{ $avgRating > 0 ? number_format($avgRating, 1) : '0.0' }}</span>
-              <span class="r">({{ $reviewsCount }} {{ t('specialist.reviews.count_label', ['count' => $reviewsCount]) }})</span>
+              <span class="r">({{ $hasPlural('specialist.reviews.count_plural')
+                  ? trans_choice('specialist.reviews.count_plural', $reviewsCount, ['count' => $reviewsCount])
+                  : $reviewsCount . ' ' . t('specialist.reviews.count_label', ['count' => $reviewsCount]) }})</span>
             </div>
           </div>
           @if ($metaParts->isNotEmpty())
@@ -134,6 +147,20 @@
       <a id="ppContactPhone" class="pp-contact-phone" href="#" hidden></a>
       <div class="div"></div>
       <div class="pp-stat"><span class="k">{{ t('specialist.book.member_k') }}</span><span class="v">{{ $specialist->created_at->translatedFormat('M Y') }}</span></div>
+      {{-- The weekly hours from the schedule tab, which tells the master customers will
+           see them («Müştərilər bu saatlarda …»); they were shown nowhere public. --}}
+      @if ($specialist->schedules->isNotEmpty())
+        @php $hoursByDay = $specialist->schedules->keyBy('day_of_week'); @endphp
+        <div class="pp-hours">
+          <p class="pp-hours-h">{{ t('specialist.book.hours_title') }}</p>
+          @foreach (['monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday'] as $i => $dayName)
+            @php $day = $hoursByDay->get($i + 1); @endphp
+            <div class="pp-stat"><span class="k">{{ t('specialist-cabinet-schedule.days.' . $dayName) }}</span><span class="v">{{ ! $day || $day->is_day_off || ! $day->start_time || ! $day->end_time
+                ? t('specialist-cabinet-schedule.week.day_off')
+                : \Carbon\Carbon::parse($day->start_time)->format('H:i') . '–' . \Carbon\Carbon::parse($day->end_time)->format('H:i') }}</span></div>
+          @endforeach
+        </div>
+      @endif
       @if ($specialist->is_on_vacation)
         <div class="pp-free"><span class="d"></span>{{ t('specialist.book.on_vacation') }}</div>
       @elseif ($specialist->showsWeeklySlots() && $specialist->available_slots > 0 && \Illuminate\Support\Facades\Lang::has('specialist.book.slots_left'))
@@ -191,7 +218,11 @@
                 @php
                     $memberLine = collect([
                         $member['specialty_id'] ? ($tradeNames[$member['specialty_id']] ?? null) : null,
-                        $member['experience_years'] !== null ? t('specialist.crew.member_years', ['years' => $member['experience_years']]) : null,
+                        $member['experience_years'] !== null
+                            ? ($hasPlural('specialist.crew.member_years_plural')
+                                ? trans_choice('specialist.crew.member_years_plural', (int) $member['experience_years'], ['years' => $member['experience_years']])
+                                : t('specialist.crew.member_years', ['years' => $member['experience_years']]))
+                            : null,
                     ])->filter()->implode(' · ');
                 @endphp
                 <span class="s">{{ $memberLine }}</span>
@@ -278,19 +309,39 @@
         <x-ui.eyebrow variant="flat" class="pp-eyebrow gap-3 max-[640px]:gap-2" :label="t('specialist.portfolio.eyebrow')" />
         <h2>{{ t('specialist.portfolio.title') }}</h2>
       </div>
-      <div class="pp-grid">
+      {{-- Every tile links to its full image (works without JS); specialist.js opens a
+           gallery over all approved items instead — items past the fifth were otherwise
+           unreachable, «Hamısına bax» included. --}}
+      @php
+          $gallery = $portfolioItems->values()->map(fn ($item): array => [
+              'src' => storage_url($item->image_path),
+              'title' => (string) ($item->title ?? ''),
+          ]);
+      @endphp
+      <div class="pp-grid" id="ppGallery" data-gallery="{{ json_encode($gallery) }}"
+           data-label-close="{{ t('common.close') }}"
+           data-label-prev="{{ t('specialist.portfolio.prev') }}"
+           data-label-next="{{ t('specialist.portfolio.next') }}">
         <div class="pp-grow">
-          @foreach ($portfolioItems->take(3) as $item)
-            <a class="pp-tile"><img src="{{ storage_url($item->image_path) }}" alt="{{ $item->title ?? '' }}"><span class="lb">{{ $item->title ?? '' }}</span></a>
+          @foreach ($portfolioItems->values()->take(3) as $idx => $item)
+            @if ($item->title)
+              <a class="pp-tile" href="{{ storage_url($item->image_path) }}" data-gallery-index="{{ $idx }}"><img src="{{ storage_url($item->image_path) }}" alt="{{ $item->title }}"><span class="lb">{{ $item->title }}</span></a>
+            @else
+              <a class="pp-tile" href="{{ storage_url($item->image_path) }}" data-gallery-index="{{ $idx }}"><img src="{{ storage_url($item->image_path) }}" alt=""></a>
+            @endif
           @endforeach
         </div>
         <div class="pp-grow">
-          @foreach ($portfolioItems->slice(3, 2) as $item)
-            <a class="pp-tile"><img src="{{ storage_url($item->image_path) }}" alt="{{ $item->title ?? '' }}"><span class="lb">{{ $item->title ?? '' }}</span></a>
+          @foreach ($portfolioItems->values()->slice(3, 2) as $idx => $item)
+            @if ($item->title)
+              <a class="pp-tile" href="{{ storage_url($item->image_path) }}" data-gallery-index="{{ $idx }}"><img src="{{ storage_url($item->image_path) }}" alt="{{ $item->title }}"><span class="lb">{{ $item->title }}</span></a>
+            @else
+              <a class="pp-tile" href="{{ storage_url($item->image_path) }}" data-gallery-index="{{ $idx }}"><img src="{{ storage_url($item->image_path) }}" alt=""></a>
+            @endif
           @endforeach
           @if ($portfolioItems->count() > 5)
-            <a class="pp-tile more">
-              <img src="{{ storage_url($portfolioItems->get(5)?->image_path) }}" alt="">
+            <a class="pp-tile more" href="{{ storage_url($portfolioItems->values()->get(5)?->image_path) }}" data-gallery-index="5">
+              <img src="{{ storage_url($portfolioItems->values()->get(5)?->image_path) }}" alt="">
               <span class="ov"><b>+{{ $portfolioItems->count() - 5 }}</b><span>{{ t('specialist.portfolio.more_link') }}</span></span>
             </a>
           @endif
@@ -308,10 +359,11 @@
       </div>
       <div class="pp-svc-list">
         @foreach ($services as $svc)
-          <a class="pp-svc">
+          {{-- A plain row: there is no service page to go to, so no link and no → . --}}
+          <div class="pp-svc">
             <span class="l"><span class="t">{{ $svc->name }}</span><span class="s">{{ $svc->description ?? '' }}</span></span>
-            <span class="rr"><span class="pr">{{ $svc->priceLabel() ?? '' }}</span><span class="ar">&rarr;</span></span>
-          </a>
+            <span class="rr"><span class="pr">{{ $svc->priceLabel() ?? '' }}</span></span>
+          </div>
         @endforeach
       </div>
     </section>

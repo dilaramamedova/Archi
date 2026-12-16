@@ -1,4 +1,4 @@
-import { authFetch, clearErrors, showErrors, setLoading } from '../shared/auth.js';
+import { authFetch, clearErrors, showFailure, setLoading } from '../shared/auth.js';
 import popup from '../shared/popup.js';
 
 export default function init() {
@@ -23,9 +23,9 @@ export default function init() {
         return;
       }
 
-      showErrors(form, res.errors);
-      const firstError = Object.values(res.errors)[0]?.[0];
-      popup.error(firstError || res.message || btn.dataset.labelError);
+      // 422 field errors inline + popup; 419 / 429 («Too Many Attempts.») / 5xx a
+      // translated popup instead of the framework's English message.
+      showFailure(form, res);
     } catch {
       popup.error(btn.dataset.labelError);
     } finally {

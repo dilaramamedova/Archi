@@ -172,6 +172,7 @@
   /* NOTE: the badge class cannot be called "top" — the .sp-card .top rule (170px) would catch it */
   .sp-card .badges .b.top-master { @apply bg-yellow; }
   .sp-card .badges .b.ok         { @apply bg-white text-green; }
+  .sp-card .badges .b.busy       { @apply bg-white text-black/60; }
   .sp-card .name                 { @apply text-base font-bold text-ink; }
   .sp-card .meta                 { @apply flex gap-2.5 text-[13px]; }
   .sp-card .meta .m              { @apply font-medium text-black/50; }

@@ -17,7 +17,7 @@ final class StoreTenderAccessRequest extends FormRequest
 
     protected function prepareForValidation(): void
     {
-        $clean = fn (string $key): ?string => filled($this->input($key)) ? trim((string) $this->input($key)) : null;
+        $clean = fn (string $key): ?string => is_scalar($this->input($key)) && filled($this->input($key)) ? trim((string) $this->input($key)) : null;
 
         $this->merge([
             'full_name' => $clean('full_name'),

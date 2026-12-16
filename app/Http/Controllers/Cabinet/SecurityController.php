@@ -15,7 +15,7 @@ class SecurityController extends Controller
     {
         $request->validate([
             'current_password' => ['required', 'string'],
-            'password' => ['required', 'string', Password::min(6), 'confirmed'],
+            'password' => ['required', 'string', 'max:72', Password::min(8)->letters()->numbers(), 'confirmed'],
         ]);
 
         $user = $request->user();

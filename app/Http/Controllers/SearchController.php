@@ -173,7 +173,8 @@ class SearchController extends Controller
                 'slug' => $p->slug,
                 'name' => $p->name,
                 'cat' => $p->category?->name,
-                'price' => number_format($p->price, 2).' ₼',
+                // «Qiymət sorğu ilə» / «28.00 ₼ / m²», as the product card shows it.
+                'price' => $p->priceLabel(),
                 'img' => $p->main_image_url,
             ]);
 
@@ -190,7 +191,8 @@ class SearchController extends Controller
                 'initials' => mb_substr($s->user->first_name, 0, 1).mb_substr($s->user->last_name, 0, 1),
                 'name' => $s->user->first_name.' '.mb_substr($s->user->last_name, 0, 1).'.',
                 'role' => $s->craft_label,
-                'rate' => '4.9',
+                // The real rating; it used to be a hard-coded 4.9 for everyone.
+                'rate' => (float) $s->rating_avg > 0 ? number_format((float) $s->rating_avg, 1) : null,
             ]);
 
         return response()->json([

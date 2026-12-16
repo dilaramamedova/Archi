@@ -42,6 +42,7 @@
                   data-name="{{ $cp->name }}"
                   data-cat="{{ $item['class']?->name ?? $cp->category?->name }}"
                   data-cart-price="{{ number_format((float) $cp->salePrice(), 2, '.', '') }}"
+                  data-cart-qty="{{ max(1, (int) $cp->min_order) }}"
                   data-cart-unit="{{ $cpUnitName }}"
                   data-cart-brand="{{ $cp->brand?->name ?? $cp->category?->name ?? t('common.site_name') }}"
                   data-cart-img="{{ $cp->mainImageUrl }}"

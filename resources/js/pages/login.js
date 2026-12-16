@@ -1,4 +1,4 @@
-import { authFetch, clearErrors, showErrors, setLoading } from '../shared/auth.js';
+import { authFetch, clearErrors, showFailure, setLoading } from '../shared/auth.js';
 import popup from '../shared/popup.js';
 
 export default function init() {
@@ -18,7 +18,7 @@ export default function init() {
       remember: form.querySelector('[name=remember]')?.checked ?? false,
     };
 
-    const res = await authFetch('/login', data);
+    const res = await authFetch(form.action || '/login', data);
 
     if (res.ok) {
       // Redirect when the popup closes — autoClose and manual close both resolve.
@@ -26,7 +26,8 @@ export default function init() {
         window.location.href = res.data.redirect;
       });
     } else {
-      showErrors(form, res.errors, true);
+      // 422 field errors inline + popup; 419 / 429 / 5xx a translated popup.
+      showFailure(form, res);
       setLoading(btn, false);
     }
   });

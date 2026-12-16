@@ -1,10 +1,12 @@
-import { authFetch, clearErrors, showErrors, setLoading } from '../shared/auth.js';
+import { authFetch, clearErrors, showFailure, setLoading } from '../shared/auth.js';
 import popup from '../shared/popup.js';
 
+// Mirrors the server rule (NewPasswordController): min 8, a letter, a digit, max 72.
+// `letters()` on the server accepts any Unicode letter, so does \p{L} here.
 const RULES = {
-  ruleLen: (v) => v.length >= 8,
+  ruleLen: (v) => v.length >= 8 && v.length <= 72,
   ruleNum: (v) => /\d/.test(v),
-  ruleUpper: (v) => /[A-ZÇƏĞİÖŞÜ]/.test(v),
+  ruleLetter: (v) => /\p{L}/u.test(v),
 };
 
 export default function init() {
@@ -40,7 +42,8 @@ export default function init() {
         window.location.href = res.data.redirect;
       });
     } else {
-      showErrors(form, res.errors, true);
+      // 422 field errors inline + popup; 419 / 429 / 5xx a translated popup.
+      showFailure(form, res);
       setLoading(btn, false);
     }
   });

@@ -121,8 +121,8 @@ export default function init() {
           img.src = URL.createObjectURL(file);
           img.alt = file.name;
         }
-        const cap = tile.querySelector('.scp-cap');
-        if (cap) cap.textContent = file.name;
+        // The caption starts empty: it is the public tile label, and «IMG_2023_0912.jpg»
+        // used to be published as one.
         newFiles.set(tile, file);
         grid.insertBefore(tile, slot);
         count += 1;

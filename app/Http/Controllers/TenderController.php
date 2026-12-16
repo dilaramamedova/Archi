@@ -129,8 +129,11 @@ final class TenderController extends Controller
         return view('pages.tender', compact('access', 'tender', 'isSaved', 'paidMode'));
     }
 
-    public function file(Request $request, string $slug, int $index): StreamedResponse|RedirectResponse
+    public function file(Request $request, string $slug, string $index): StreamedResponse|RedirectResponse
     {
+        // A route value too big for an int used to 500 on the typed parameter (QA 16.12.2026).
+        abort_unless(ctype_digit($index) && strlen($index) <= 4, 404);
+        $index = (int) $index;
         $tender = Tender::query()->published()->where('slug', $slug)->firstOrFail();
 
         if (! TenderAccess::for($request->user())->granted()) {

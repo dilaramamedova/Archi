@@ -122,7 +122,8 @@ Route::get('/register', function () {
 })->middleware('guest')->name('register');
 Route::get('/forgot-password', fn () => archiView('pages.forgot-password'))->middleware('guest')->name('password.request');
 Route::get('/reset-password', fn () => archiView('pages.reset-password'))->middleware('guest')->name('password.reset');
-Route::get('/otp', fn () => archiView('pages.otp'))->middleware('guest')->name('otp.verify');
+// A mock-up (no OTP is ever sent) — send anyone who lands there to the login.
+Route::get('/otp', fn () => redirect()->route('login'))->middleware('guest')->name('otp.verify');
 Route::get('/help', [HelpController::class, 'index'])->name('help');
 Route::get('/cart', [CartController::class, 'index'])->name('cart');
 
@@ -229,11 +230,13 @@ Route::prefix('api/calculator')->name('api.calculator.')->group(function () {
     Route::get('/quick-pdf', [CalculatorController::class, 'quickPdf'])->middleware('throttle:40,1')->name('quick-pdf');
 });
 
-Route::get('/business/register', fn () => archiView('pages.business-register'))->name('business.register');
-Route::get('/business/onboarding/step-1', fn () => archiView('pages.business-onboarding-step1'))->name('business.onboarding.step1');
-Route::get('/business/onboarding/step-2', fn () => archiView('pages.business-onboarding-step2'))->name('business.onboarding.step2');
-Route::get('/business/onboarding/step-3', fn () => archiView('pages.business-onboarding-step3'))->name('business.onboarding.step3');
-Route::get('/business/onboarding/step-4', fn () => archiView('pages.business-onboarding-step4'))->name('business.onboarding.step4');
+// The business sign-up / onboarding pages were design mock-ups (no form, nothing saved) still
+// linked from the footer, /about and /sell — sellers register on the «Satıcı» card of /register
+// (pre-launch QA 16.12.2026). The old URLs keep working as redirects.
+Route::get('/business/register', fn () => redirect()->route('register', ['role' => 'seller']))->name('business.register');
+foreach ([1, 2, 3, 4] as $step) {
+    Route::get('/business/onboarding/step-'.$step, fn () => redirect()->route('register', ['role' => 'seller']))->name('business.onboarding.step'.$step);
+}
 
 Route::middleware(['auth', 'role:seller,admin'])->group(function () {
     // Cabinet pages
@@ -311,8 +314,10 @@ Route::middleware(['auth', 'role:seller,admin'])->group(function () {
 });
 
 // Auth routes
-Route::post('/register', [RegisterController::class, 'store'])->name('register.store');
-Route::post('/login', [LoginController::class, 'store'])->name('login.store');
+// guest: a signed-in visitor posting /register used to switch the session to the new
+// account; throttle: sign-up and login are not open to bots (QA 16.12.2026).
+Route::post('/register', [RegisterController::class, 'store'])->middleware(['guest', 'throttle:10,1'])->name('register.store');
+Route::post('/login', [LoginController::class, 'store'])->middleware('throttle:30,1')->name('login.store');
 Route::post('/logout', [LoginController::class, 'destroy'])->name('logout');
 
 // Password reset — throttled, and deliberately neutral about whether an address exists.
@@ -325,7 +330,7 @@ Route::post('/reset-password', [NewPasswordController::class, 'store'])
 
 // API-style routes
 Route::get('/api/search', [SearchController::class, 'autocomplete'])->name('api.search');
-Route::post('/api/newsletter/subscribe', [NewsletterController::class, 'subscribe'])->name('api.newsletter.subscribe');
+Route::post('/api/newsletter/subscribe', [NewsletterController::class, 'subscribe'])->middleware('throttle:10,1')->name('api.newsletter.subscribe');
 Route::get('/api/cart/count', [CartController::class, 'count'])->name('api.cart.count');
 // Public on purpose: guests get an empty list, so the calculator can always ask.
 Route::get('/api/cart/items', [CartController::class, 'items'])->name('api.cart.items');
@@ -373,5 +378,9 @@ Route::get('/lang/{locale}', function (string $locale) {
         session(['locale' => $locale]);
     }
 
-    return redirect()->back();
+    // Back to the page the visitor was on — only if it is on this site: the Referer used to
+    // redirect to any outside URL (QA 16.12.2026).
+    $back = url()->previous();
+
+    return redirect()->to(parse_url($back, PHP_URL_HOST) === request()->getHost() ? $back : route('home'));
 })->name('lang');

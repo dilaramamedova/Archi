@@ -144,22 +144,18 @@ export default function init() {
   const template = document.getElementById('specialistServiceRowTemplate');
   if (addBtn && template) {
     addBtn.addEventListener('click', () => {
+      // Name and description start empty — the template's data-placeholder shows the
+      // hint, so it can never be saved as content. The switch starts on (template).
       const row = template.content.firstElementChild.cloneNode(true);
-      row.querySelector('.scs-info .n').textContent = card.dataset.newName || '';
-      row.querySelector('.scs-info .d').textContent = card.dataset.newDesc || '';
-      const price = row.querySelector('.scs-price');
-      price.value = '';
+      row.querySelector('.scs-price').value = '';
       row.querySelector('.scs-unit').selectedIndex = 0;
-      const toggle = row.querySelector('.ui-toggle');
-      toggle.dataset.on = 'false';
-      toggle.setAttribute('aria-pressed', 'false');
       row.draggable = false;
       delete row.dataset.dragging;
       delete row.dataset.over;
       list.appendChild(row);
       syncCount(card);
       touched();
-      price.focus();
+      row.querySelector('.scs-info .n').focus();
     });
   }
 
@@ -173,7 +169,8 @@ export default function init() {
         id: row.dataset.id ? Number(row.dataset.id) : null,
         name: row.querySelector('.scs-info .n')?.textContent.trim() || '',
         description: row.querySelector('.scs-info .d')?.textContent.trim() || null,
-        price: row.querySelector('.scs-price')?.value || null,
+        // Posted as typed; the server drops spaces and reads «8,50» / «1,500» itself.
+        price: row.querySelector('.scs-price')?.value.trim() || null,
         unit: row.querySelector('.scs-unit')?.value || 'sqm',
         is_active: row.querySelector('.ui-toggle')?.dataset.on === 'true',
       }));

@@ -57,6 +57,8 @@
         @endforelse
       </div>
     @endforeach
+    {{-- A search that matches nothing says so (help.js). --}}
+    <p id="helpNoMatch" hidden class="rounded border border-black/10 bg-white px-6 py-5 text-[15px] text-black/50">{{ t('help.search_empty') }}</p>
   </div>
 </section>
 

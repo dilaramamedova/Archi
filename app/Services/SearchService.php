@@ -244,6 +244,10 @@ class SearchService
      */
     private static function fullTextExpression(string $query): ?string
     {
+        // MySQL refuses a boolean expression of ~32+ words («Too many nested
+        // sub-expressions») — a pasted paragraph used to 500 search (QA 16.12.2026).
+        $query = implode(' ', array_slice(preg_split('/\s+/u', trim($query)) ?: [], 0, 12));
+
         // ORDER MATTERS in this expression, and not for readability: MySQL's
         // boolean mode treats a leading quoted phrase differently from a
         // trailing one. Measured on this schema: '"parket premium" (+(parket*)

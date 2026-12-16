@@ -45,7 +45,7 @@ class UserRegistrationTest extends TestCase
 
         $this->postJson('/login', [
             'identifier' => 'new-user@example.com',
-            'password' => 'secure-password',
+            'password' => 'secure-password1',
         ])->assertOk()->assertJsonPath('success', true);
 
         $this->assertAuthenticated();
@@ -148,7 +148,7 @@ class UserRegistrationTest extends TestCase
         $this->post('/logout');
 
         $user = User::query()->where('email', 'new-user@example.com')->firstOrFail();
-        $credentials = ['identifier' => 'new-user@example.com', 'password' => 'secure-password'];
+        $credentials = ['identifier' => 'new-user@example.com', 'password' => 'secure-password1'];
 
         $user->block();
         $this->postJson('/login', $credentials)->assertUnprocessable()->assertJsonValidationErrors('identifier');
@@ -228,8 +228,8 @@ class UserRegistrationTest extends TestCase
             'last_name' => 'User',
             'email' => 'new-user@example.com',
             'phone' => '+994501234567',
-            'password' => 'secure-password',
-            'password_confirmation' => 'secure-password',
+            'password' => 'secure-password1',
+            'password_confirmation' => 'secure-password1',
             'role' => $role->value,
             'terms' => true,
         ];

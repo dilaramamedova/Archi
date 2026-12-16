@@ -647,6 +647,35 @@ export default function () {
     });
   });
 
+  // Delete (edit page only): confirm, then back to the list.
+  const deleteBtn = document.getElementById('productDelete');
+  deleteBtn?.addEventListener('click', async () => {
+    const ok = await archiPopup.confirm(deleteBtn.dataset.confirm || '', {
+      confirmText: deleteBtn.dataset.confirmText,
+      danger: true,
+    });
+    if (!ok) return;
+
+    deleteBtn.disabled = true;
+    try {
+      const res = await fetch(deleteBtn.dataset.url, {
+        method: 'DELETE',
+        headers: { 'X-CSRF-TOKEN': csrf(), 'Accept': 'application/json' },
+      });
+      const data = await res.json().catch(() => ({}));
+      if (res.ok && data.success) {
+        const shown = archiPopup.success(data.message || '', { autoClose: 1500 });
+        shown.then(() => (location.href = data.redirect || '/business/profile/products'));
+      } else {
+        archiPopup.error(data.message || document.body.dataset.errGeneric);
+        deleteBtn.disabled = false;
+      }
+    } catch {
+      archiPopup.error(document.body.dataset.errNetwork);
+      deleteBtn.disabled = false;
+    }
+  });
+
   let publish = '0';
   form.querySelectorAll('button[type="submit"]').forEach((btn) => {
     btn.addEventListener('click', () => { publish = btn.dataset.publish || '0'; });
@@ -689,7 +718,10 @@ export default function () {
     fd.set('publish', publish);
     if (form.dataset.method === 'PUT') fd.set('_method', 'PUT');
 
-    // Surviving pre-existing images
+    // Surviving pre-existing images. The marker goes with every save: with no
+    // survivors no kept_image_ids[] is sent at all, and the server must still read
+    // that as «remove every photo», not «leave the photos alone».
+    fd.set('kept_image_ids_present', '1');
     slots.querySelectorAll('.image-slot[data-existing-id]').forEach((div) => {
       fd.append('kept_image_ids[]', div.dataset.existingId);
     });

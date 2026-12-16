@@ -169,7 +169,7 @@ final class CardInput
 
         // One text box per field, asked for by whichever picked option needs it
         // («Digər» → the exact name, «Bəli» → the manufacturer's source).
-        $text = trim((string) ($raw['text'] ?? ''));
+        $text = $this->str($raw['text'] ?? null);
         $prompted = collect($picked)->first(fn ($o) => $o['text_prompt'] !== null);
 
         if ($prompted && $text === '' && $this->strict) {
@@ -205,7 +205,7 @@ final class CardInput
         $value = $this->decimal($raw['value'] ?? null);
 
         if ($value === null) {
-            if (trim((string) ($raw['value'] ?? '')) !== '') {
+            if ($this->str($raw['value'] ?? null) !== '') {
                 $this->errors[$key] = CardText::get('numeric', ':name rəqəm olmalıdır', ['name' => $name]);
 
                 return;
@@ -247,9 +247,9 @@ final class CardInput
 
         // A listed size arrives as one "L×W" choice; «Başqa ölçü» (open list) brings
         // the typed length and width instead.
-        $pair = trim((string) ($raw['pair'] ?? ''));
+        $pair = $this->str($raw['pair'] ?? null);
         if (! $mixed && $pair !== '' && $pair !== CardSchema::OTHER_SIZE) {
-            [$raw['length'], $raw['width']] = array_pad(CardSchema::splitSize((string) $raw['pair']), 2, null);
+            [$raw['length'], $raw['width']] = array_pad(CardSchema::splitSize($pair), 2, null);
         }
 
         $length = $this->decimal($raw['length'] ?? null);
@@ -257,7 +257,7 @@ final class CardInput
         $width = $this->decimal($raw['width'] ?? null);
 
         $typed = collect([$raw['length'] ?? null, $raw['width'] ?? null, $mixed ? ($raw['length_max'] ?? null) : null])
-            ->filter(fn ($v) => trim((string) $v) !== '');
+            ->filter(fn ($v) => $this->str($v) !== '');
 
         if ($typed->isEmpty()) {
             $this->absent($field, $key, $name);
@@ -290,10 +290,13 @@ final class CardInput
         }
 
         // With a list: a fixed size must be one of the listed pairs; a mixed-length
-        // range picks its lengths and its width from the listed ones. An open list
-        // («Hazır ölçü seçilir və ya 2 rəqəm daxil edilir») also takes a typed size.
+        // range picks its lengths and its width from the listed ones (the form offers
+        // nothing else, open list or not). An open list («Hazır ölçü seçilir və ya 2
+        // rəqəm daxil edilir») also takes a typed fixed size through «Başqa ölçü»; a
+        // product's saved off-list size posted back as a pair on an edit is turned
+        // into that shape by the seller controller (BusinessProductController::cardInput).
         $pickedPair = ! $mixed && $pair !== '' && $pair !== CardSchema::OTHER_SIZE;
-        if ($field['presets'] !== [] && (empty($field['rules']['open']) || $pickedPair)) {
+        if ($field['presets'] !== [] && ($mixed || empty($field['rules']['open']) || $pickedPair)) {
             [$lengths, $widths] = CardSchema::sizeParts($field['presets']);
             $ok = $mixed
                 ? $this->listed($length, $lengths) && $this->listed($lengthMax, $lengths) && $this->listed($width, $widths)
@@ -340,7 +343,7 @@ final class CardInput
      */
     private function document(array $field, array $raw, string $key, string $name): void
     {
-        $value = trim((string) ($raw['value'] ?? ''));
+        $value = $this->str($raw['value'] ?? null);
 
         if ($value === '') {
             $this->absent($field, $key, $name);
@@ -362,7 +365,7 @@ final class CardInput
 
     private function text(array $field, array $raw, string $key, string $name): void
     {
-        $value = trim((string) ($raw['value'] ?? ''));
+        $value = $this->str($raw['value'] ?? null);
 
         if ($value === '') {
             $this->absent($field, $key, $name);
@@ -450,8 +453,14 @@ final class CardInput
     private function decimal(mixed $raw): ?float
     {
         // «−15» (typographic minus) reads like «-15».
-        $text = str_replace([',', ' ', '−'], ['.', '', '-'], trim((string) $raw));
+        $text = str_replace([',', ' ', '−'], ['.', '', '-'], $this->str($raw));
 
         return $text !== '' && is_numeric($text) ? round((float) $text, 4) : null;
+    }
+
+    /** A posted scalar as a trimmed string; an array-shaped value (`card[1][value][]=x`) is ''. */
+    private function str(mixed $raw): string
+    {
+        return is_scalar($raw) ? trim((string) $raw) : '';
     }
 }

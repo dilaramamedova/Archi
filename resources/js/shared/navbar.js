@@ -6,6 +6,30 @@
 
 import { lockScroll, unlockScroll } from './scroll-lock.js';
 
+/**
+ * The browser cart belongs to whoever filled it (pre-launch QA 16.12.2026): it used to
+ * outlive logout, so the next account on the same browser inherited it and uploaded it
+ * into its own account cart. A guest's cart is kept when they sign in (it merges into
+ * their account on /cart); another account's cart is dropped; logging out clears it.
+ */
+function initCartOwner() {
+  try {
+    const uid = document.body.dataset.user || '';
+    const owner = localStorage.getItem('archi-cart-owner');
+    if (uid && owner && owner !== uid) {
+      localStorage.removeItem('archi-cart');
+    }
+    if (uid) localStorage.setItem('archi-cart-owner', uid);
+    document.querySelectorAll('form[action$="/logout"]').forEach((form) => {
+      form.addEventListener('submit', () => {
+        localStorage.removeItem('archi-cart');
+        localStorage.removeItem('archi-cart-owner');
+      });
+    });
+  } catch (e) {
+    // localStorage blocked — nothing to keep apart
+  }
+}
 function readLocalCart() {
   try {
     const cart = JSON.parse(localStorage.getItem('archi-cart') || '[]');
@@ -171,7 +195,7 @@ function initSearch() {
           .map((u) =>
             '<a class="sd-master" href="' + URL_SPECIALISTS + '/' + encodeURIComponent(u.id) + '"><span class="av">' + esc(u.initials) + '</span>' +
             '<span class="tx"><span class="t1">' + hl(u.name, qRaw) + '</span><br><span class="t2">' + esc(u.role) + '</span></span>' +
-            '<span class="rt"><span class="st">★</span>' + esc(u.rate) + '</span></a>')
+            (u.rate ? '<span class="rt"><span class="st">★</span>' + esc(u.rate) + '</span>' : '') + '</a>')
           .join('');
     }
     if (!sug.length && !prod.length && !masters.length) {
@@ -481,6 +505,7 @@ function initOtpInputs() {
   });
 }
 
+initCartOwner();
 initCartBadge();
 initSearch();
 initMenus();

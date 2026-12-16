@@ -66,7 +66,7 @@ class CalculatorController extends Controller
         $prefill = [
             'area' => $request->filled('area') ? (float) $request->input('area') : null,
             'renovationType' => RenovationType::fromSlug($request->input('type'))?->value,
-            'segment' => PriceSegment::fromSlug($request->input('segment'))?->value,
+            'segment' => PriceSegment::fromSlug(self::scalar($request->input('segment')))?->value,
         ];
 
         return archiView('pages.calculator-detailed', [
@@ -97,9 +97,9 @@ class CalculatorController extends Controller
      */
     public function quickEstimate(Request $request): JsonResponse
     {
-        $type = RenovationType::fromSlug($request->input('renovationType', $request->input('type')))
+        $type = RenovationType::fromSlug(self::scalar($request->input('renovationType', $request->input('type'))))
             ?? $this->quick->defaultRenovationType();
-        $segment = PriceSegment::fromSlug($request->input('segment'))
+        $segment = PriceSegment::fromSlug(self::scalar($request->input('segment')))
             ?? $this->quick->defaultSegment();
 
         $result = $this->quick->calculate($request->input('area'), $type, $segment);
@@ -501,9 +501,9 @@ class CalculatorController extends Controller
      */
     public function quickPdf(Request $request, EstimatePdf $pdf)
     {
-        $type = RenovationType::fromSlug($request->input('renovationType', $request->input('type')))
+        $type = RenovationType::fromSlug(self::scalar($request->input('renovationType', $request->input('type'))))
             ?? $this->quick->defaultRenovationType();
-        $segment = PriceSegment::fromSlug($request->input('segment'))
+        $segment = PriceSegment::fromSlug(self::scalar($request->input('segment')))
             ?? $this->quick->defaultSegment();
 
         $result = $this->quick->calculate($request->input('area'), $type, $segment);
@@ -555,7 +555,8 @@ class CalculatorController extends Controller
     {
         $request->validate([
             'object' => ['array'],
-            'object.area' => ['nullable', 'numeric', 'min:0'],
+            // An area of 1e308 made the estimate INF and the JSON encode throw (QA 16.12.2026).
+            'object.area' => ['nullable', 'numeric', 'min:0', 'max:100000'],
             'rooms' => ['array', 'max:60'],
             'works' => ['array'],
             'materials' => ['array'],
@@ -630,7 +631,7 @@ class CalculatorController extends Controller
 
         return Product::query()
             ->whereIn('id', array_unique($ids))
-            ->where('is_visible', true)
+            ->visible()
             ->where('is_approved', true)
             ->get()
             ->keyBy('id')
@@ -689,7 +690,7 @@ class CalculatorController extends Controller
             // N+1 across the whole basket.
             ->with('images')
             ->whereIn('id', array_slice(array_keys($wanted), 0, 60))
-            ->where('is_visible', true)
+            ->visible()
             ->where('is_approved', true)
             ->get()
             ->map(fn (Product $product) => ['product' => $product, 'quantity' => $wanted[$product->id]])
@@ -729,5 +730,11 @@ class CalculatorController extends Controller
 
             return ['label' => $norm->name() ?: __($type->labelKey())] + $norm->toConfigArray();
         }, $this->config->roomTypes()));
+    }
+
+    /** A query/body value read as a slug: an array (crafted URL) counts as absent. */
+    private static function scalar(mixed $value): ?string
+    {
+        return is_string($value) ? $value : null;
     }
 }

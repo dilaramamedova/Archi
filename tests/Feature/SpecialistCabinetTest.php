@@ -322,10 +322,10 @@ class SpecialistCabinetTest extends TestCase
 
         $this->actingAs($user)->postJson('/cabinet/password', [
             'current_password' => 'password',
-            'password' => 'new-secure-password',
-            'password_confirmation' => 'new-secure-password',
+            'password' => 'new-secure-password1',
+            'password_confirmation' => 'new-secure-password1',
         ])->assertOk();
-        $this->assertTrue(Hash::check('new-secure-password', $user->fresh()->password));
+        $this->assertTrue(Hash::check('new-secure-password1', $user->fresh()->password));
 
         $this->actingAs($user)->get('/specialist/cabinet/security')
             ->assertOk()
@@ -335,7 +335,7 @@ class SpecialistCabinetTest extends TestCase
         $this->actingAs($user)->putJson('/specialist/cabinet/two-factor', ['enabled' => true])->assertNotFound();
         $this->actingAs($user)->getJson('/cabinet/sessions')->assertNotFound();
 
-        $this->actingAs($user)->postJson('/cabinet/deactivate', ['password' => 'new-secure-password'])->assertOk();
+        $this->actingAs($user)->postJson('/cabinet/deactivate', ['password' => 'new-secure-password1'])->assertOk();
         $this->assertSame(UserStatus::Blocked, $user->fresh()->status);
         $this->assertGuest();
     }

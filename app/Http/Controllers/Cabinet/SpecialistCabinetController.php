@@ -101,47 +101,88 @@ final class SpecialistCabinetController extends Controller
 
         $profile = $this->profileFor($request);
 
-        DB::transaction(function () use ($profile, $validated, $request): void {
-            $existingIds = collect($validated['items'])->pluck('id')->filter()->map(fn ($id): int => (int) $id);
+        // Everything that can fail is checked BEFORE anything is deleted: a stale id from a
+        // second tab, or a new tile without its file, used to fail half-way through, after
+        // the removed tiles' files were already gone from disk — the rollback restored their
+        // rows and the profile was left with broken images.
+        $existingIds = collect($validated['items'])->pluck('id')->filter()->map(fn ($id): int => (int) $id)->values();
+        $ownedItems = $profile->portfolioItems()->whereKey($existingIds)->get()->keyBy('id');
+        abort_if($ownedItems->count() !== $existingIds->unique()->count(), 404);
 
-            $profile->portfolioItems()
-                ->whereNotIn('id', $existingIds)
-                ->get()
-                ->each(function (SpecialistPortfolioItem $item): void {
-                    $this->deletePortfolioImage($item->image_path);
-                    $item->delete();
-                });
+        foreach ($validated['items'] as $itemData) {
+            if (empty($itemData['id'])) {
+                $fileIndex = $itemData['file_index'] ?? null;
+                abort_unless($fileIndex !== null && $request->file("images.{$fileIndex}"), 422, t('specialist-cabinet-portfolio.msg.image_missing'));
+            }
+        }
 
-            foreach ($validated['items'] as $sortOrder => $itemData) {
-                $attributes = [
-                    'title' => $itemData['title'] ?? null,
-                    'sort_order' => $sortOrder,
-                    'is_cover' => $sortOrder === 0,
-                ];
+        $storedPaths = [];
 
-                if (! empty($itemData['id'])) {
-                    $profile->portfolioItems()->whereKey($itemData['id'])->firstOrFail()->update($attributes);
+        try {
+            $removedPaths = DB::transaction(function () use ($profile, $validated, $request, $existingIds, $ownedItems, &$storedPaths): array {
+                $removed = $profile->portfolioItems()->whereNotIn('id', $existingIds)->get();
+                $removed->each(fn (SpecialistPortfolioItem $item) => $item->delete());
 
-                    continue;
+                foreach ($validated['items'] as $sortOrder => $itemData) {
+                    $attributes = [
+                        'title' => $itemData['title'] ?? null,
+                        'sort_order' => $sortOrder,
+                        'is_cover' => $sortOrder === 0,
+                    ];
+
+                    if (! empty($itemData['id'])) {
+                        $item = $ownedItems->get((int) $itemData['id']);
+                        // A new caption on an approved photo goes back to moderation:
+                        // approval covered the text too, and it is public immediately.
+                        if ($item->status === PortfolioStatus::Approved && (string) $item->title !== (string) $attributes['title']) {
+                            $attributes['status'] = PortfolioStatus::Pending;
+                        }
+                        $item->update($attributes);
+
+                        continue;
+                    }
+
+                    $path = $request->file("images.{$itemData['file_index']}")->store('specialists/portfolio', 'public');
+                    $storedPaths[] = $path;
+
+                    $profile->portfolioItems()->create([
+                        ...$attributes,
+                        'image_path' => $path,
+                        'status' => PortfolioStatus::Pending,
+                    ]);
                 }
 
-                $fileIndex = $itemData['file_index'] ?? null;
-                $file = $fileIndex !== null ? $request->file("images.{$fileIndex}") : null;
-                abort_unless($file, 422, t('specialist-cabinet-portfolio.msg.image_missing'));
-
-                $profile->portfolioItems()->create([
-                    ...$attributes,
-                    'image_path' => $file->store('specialists/portfolio', 'public'),
-                    'status' => PortfolioStatus::Pending,
-                ]);
+                return $removed->pluck('image_path')->all();
+            });
+        } catch (\Throwable $e) {
+            // The rows of this request's uploads were rolled back; their files must go too.
+            foreach ($storedPaths as $path) {
+                Storage::disk('public')->delete($path);
             }
-        });
+
+            throw $e;
+        }
+
+        // Only once the rows are really gone — a disk delete cannot be rolled back.
+        foreach ($removedPaths as $path) {
+            $this->deletePortfolioImage($path);
+        }
 
         return response()->json(['success' => true, 'message' => t('specialist-cabinet-portfolio.msg.saved')]);
     }
 
     public function updateServices(Request $request): JsonResponse
     {
+        // Masters type prices the way they read them: «1 500», «1,500», «8,50».
+        if (is_array($request->input('services'))) {
+            $request->merge(['services' => array_map(
+                fn (mixed $row): mixed => is_array($row) && array_key_exists('price', $row)
+                    ? [...$row, 'price' => self::normalizePrice($row['price'])]
+                    : $row,
+                $request->input('services'),
+            )]);
+        }
+
         $validated = $request->validate([
             'services' => ['present', 'array', 'max:30'],
             'services.*.id' => ['nullable', 'integer'],
@@ -185,6 +226,14 @@ final class SpecialistCabinetController extends Controller
             'is_on_vacation' => ['required', 'boolean'],
         ]);
 
+        // validated() omits a key that was absent rather than null, so a crafted request
+        // without start_time/end_time was an «Undefined array key» 500.
+        $validated['days'] = array_map(fn (array $day): array => [
+            ...$day,
+            'start_time' => $day['start_time'] ?? null,
+            'end_time' => $day['end_time'] ?? null,
+        ], $validated['days']);
+
         foreach ($validated['days'] as $day) {
             if (! $day['is_day_off'] && ($day['start_time'] === null || $day['end_time'] === null || $day['end_time'] <= $day['start_time'])) {
                 return response()->json(['message' => t('specialist-cabinet-schedule.msg.end_after_start')], 422);
@@ -213,7 +262,34 @@ final class SpecialistCabinetController extends Controller
 
     private function profileFor(Request $request): SpecialistProfile
     {
-        return $request->user()->specialistProfile()->firstOrCreate();
+        $profile = $request->user()->specialistProfile()->firstOrCreate();
+        $profile->adoptAccountPhone();
+
+        return $profile;
+    }
+
+    /**
+     * «1 500» / «1,500» → 1500, «8,50» → 8.50. A comma followed by exactly three digits
+     * (and more groups like it) is a thousands separator; any other single comma is the
+     * decimal one. Anything still not numeric is left for the `numeric` rule to reject.
+     */
+    private static function normalizePrice(mixed $price): mixed
+    {
+        if (! is_string($price)) {
+            return $price;
+        }
+
+        $price = preg_replace('/[\s\x{00A0}\x{202F}₼]+/u', '', $price) ?? $price;
+
+        if (preg_match('/^\d{1,3}(,\d{3})+(\.\d+)?$/', $price)) {
+            return str_replace(',', '', $price);
+        }
+
+        if (substr_count($price, ',') === 1 && ! str_contains($price, '.')) {
+            return str_replace(',', '.', $price);
+        }
+
+        return $price === '' ? null : $price;
     }
 
     private function deletePortfolioImage(string $path): void

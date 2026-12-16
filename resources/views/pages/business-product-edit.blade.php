@@ -110,6 +110,7 @@
             'remaining' => $quota['remaining'], 'used' => $quota['used'], 'limit' => $quota['limit'],
         ]) }}
       @endif
+      <span class="mt-1 block font-normal">{{ $tOr('business-product-edit.limit.note', 'Bir satıcı ən çoxu :limit məhsul yerləşdirə bilər (qaralamalar və rədd edilənlər daxil). Məhsulu silmək yer boşaldır.', ['limit' => $quota['limit']]) }}</span>
     </div>
   @endif
 
@@ -414,7 +415,7 @@
 
       <div class="cab-field-row" id="priceRow">
         <x-cabinet.field :label="t('business-product-edit.pricing.price') . ' *'" for="pPrice">
-          <x-ui.input variant="b2b" id="pPrice" name="price" type="number" step="0.01" min="0" :value="$isEdit && ! $product->quote_only ? $product->price : ''" placeholder="23.90" required />
+          <x-ui.input variant="b2b" id="pPrice" name="price" type="number" step="0.01" min="0" max="99999999.99" :value="$isEdit && ! $product->quote_only ? $product->price : ''" placeholder="23.90" required />
           <p id="cardPriceHint" data-card-only hidden class="text-[13px] leading-[1.45] text-black/50"
              data-l-area="{{ $tOr('product-card.price_hint_area', 'AZN/m². Satış tam qablaşdırma ilədir — qablaşdırmanın qiyməti sahədən hesablanır.') }}"
              data-l-roll="{{ $tOr('product-card.price_hint_roll', 'AZN/m². Rulondan fasiləsiz kəsilir.') }}"
@@ -424,7 +425,7 @@
           <p data-err-for="price" hidden class="{{ $errCls }}"></p>
         </x-cabinet.field>
         <x-cabinet.field :label="t('business-product-edit.pricing.old_price')" for="pOldPrice">
-          <x-ui.input variant="b2b" id="pOldPrice" name="old_price" type="number" step="0.01" min="0" :value="$isEdit ? $product->old_price : ''" :placeholder="t('business-product-edit.pricing.old_price_placeholder')" />
+          <x-ui.input variant="b2b" id="pOldPrice" name="old_price" type="number" step="0.01" min="0" max="99999999.99" :value="$isEdit ? $product->old_price : ''" :placeholder="t('business-product-edit.pricing.old_price_placeholder')" />
           <p data-card-only hidden class="text-[13px] leading-[1.45] text-black/50">{{ $tOr('product-card.old_price_hint', 'Yalnız endirim varsa; cari qiymətlə eyni vahiddə və ondan böyük.') }}</p>
           <p data-err-for="old_price" hidden class="{{ $errCls }}"></p>
         </x-cabinet.field>
@@ -459,7 +460,7 @@
           <p data-err-for="unit" hidden class="{{ $errCls }} mt-1.5"></p>
         </x-cabinet.field>
         <x-cabinet.field :label="t('business-product-edit.pricing.stock') . ' *'" for="pStock" id="stockField">
-          <x-ui.input variant="b2b" id="pStock" name="stock" type="number" min="0" :value="$isEdit ? $product->stock : ''" placeholder="148" required />
+          <x-ui.input variant="b2b" id="pStock" name="stock" type="number" min="0" max="1000000" :value="$isEdit ? $product->stock : ''" placeholder="148" required />
           <p id="cardStockHint" data-card-only hidden class="text-[13px] leading-[1.45] text-black/50"
              data-l-pack="{{ $tOr('product-card.stock_hint_pack', 'Tam qablaşdırma (və ya satılan vahid) sayı. m² qarşılığı avtomatik hesablanır.') }}"
              data-l-roll="{{ $tOr('product-card.stock_hint_roll', 'Mövcud fasiləsiz uzunluq, metr.') }}"
@@ -480,7 +481,7 @@
 
       <div class="cab-field-row">
         <x-cabinet.field :label="t('business-product-edit.pricing.min_order')" for="pMinOrder">
-          <x-ui.input variant="b2b" id="pMinOrder" name="min_order" type="number" min="1" :value="$isEdit ? $product->min_order : ''" :placeholder="t('business-product-edit.pricing.min_order_placeholder')" />
+          <x-ui.input variant="b2b" id="pMinOrder" name="min_order" type="number" min="1" max="1000000" :value="$isEdit ? $product->min_order : ''" :placeholder="t('business-product-edit.pricing.min_order_placeholder')" />
         </x-cabinet.field>
         <x-cabinet.field :label="t('business-product-edit.pricing.shelf')" for="pShelf">
           <x-ui.input variant="b2b" id="pShelf" name="shelf" :value="$spec['shelf'] ?? ''" :placeholder="t('business-product-edit.pricing.shelf_placeholder')" />
@@ -543,6 +544,14 @@
     <div class="flex items-center justify-between gap-4 rounded bg-black/90 px-6 py-5 max-[900px]:flex-col max-[900px]:items-stretch">
       <p class="text-[13px] font-medium text-white/85">{{ t('business-product-edit.save.note') }}</p>
       <div class="flex gap-2.5 max-[640px]:flex-col">
+        {{-- Delete (edit only). Frees a slot of the per-seller product allowance. --}}
+        @if ($isEdit)
+          <button type="button" id="productDelete"
+                  data-url="{{ route('business.products.destroy', $product) }}"
+                  data-confirm="{{ $tOr('business-product-edit.delete.confirm', '«:name» məhsulu silinsin? Bu əməliyyat geri qaytarıla bilməz.', ['name' => (string) $product->name]) }}"
+                  data-confirm-text="{{ $tOr('business-product-edit.delete.button', 'Sil') }}"
+                  class="h-[41px] rounded border border-[#ff8a8d]/70 px-5 text-sm font-semibold text-[#ff8a8d] transition hover:bg-white/10 disabled:cursor-not-allowed disabled:opacity-40">{{ $tOr('business-product-edit.delete.button', 'Sil') }}</button>
+        @endif
         {{-- A draft may be incomplete: the browser's own required-field check would
              block it before the server (which lists what is missing) is asked. --}}
         <button type="submit" data-publish="0" formnovalidate @disabled($atLimit)

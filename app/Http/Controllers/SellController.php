@@ -7,9 +7,11 @@ use App\Http\Controllers\Cabinet\BusinessProductController;
 use App\Models\Category;
 use App\Models\Product;
 use App\Models\ProductImage;
+use App\Services\ProductCard\CardText;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 
 class SellController extends Controller
@@ -70,9 +72,14 @@ class SellController extends Controller
 
         $validated = $request->validate([
             'name' => 'required|string|max:255',
-            'category_id' => 'required|exists:categories,id',
-            'price' => 'required|numeric|min:0',
-            'old_price' => 'nullable|numeric|min:0',
+            // Only a category the site offers; `bail|integer` first so an array-shaped
+            // id is a 422, not a TypeError.
+            'category_id' => ['bail', 'required', 'integer', Rule::exists('categories', 'id')->where('is_active', true)],
+            // The listing goes straight to review as visible, so it is a publish: a real
+            // price (decimal(10,2) column — larger is a 422, not a 500), and an «old
+            // price» only when it is a real, higher one.
+            'price' => 'required|numeric|gt:0|max:'.BusinessProductController::MAX_PRICE,
+            'old_price' => 'nullable|numeric|min:0|max:'.BusinessProductController::MAX_PRICE,
             'condition' => 'nullable|string|in:new,used',
             'description' => 'nullable|string|max:5000',
             // /sell creates the listing already visible (pending review), so it is a
@@ -81,7 +88,18 @@ class SellController extends Controller
             'image' => 'required|image|max:5120', // 5MB max
         ]);
 
+        if (isset($validated['old_price']) && (float) $validated['old_price'] > 0
+            && (float) $validated['old_price'] <= (float) $validated['price']) {
+            throw ValidationException::withMessages([
+                'old_price' => CardText::get('old_price', 'Əvvəlki qiymət cari qiymətdən böyük olmalıdır'),
+            ]);
+        }
+
         $locale = app()->getLocale();
+
+        // Azerbaijani is the fallback every locale falls back to: a listing typed from
+        // the ru/en interface also needs an az text, or the az site shows it nameless.
+        $localized = fn (string $value): array => $locale === 'az' ? ['az' => $value] : [$locale => $value, 'az' => $value];
 
         // Generate a unique slug from the product name
         $baseSlug = Str::slug($validated['name']);
@@ -98,8 +116,8 @@ class SellController extends Controller
         $product = Product::create([
             'user_id' => $request->user()->id,
             'category_id' => $validated['category_id'] ?? null,
-            'name' => [$locale => $validated['name']],
-            'description' => [$locale => $validated['description'] ?? ''],
+            'name' => $localized($validated['name']),
+            'description' => $localized($validated['description'] ?? ''),
             'slug' => $slug,
             'price' => $validated['price'],
             'old_price' => $validated['old_price'] ?? null,

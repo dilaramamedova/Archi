@@ -18,6 +18,13 @@ final class StoreConsultationRequest extends FormRequest
 
     protected function prepareForValidation(): void
     {
+        // A crafted array in a text field is dropped (it used to 500 on the string cast).
+        foreach (['full_name', 'phone', 'message', 'source', 'product_ref', 'b2b_plan', 'email', 'company'] as $key) {
+            if ($this->has($key) && ! is_scalar($this->input($key)) && $this->input($key) !== null) {
+                $this->merge([$key => null]);
+            }
+        }
+
         $message = filled($this->input('message')) ? trim((string) $this->input('message')) : null;
 
         // «Hesablama tələb et» on a product page: the request names the product so the

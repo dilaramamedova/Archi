@@ -41,6 +41,8 @@
   .scs-info      { @apply flex min-w-0 flex-[1_0_0] flex-col items-start gap-0.5 overflow-hidden whitespace-nowrap; }
   .scs-info .n   { @apply w-full overflow-hidden text-[15px] leading-[normal] font-semibold text-ellipsis text-ink; }
   .scs-info .d   { @apply w-full overflow-hidden text-xs leading-[normal] font-normal text-ellipsis text-black/50; }
+  /* A new row's hint is a pseudo-element, so it is never read back as the text. */
+  .scs-info [data-placeholder]:empty::before { content: attr(data-placeholder); @apply pointer-events-none text-black/30; }
 
   /* price + unit. Real form controls, so app.css @layer base reverts the UA box first;
      these rules sit in @layer components and win. */

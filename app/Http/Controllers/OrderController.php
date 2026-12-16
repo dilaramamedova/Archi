@@ -57,11 +57,11 @@ class OrderController extends Controller
         if (RateLimiter::tooManyAttempts($limiterKey, self::MAX_ORDERS_PER_MINUTE)) {
             return response()->json([
                 'success' => false,
-                'message' => self::text('cart.errors.too_many', [], 'Too many orders. Please try again in a minute.'),
+                'message' => self::text('cart.errors.too_many_orders', [], 'Too many orders. Please try again in a minute.'),
             ], 429);
         }
-        RateLimiter::hit($limiterKey, 60);
-
+        // Counted once an order is placed (below): a rejected attempt is not an order
+        // (QA 16.12.2026 — ten validation errors locked the buyer out).
         $acceptedCities = self::acceptedCityValues();
 
         $rules = [
@@ -92,7 +92,12 @@ class OrderController extends Controller
             $lines = $this->resolveLines($validated['items']);
 
             $subtotal = round(array_sum(array_column($lines, 'total')), 2);
-            $deliveryFee = $subtotal >= self::DELIVERY_FREE_FROM ? 0 : self::DELIVERY_FEE;
+            // No fee when every line's card says delivery is in the price — the product page
+            // promises «Çatdırılma qiymətə daxildir» (QA 16.12.2026: 10 ₼ was charged anyway).
+            $deliveryIncluded = $lines !== [] && collect($lines)->every(
+                fn (array $line): bool => \App\Services\ProductCard\CardPresenter::assurance($line['product'])['delivery'] === 'daxildir'
+            );
+            $deliveryFee = $subtotal >= self::DELIVERY_FREE_FROM || $deliveryIncluded ? 0 : self::DELIVERY_FEE;
 
             $order = Order::create([
                 'order_number' => Order::generateOrderNumber(),
@@ -117,13 +122,19 @@ class OrderController extends Controller
                 OrderItem::create([
                     'order_id' => $order->id,
                     'product_id' => $product->id,
+                    'seller_id' => $product->user_id,
+                    'status' => 'pending',
                     'product_snapshot' => [
                         'id' => $product->id,
                         'name' => (string) $product->name,
                         'sku' => (string) ($product->sku ?? ''),
                         'brand' => (string) ($product->brand?->name ?? ''),
                         'cat' => (string) ($product->category?->name ?? ''),
-                        'unit' => (string) ($product->unit ?? 'ədəd'),
+                        // The unit one line quantity is in (a pack of laminate, not the m²
+                        // its price is quoted in) — QA 16.12.2026; price_unit keeps the latter.
+                        'unit' => (string) ($product->saleUnit() ?? 'piece'),
+                        'unit_label' => $product->saleUnitLabel(),
+                        'price_unit' => (string) ($product->unit ?? ''),
                         'price' => $line['unit_price'],
                         'seller' => [
                             'id' => $product->user?->id,
@@ -147,6 +158,8 @@ class OrderController extends Controller
 
             return $order;
         });
+
+        RateLimiter::hit($limiterKey, 60);
 
         // Lets a guest read their own success page without exposing it to everyone.
         $request->session()->push(self::SESSION_ORDERS_KEY, $order->id);

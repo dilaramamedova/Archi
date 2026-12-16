@@ -11,13 +11,22 @@
     // real score from ProfileCompleteness since it was wired. Both now read the profile.
     $portfolioCount = (int) ($profile?->portfolioItems()->count() ?? 0);
     $scheduleCount = (int) ($profile?->schedules()->count() ?? 0);
-    $serviceCount = (int) ($profile?->services()->count() ?? 0);
+    // Active only: a hidden service does not count towards scopeListable either.
+    $serviceCount = (int) ($profile?->services()->where('is_active', true)->count() ?? 0);
+
+    // The same predicate the directory and search use (SpecialistProfile::scopeListable),
+    // so «all steps done» and «you are listed» can no longer disagree.
+    $isListable = $profile !== null
+        && \App\Models\SpecialistProfile::query()->whereKey($profile->id)->listable()->exists();
 
     $steps = [
         [
+            // The contact number that counts is the one stored on the profile — the
+            // directory reads that, not users.phone from registration.
             'key' => 'basics',
-            'done' => filled($user?->first_name) && filled($user?->last_name) && filled($user?->phone),
-            'href' => null,
+            'done' => filled($user?->first_name) && filled($user?->last_name)
+                && (filled($profile?->phone) || filled($profile?->whatsapp)),
+            'href' => route('specialist.cabinet'),
         ],
         [
             'key' => 'specialty',
@@ -25,8 +34,9 @@
             'href' => route('specialist.cabinet'),
         ],
         [
+            // The row says «ən azı 3».
             'key' => 'portfolio',
-            'done' => $portfolioCount > 0,
+            'done' => $portfolioCount >= 3,
             'href' => route('specialist.cabinet.portfolio'),
         ],
         [
@@ -121,7 +131,7 @@
   <div class="flex min-w-px flex-[1_0_0] flex-col items-start gap-4 max-[1200px]:w-full max-[1200px]:flex-none">
     <p class="shrink-0 text-[15px] font-semibold leading-[normal] text-ink">{{ t('specialist-onboarding.preview.title') }}</p>
     <x-scard
-        class="w-[340px] max-w-full flex-none opacity-45"
+        @class(['w-[340px] max-w-full flex-none', 'opacity-45' => ! $isListable])
         aria-hidden="true"
         :role="t('specialist-onboarding.preview.card.role')"
         :rate="t('specialist-onboarding.preview.card.rate')"
@@ -130,9 +140,15 @@
         :exp="t('specialist-onboarding.preview.card.exp')"
         :proj="t('specialist-onboarding.preview.card.proj')" />
     {{-- Lock note — Figma 1056:14378 (40 tall: pad 12/14, gap 10, gray-soft2, r4) --}}
+    {{-- Only while the profile is really not listed; it used to print for everyone. --}}
     <div class="flex w-full shrink-0 items-center gap-2.5 overflow-hidden rounded-ds bg-gray-soft2 px-3.5 py-3">
-      <p class="shrink-0 whitespace-nowrap text-sm font-normal leading-[normal] text-black" aria-hidden="true">🔒</p>
-      <p class="min-w-px flex-[1_0_0] text-[13px] font-normal leading-[normal] text-black/70">{{ t('specialist-onboarding.preview.lock') }}</p>
+      @if ($isListable)
+        <p class="shrink-0 whitespace-nowrap text-sm font-normal leading-[normal] text-green" aria-hidden="true">✓</p>
+        <p class="min-w-px flex-[1_0_0] text-[13px] font-normal leading-[normal] text-black/70">{{ t('specialist-onboarding.preview.listed') }}</p>
+      @else
+        <p class="shrink-0 whitespace-nowrap text-sm font-normal leading-[normal] text-black" aria-hidden="true">🔒</p>
+        <p class="min-w-px flex-[1_0_0] text-[13px] font-normal leading-[normal] text-black/70">{{ t('specialist-onboarding.preview.lock') }}</p>
+      @endif
     </div>
   </div>
 

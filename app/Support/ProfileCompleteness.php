@@ -46,12 +46,14 @@ final class ProfileCompleteness
         $profile = $user?->specialistProfile;
         $skills = is_array($profile?->skills) ? $profile->skills : [];
 
-        // Briqadir / Makler: their own block counts as one more item — crew size +
-        // trades, or deal + property types. Other specialists get no extra item.
+        // Briqadir / Makler / Mebel şirkəti: their own block counts as one more item —
+        // crew size + trades, deal + property types, or the furniture types. Other
+        // specialists get no extra item.
         $kind = SpecialistDetails::kindOf($profile);
         $kindCheck = match ($kind) {
             SpecialistCategory::Foreman => ['specialist-cabinet.crew.heading' => SpecialistDetails::isComplete($kind, SpecialistDetails::of($profile, $kind))],
             SpecialistCategory::Realtor => ['specialist-cabinet.realtor.heading' => SpecialistDetails::isComplete($kind, SpecialistDetails::of($profile, $kind))],
+            SpecialistCategory::FurnitureCompany => ['specialist-cabinet.furniture.heading' => SpecialistDetails::isComplete($kind, SpecialistDetails::of($profile, $kind))],
             default => [],
         };
 

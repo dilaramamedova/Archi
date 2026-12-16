@@ -9,6 +9,8 @@ use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\RateLimiter;
+use App\Support\Phone;
 use Illuminate\Validation\ValidationException;
 
 class LoginController extends Controller
@@ -20,15 +22,32 @@ class LoginController extends Controller
             'password' => ['required', 'string'],
         ]);
 
-        $identifier = $request->input('identifier');
+        $identifier = trim((string) $request->input('identifier'));
         $field = filter_var($identifier, FILTER_VALIDATE_EMAIL) ? 'email' : 'phone';
-        $user = User::where($field, $identifier)->first();
+
+        // Brute force: 5 wrong passwords per identifier and IP a minute (pre-launch QA
+        // 16.12.2026 — there was no limit at all). The error goes where the form shows errors.
+        $throttleKey = 'login:'.mb_strtolower($identifier).'|'.$request->ip();
+        if (RateLimiter::tooManyAttempts($throttleKey, 5)) {
+            throw ValidationException::withMessages([
+                'identifier' => [t('login.errors.throttle', ['seconds' => RateLimiter::availableIn($throttleKey)])],
+            ]);
+        }
+
+        // A phone matches whatever way it is typed («050 123 45 67», «+994501234567»);
+        // numbers stored before normalising still match as typed.
+        $user = $field === 'email'
+            ? User::where('email', $identifier)->first()
+            : User::whereIn('phone', array_values(array_unique(array_filter([Phone::normalize($identifier), $identifier]))))->first();
 
         if (! $user || $user->role === UserRole::Admin || ! Hash::check($request->input('password'), $user->password)) {
+            RateLimiter::hit($throttleKey, 60);
+
             throw ValidationException::withMessages([
                 'identifier' => [t('login.errors.invalid_credentials')],
             ]);
         }
+        RateLimiter::clear($throttleKey);
 
         if ($user->status === UserStatus::Pending) {
             throw ValidationException::withMessages([

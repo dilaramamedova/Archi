@@ -124,9 +124,23 @@ class Product extends Model
         return $this->hasOne(LaminateSpec::class);
     }
 
+    /**
+     * Shown to buyers: the seller's own switch, and a seller whose account is active — a
+     * blocked, rejected or deactivated seller's products leave every listing and the
+     * product page (pre-launch QA 16.12.2026).
+     */
     public function scopeVisible($query)
     {
-        return $query->where('is_visible', true);
+        return $query->where($query->qualifyColumn('is_visible'), true)->fromActiveSeller();
+    }
+
+    /** Products without an owner (seeded / admin-made) stay; an owner must be active. */
+    public function scopeFromActiveSeller($query)
+    {
+        $column = $query->qualifyColumn('user_id');
+
+        return $query->where(fn ($q) => $q->whereNull($column)
+            ->orWhereIn($column, User::query()->select('id')->where('status', \App\Enums\UserStatus::Active)));
     }
 
     public function scopeApproved($query)
@@ -160,7 +174,8 @@ class Product extends Model
     public function isOrderable(): bool
     {
         return (bool) $this->is_approved && (bool) $this->is_visible
-            && ! $this->quote_only && $this->availability !== self::UNAVAILABLE;
+            && ! $this->quote_only && $this->availability !== self::UNAVAILABLE
+            && ($this->user_id === null || $this->user?->status === \App\Enums\UserStatus::Active);
     }
 
     public const IN_STOCK = 'in_stock';

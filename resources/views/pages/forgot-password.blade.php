@@ -10,8 +10,9 @@
 
       <form class="flex flex-col gap-[18px]" id="forgotForm" method="post" action="{{ route('password.email') }}">
         @csrf
-        <x-ui.field :label="t('login.form.identifier_label')" for="forgotEmail">
-          <x-ui.input id="forgotEmail" name="email" type="email" placeholder="email@example.com" required />
+        {{-- E-mail only (the field is type=email and the server rule is `email`). --}}
+        <x-ui.field :label="t('register.form.email_label')" for="forgotEmail">
+          <x-ui.input id="forgotEmail" name="email" type="email" autocomplete="email" placeholder="email@example.com" required />
         </x-ui.field>
         <x-ui.button variant="primary" type="submit"
                      data-label-success="{{ t('login.forgot_success') }}"

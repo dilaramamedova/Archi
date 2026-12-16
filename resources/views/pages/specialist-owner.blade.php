@@ -18,8 +18,14 @@
         . '</svg>';
 
     $initials = mb_substr($user->first_name ?? '', 0, 1) . mb_substr($user->last_name ?? '', 0, 1);
-    $portfolioItems = $profile?->portfolioItems ?? collect();
-    $services = $profile?->services ?? collect();
+    // What a visitor sees, not everything on file: approved photos and active services
+    // only — the same filters SpecialistController@show applies.
+    $portfolioItems = ($profile?->portfolioItems ?? collect())
+        ->filter(fn ($item) => $item->status === \App\Enums\PortfolioStatus::Approved)->values();
+    $services = ($profile?->services ?? collect())->where('is_active', true)->values();
+    // Pluralised keys; the plain key is the fallback until qa_specialists is seeded.
+    $plural = fn (string $key, string $fallback, int $n, array $replace) =>
+        \Illuminate\Support\Facades\Lang::has($key) ? trans_choice($key, $n, $replace) : t($fallback, $replace);
 
     // This page is the PUBLIC profile seen by its owner ("müştərilər onu belə görür"),
     // so every number on it has to be the number a visitor sees on specialist.blade.php.
@@ -49,11 +55,8 @@
       <p>{{ t('specialist-owner.banner.notice') }}</p>
     </div>
     <div class="spo-banner-r">
-      <div class="spo-avail">
-        <span class="l">{{ t('specialist-owner.banner.available') }}</span>
-        <x-ui.toggle size="sm" :on="!($profile?->is_on_vacation)" data-sel="availability"
-            :aria-label="t('specialist-owner.banner.available')" />
-      </div>
+      {{-- The «Yeni sifarişlərə açığam» switch only flipped its own CSS and reverted on
+           reload. Availability is the vacation mode of the schedule tab. --}}
       <x-ui.button variant="dark" :href="route('specialist.cabinet')"
           class="h-10 gap-1.5 px-[18px] text-[13px] leading-[normal] font-bold text-yellow">
         {!! $pencil !!}{{ t('specialist-owner.banner.edit') }}
@@ -135,28 +138,32 @@
       <p class="spo-meta">
         {{-- hidden when empty — a new Briqadir / Makler never entered experience --}}
         @if ($profile?->experience_years)
-        {{ $profile->experience_years }} {{ t('specialist-owner.id.years') }}
+        {{ $plural('specialist.meta.experience_plural', 'specialist.meta.experience', (int) $profile->experience_years, ['years' => $profile->experience_years]) }}
         <span class="dot">·</span>
         @endif
-        {{ $portfolioItems->count() }} {{ t('specialist-owner.id.projects') }}
+        {{-- Portfolio photos, labelled as on the public page — not «layihə». --}}
+        @if ($portfolioItems->isNotEmpty())
+        {{ $plural('specialist.meta.portfolio_plural', 'specialist.meta.portfolio_label', $portfolioItems->count(), ['count' => $portfolioItems->count()]) }}
         <span class="dot">·</span>
-        {{ $profile?->city ?? t('specialist-owner.id.meta_city') }}
+        @endif
+        {{ \App\Enums\City::display($profile?->city) ?? t('specialist-owner.id.meta_city') }}
       </p>
 
     </div>
 
     {{-- booking card --}}
     <aside class="spo-book">
-      <div class="ph">
-        <span class="lbl">{{ t('specialist-owner.book.label') }}</span>
-        <div class="prow"><span class="now">{{ t('specialist-owner.book.price') }}</span><span class="sub">{{ t('specialist-owner.book.price_sub') }}</span></div>
-      </div>
-      <x-ui.button variant="primary" class="w-full rounded-none px-6 py-4 text-base leading-[normal] font-medium duration-200">{{ t('specialist-owner.book.consult') }}</x-ui.button>
+      {{-- The public page has «Əlaqə» with the phone reveal, not the static «Pulsuz
+           konsultasiya» offer whose button did nothing. The owner cannot call themselves,
+           so here it opens the real public page. --}}
+      @if ($profile)
+        <x-ui.button variant="primary" :href="route('specialist.show', $profile)"
+            class="w-full rounded-none px-6 py-4 text-base leading-[normal] font-medium duration-200">{{ t('specialist.contact') }}</x-ui.button>
+      @endif
       <div class="div"></div>
-      {{-- "Cavab vaxtı ~1 saat" is Figma copy, not a measurement: nothing tracks how fast
-           a master answers. Hidden with the stats strip until that data exists. --}}
-      <div class="spo-stat-row"><span class="k">{{ t('specialist-owner.book.done_k') }}</span><span class="v">{{ $portfolioItems->count() }}</span></div>
-      <div class="spo-stat-row"><span class="k">{{ t('specialist-owner.book.member_k') }}</span><span class="v">{{ $profile?->created_at?->format('M Y') ?? '-' }}</span></div>
+      {{-- "Cavab vaxtı ~1 saat" is Figma copy, not a measurement, and «Tamamlanmış N»
+           counted portfolio photos as finished jobs — neither is on the public page. --}}
+      <div class="spo-stat-row"><span class="k">{{ t('specialist-owner.book.member_k') }}</span><span class="v">{{ $profile?->created_at?->translatedFormat('M Y') ?? '-' }}</span></div>
     </aside>
   </div>
 
@@ -226,7 +233,7 @@
       @forelse ($services as $svc)
         <a class="spo-svc" href="{{ route('specialist.cabinet.services') }}">
           <span class="l"><span class="t">{{ $svc->name }}</span><span class="s">{{ $svc->description ?? '' }}</span></span>
-          <span class="rr"><span class="pr">{{ $svc->price ? number_format($svc->price, 0) . ' ₼' : '' }}</span><span class="ar" aria-hidden="true">&rarr;</span></span>
+          <span class="rr"><span class="pr">{{ $svc->priceLabel() ?? '' }}</span><span class="ar" aria-hidden="true">&rarr;</span></span>
         </a>
       @empty
         @foreach (['s1', 's2', 's3', 's4'] as $key)

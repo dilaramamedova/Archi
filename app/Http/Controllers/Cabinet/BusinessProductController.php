@@ -22,6 +22,7 @@ use App\Services\Laminate\LaminateRequestException;
 use App\Services\Laminate\LaminateSpecService;
 use App\Services\ProductCard\CardProduct;
 use App\Services\ProductCard\CardSchema;
+use App\Services\ProductCard\CardText;
 use App\Services\SearchService;
 use App\Support\IsoCountries;
 use App\Support\ClassifierFields;
@@ -49,6 +50,12 @@ class BusinessProductController extends Controller
     /** Maximum number of products a single seller may own. Admins are exempt. */
     public const MAX_PRODUCTS_PER_SELLER = 5;
 
+    /** Photos per product, kept and new together. */
+    public const MAX_IMAGES = 5;
+
+    /** products.price / old_price are decimal(10,2). */
+    public const MAX_PRICE = '99999999.99';
+
     /**
      * Units a product may be sold in. Structural, so it lives here rather than
      * being read back out of the translations that render the dropdown — an
@@ -67,15 +74,16 @@ class BusinessProductController extends Controller
         $query = Product::query()->where('user_id', $request->user()->id)->with(['images', 'category']);
 
         // `name` is a JSON column, so a plain LIKE would be case-sensitive.
-        if ($search = trim((string) $request->query('q'))) {
+        // Query params are read as scalars only: `?q[]=x` must not 500.
+        if ($search = $this->queryString($request, 'q')) {
             $query = SearchService::buildSellerProductQuery($query, $search);
         }
 
-        if ($category = $request->query('category')) {
+        if ($category = (int) $this->queryString($request, 'category')) {
             $query->where('category_id', $category);
         }
 
-        $query = match ($request->query('status')) {
+        $query = match ($this->queryString($request, 'status')) {
             'published' => $query->where('is_approved', true)->where('is_visible', true),
             'pending' => $query->pendingReview()->where('is_visible', true),
             'rejected' => $query->rejected(),
@@ -147,29 +155,38 @@ class BusinessProductController extends Controller
 
         $base = $request->user()->products();
 
+        // Made-to-order and price-on-request products keep no stock count, so they are
+        // never «running low» or «out of stock» (the table shows «Sifarişlə» for them).
+        $stocked = fn ($q) => $q->where('quote_only', false)->where('availability', '!=', Product::ON_ORDER);
+
         $stats = [
             'total' => (clone $base)->count(),
-            'low' => (clone $base)->where('stock', '>', 0)->where('stock', '<=', self::LOW_STOCK_THRESHOLD)->count(),
-            'out' => (clone $base)->where('stock', '<=', 0)->count(),
+            'low' => (clone $base)->where($stocked)->where('stock', '>', 0)->where('stock', '<=', self::LOW_STOCK_THRESHOLD)->count(),
+            'out' => (clone $base)->where($stocked)->where('stock', '<=', 0)->count(),
         ];
 
         $query = Product::query()->where('user_id', $request->user()->id)->with(['images']);
 
         // `name` is a JSON column, so a plain LIKE would be case-sensitive.
-        if ($search = trim((string) $request->query('q'))) {
+        // Query params are read as scalars only: `?q[]=x` / `?filter[]=x` must not 500.
+        $search = $this->queryString($request, 'q');
+        if ($search !== '') {
             $query = SearchService::buildSellerProductQuery($query, $search);
         }
 
-        $query = match ($request->query('filter')) {
-            'low' => $query->where('stock', '>', 0)->where('stock', '<=', self::LOW_STOCK_THRESHOLD),
-            'out' => $query->where('stock', '<=', 0),
+        $filter = $this->queryString($request, 'filter');
+        $filter = in_array($filter, ['low', 'out', 'unpublished'], true) ? $filter : null;
+
+        $query = match ($filter) {
+            'low' => $query->where($stocked)->where('stock', '>', 0)->where('stock', '<=', self::LOW_STOCK_THRESHOLD),
+            'out' => $query->where($stocked)->where('stock', '<=', 0),
             'unpublished' => $query->where(fn ($q) => $q->where('is_visible', false)->orWhere('is_approved', false)),
             default => $query,
         };
 
         $products = $query->orderBy('stock')->paginate(20)->withQueryString();
 
-        return view('pages.business-inventory', compact('products', 'stats'));
+        return view('pages.business-inventory', compact('products', 'stats', 'filter', 'search'));
     }
 
     // ---------------------------------------------------------------- API
@@ -253,7 +270,7 @@ class BusinessProductController extends Controller
         $this->guardProductQuota($request->user());
 
         $card = $this->cardSchema($request);
-        $validated = $this->validateProduct($request);
+        $validated = $this->validateProduct($request, null);
 
         if ($card) {
             return $this->saveCard($request, $validated, $card, null);
@@ -265,12 +282,10 @@ class BusinessProductController extends Controller
 
         $attrPlan = $this->validateClassAttributes($request, isset($validated['sub_category_id']) ? (int) $validated['sub_category_id'] : null);
 
-        // Publishing requires at least one image; drafts may be saved without.
-        if (($validated['publish'] ?? false) && count($request->file('images') ?? []) === 0) {
-            throw ValidationException::withMessages([
-                'images' => $this->msg('business-product-edit.save.error_image', 'Ən azı 1 şəkil əlavə edin'),
-            ]);
-        }
+        // Publishing requires at least one image and a real price; drafts may be saved without.
+        $publish = (bool) ($validated['publish'] ?? false);
+        $this->guardImages($request, null, $publish);
+        $this->guardPlainPrices($validated, $publish);
 
         // Re-check the quota under a row lock: the check above is a plain count(), so two
         // concurrent submissions could both pass it and push the seller over the cap.
@@ -310,7 +325,7 @@ class BusinessProductController extends Controller
     {
         $this->authorizeProduct($request, $product);
         $card = $this->cardSchema($request);
-        $validated = $this->validateProduct($request);
+        $validated = $this->validateProduct($request, $product);
 
         if ($card) {
             return $this->saveCard($request, $validated, $card, $product);
@@ -322,19 +337,16 @@ class BusinessProductController extends Controller
 
         $attrPlan = $this->validateClassAttributes($request, isset($validated['sub_category_id']) ? (int) $validated['sub_category_id'] : null);
 
-        // A published product must keep at least one image: survivors + new uploads.
+        // A published product must keep at least one image (survivors + new uploads)
+        // and a real price; never more than MAX_IMAGES in total.
         $willBeVisible = ($validated['publish'] ?? false) || $product->is_visible;
-        $keptCount = $product->images()
-            ->whereIn('id', array_map('intval', (array) $request->input('kept_image_ids', [])))
-            ->count();
-
-        if ($willBeVisible && $keptCount + count($request->file('images') ?? []) === 0) {
-            throw ValidationException::withMessages([
-                'images' => $this->msg('business-product-edit.save.error_image', 'Ən azı 1 şəkil əlavə edin'),
-            ]);
-        }
+        $this->guardImages($request, $product, $willBeVisible);
+        $this->guardPlainPrices($validated, $willBeVisible);
 
         $wasApproved = $product->is_approved;
+
+        // A card's document files the plain save drops (class changed) go with it.
+        $oldDocuments = $this->documentPaths($product);
 
         DB::transaction(function () use ($request, $product, $validated, $attrPlan): void {
             // Switching the product to another class orphans the old class's values —
@@ -342,7 +354,8 @@ class BusinessProductController extends Controller
             $classChanged = (int) ($product->sub_category_id ?? 0) !== (int) ($validated['sub_category_id'] ?? 0);
 
             $product->update([
-                ...$this->productAttributes($validated),
+                ...$this->productAttributes($validated, product: $product),
+                ...$this->plainSaleColumns(),
                 'is_visible' => ($validated['publish'] ?? false) ? true : $product->is_visible,
                 // Substantive edits send the product back to moderation.
                 'is_approved' => false,
@@ -364,6 +377,7 @@ class BusinessProductController extends Controller
         });
 
         $this->syncImages($request, $product);
+        $this->deleteUnusedDocuments($oldDocuments);
 
         return response()->json([
             'success' => true,
@@ -382,7 +396,7 @@ class BusinessProductController extends Controller
      */
     public function collections(Request $request): JsonResponse
     {
-        $brandId = (int) $request->query('brand_id');
+        $brandId = (int) $this->queryString($request, 'brand_id');
 
         if ($brandId <= 0) {
             return response()->json([]);
@@ -432,7 +446,7 @@ class BusinessProductController extends Controller
      *
      * @return array<int|string, mixed>
      */
-    private function cardWithDocuments(Request $request, array $schema, ?Product $product): array
+    private function cardWithDocuments(Request $request, array $schema, ?Product $product, array &$stored = []): array
     {
         $card = (array) $request->input('card', []);
 
@@ -443,16 +457,28 @@ class BusinessProductController extends Controller
 
             $id = $field['id'];
             $file = $request->file("card.{$id}.file");
-            $url = trim((string) ($card[$id]['url'] ?? ''));
-            $keep = (string) ($card[$id]['keep'] ?? '');
+            $raw = is_array($card[$id] ?? null) ? $card[$id] : [];
+            $url = is_scalar($raw['url'] ?? null) ? trim((string) $raw['url']) : '';
+            $keep = is_scalar($raw['keep'] ?? null) ? (string) $raw['keep'] : '';
 
-            if ($file) {
+            if ($file instanceof UploadedFile) {
                 $check = validator(['file' => $file], ['file' => ['file', 'mimes:pdf,jpg,jpeg,png,webp', 'max:10240']], [], ['file' => $field['name']]);
                 if ($check->fails()) {
+                    $this->deleteUnusedDocuments($stored);
                     throw ValidationException::withMessages(["card.{$id}" => $check->errors()->first('file')]);
                 }
                 $value = $file->store('product-docs', 'public');
+                $stored[] = $value;
             } elseif ($url !== '') {
+                // The link box takes web links only. A stored path (product-docs/…)
+                // arrives through an upload or `keep`, which checks it is this
+                // product's own — typed in here it could name another seller's file.
+                if (! str_starts_with(strtolower($url), 'https://')) {
+                    $this->deleteUnusedDocuments($stored);
+                    throw ValidationException::withMessages([
+                        "card.{$id}" => CardText::get('document_invalid', ':name: fayl yükləyin və ya https:// ilə başlayan link yazın', ['name' => $field['name']]),
+                    ]);
+                }
                 $value = $url;
             } elseif ($keep !== '' && $product
                 && ProductAttributeValue::where('product_id', $product->id)->where('attribute_id', $id)->where('value_text', $keep)->exists()) {
@@ -462,6 +488,56 @@ class BusinessProductController extends Controller
             }
 
             $card[$id] = ['value' => $value];
+        }
+
+        return $this->savedOffListSizes($card, $schema, $product);
+    }
+
+    /**
+     * An open size list takes an off-list size only through «Başqa ölçü» + length ×
+     * width. The edit form shows a product's saved off-list size as its own option and
+     * posts it back as a pair ("1234×195"), which the list would refuse — so the seller
+     * had to retype the size on every edit. That one pair (the product's own saved size)
+     * is turned back into the typed shape; any other off-list pair is still refused.
+     *
+     * @param  array<int|string, mixed>  $card
+     * @return array<int|string, mixed>
+     */
+    private function savedOffListSizes(array $card, array $schema, ?Product $product): array
+    {
+        if (! $product) {
+            return $card;
+        }
+
+        $saved = null;
+        $numbers = fn (string $pair): array => array_map('floatval', array_pad(CardSchema::splitSize($pair), 2, '0'));
+
+        foreach ($schema['fields'] as $field) {
+            if ($field['type'] !== 'size' || empty($field['rules']['open']) || $field['presets'] === []) {
+                continue;
+            }
+
+            $raw = is_array($card[$field['id']] ?? null) ? $card[$field['id']] : [];
+            $pair = is_scalar($raw['pair'] ?? null) ? trim((string) $raw['pair']) : '';
+            $lengthMax = is_scalar($raw['length_max'] ?? null) ? trim((string) $raw['length_max']) : '';
+
+            if ($pair === '' || $pair === CardSchema::OTHER_SIZE || $lengthMax !== '') {
+                continue;
+            }
+
+            $saved ??= CardProduct::formState($product, $schema);
+            $stored = $saved[$field['id']]['pair'] ?? null;
+
+            if (! is_string($stored) || $stored === '') {
+                continue;
+            }
+
+            [$l, $w] = $numbers($pair);
+            [$sl, $sw] = $numbers($stored);
+
+            if (abs($l - $sl) < 0.0001 && abs($w - $sw) < 0.0001) {
+                $card[$field['id']] = ['pair' => CardSchema::OTHER_SIZE, 'length' => (string) $l, 'width' => (string) $w] + $raw;
+            }
         }
 
         return $card;
@@ -483,18 +559,26 @@ class BusinessProductController extends Controller
             'lead_time_days' => ['nullable', 'integer', 'min:1', 'max:365'],
             'price_basis' => ['nullable', 'string', 'max:8'], // board basis or sales unit
             'card' => ['nullable', 'array'],
+        ], [], [
+            // Named fields, not «lead time days ən azı 1 olmalıdır».
+            'origin_country' => CardText::get('country', 'İstehsal ölkəsi'),
+            'collection' => CardText::get('collection', 'Kolleksiya'),
+            'availability' => CardText::get('availability', 'Mövcudluq'),
+            'lead_time_days' => CardText::get('lead_time', 'Hazırlanma müddəti, gün'),
+            'price_basis' => CardText::get('price_basis', 'Qiymət bazası'),
         ]);
 
         $publish = (bool) ($validated['publish'] ?? false);
         $strict = $publish || (bool) $product?->is_visible;
 
-        $check = CardProduct::check($schema, $validated + $extra, $this->cardWithDocuments($request, $schema, $product), $strict);
-        $errors = $check['errors'];
+        // Never more than MAX_IMAGES in total (kept + new); the "at least one" rule
+        // for publishing is reported with the card's other gaps below.
+        $images = $this->guardImages($request, $product, false);
 
-        $images = $product
-            ? $product->images()->whereIn('id', array_map('intval', (array) $request->input('kept_image_ids', [])))->count()
-            : 0;
-        $images += count($request->file('images') ?? []);
+        $oldDocuments = $product ? $this->documentPaths($product) : [];
+        $stored = [];
+        $check = CardProduct::check($schema, $validated + $extra, $this->cardWithDocuments($request, $schema, $product, $stored), $strict);
+        $errors = $check['errors'];
 
         if ($images === 0) {
             $check['missing'][] = $this->msg('product-card.images', 'Şəkil');
@@ -504,6 +588,9 @@ class BusinessProductController extends Controller
         }
 
         if ($errors !== []) {
+            // Uploads of a refused save are not kept.
+            $this->deleteUnusedDocuments($stored);
+
             throw ValidationException::withMessages($errors);
         }
 
@@ -515,7 +602,7 @@ class BusinessProductController extends Controller
         }
 
         $attributes = [
-            ...$this->productAttributes($validated),
+            ...$this->productAttributes($validated, product: $product),
             ...$columns,
             // The card replaces the generic size / material / colour / country fields
             // and the free rows; only the logistics notes stay.
@@ -566,6 +653,8 @@ class BusinessProductController extends Controller
         });
 
         $this->syncImages($request, $product);
+        // A replaced or removed document file is no longer referenced by anything.
+        $this->deleteUnusedDocuments($oldDocuments);
 
         $message = match (true) {
             $wasApproved => t('business-cabinet.product_resubmitted'),
@@ -665,12 +754,7 @@ class BusinessProductController extends Controller
         $this->guardLaminateUnit($validated);
         [$brandId, $brandProposal] = $this->laminateBrand($validated);
 
-        $keptImages = $product->images()
-            ->whereIn('id', array_map('intval', (array) $request->input('kept_image_ids', [])))
-            ->count();
-        $imageCount = ($request->has('kept_image_ids') || $request->hasFile('images'))
-            ? $keptImages + count($request->file('images') ?? [])
-            : $product->images()->count();
+        $imageCount = $this->guardImages($request, $product, false);
 
         // Saving a visible product re-submits it for moderation, so the publication
         // rule applies to it exactly as to a first publish.
@@ -688,7 +772,7 @@ class BusinessProductController extends Controller
             $classChanged = (int) ($product->sub_category_id ?? 0) !== (int) ($validated['sub_category_id'] ?? 0);
 
             $product->update([
-                ...$this->productAttributes($validated, true, $brandId, $plan['values']['pack_area_m2']),
+                ...$this->productAttributes($validated, true, $brandId, $plan['values']['pack_area_m2'], $product),
                 'is_visible' => $publish ? true : $product->is_visible,
                 'is_approved' => false,
                 'rejected_at' => null,
@@ -727,8 +811,8 @@ class BusinessProductController extends Controller
      */
     public function laminateLookup(Request $request): JsonResponse
     {
-        $brandId = (int) $request->query('brand_id');
-        $sku = trim((string) $request->query('sku'));
+        $brandId = (int) $this->queryString($request, 'brand_id');
+        $sku = $this->queryString($request, 'sku');
 
         if ($brandId <= 0 || $sku === '' || mb_strlen($sku) > 100) {
             return response()->json(['matches' => []]);
@@ -896,18 +980,74 @@ class BusinessProductController extends Controller
     {
         $this->authorizeProduct($request, $product);
 
-        // Making a product visible is a publish action, so it has to honour the same
-        // "at least 1 image" rule as store()/update() — otherwise an imageless draft
-        // could be flipped straight into the catalog.
-        if (! $product->is_visible && $product->images()->doesntExist()) {
-            throw ValidationException::withMessages([
-                'images' => $this->msg('business-product-edit.save.error_image', 'Ən azı 1 şəkil əlavə edin'),
-            ]);
+        // Making a product visible is a publish action, so it has to pass the same check
+        // as publishing from the form — otherwise an incomplete draft (no image, no
+        // price, a half-filled category card) could be flipped straight into moderation.
+        if (! $product->is_visible) {
+            $this->guardPublishable($product);
         }
 
         $product->update(['is_visible' => ! $product->is_visible]);
 
         return response()->json(['success' => true, 'is_visible' => $product->is_visible]);
+    }
+
+    /**
+     * The publish check against the stored product: at least one image, and for a
+     * category card the strict card check (CardProduct::check, the same one the form's
+     * «Dərc et» runs) over the stored values; for a plain product a price above 0.
+     * Answers 422 with the list of what is missing.
+     */
+    private function guardPublishable(Product $product): void
+    {
+        $missing = [];
+        $errors = [];
+        $noImage = $product->images()->doesntExist();
+
+        if ($noImage) {
+            $missing[] = $this->msg('product-card.images', 'Şəkil');
+        }
+
+        if ($schema = CardSchema::for((int) $product->sub_category_id)) {
+            $data = [
+                'brand_id' => $product->brand_id,
+                'new_brand' => null,
+                'is_unbranded' => $product->is_unbranded,
+                'origin_country' => $product->origin_country,
+                'collection' => $product->collection,
+                'availability' => $product->availability,
+                'lead_time_days' => $product->lead_time_days,
+                // The form posts the board basis / sales unit in one field (saveCard).
+                'price_basis' => match ($schema['sale']['type']) {
+                    CardSchema::SALE_BOARD => $product->unit,
+                    CardSchema::SALE_UNIT => $product->sale_unit,
+                    default => null,
+                },
+                'price' => $product->price,
+                'old_price' => $product->old_price,
+                'stock' => $product->stock,
+            ];
+
+            $card = $this->savedOffListSizes(CardProduct::formState($product, $schema), $schema, $product);
+            $check = CardProduct::check($schema, $data, $card, true);
+            $missing = [...$missing, ...$check['missing']];
+            $errors = array_values($check['errors']);
+        } elseif (! $product->quote_only && (float) $product->price <= 0) {
+            $missing[] = CardText::get('price', 'Qiymət');
+        }
+
+        if ($missing === [] && $errors === []) {
+            return;
+        }
+
+        $lines = $missing !== [] ? array_values(array_unique($missing)) : array_values(array_unique($errors));
+
+        // One message listing everything; filed under `images` when the photo is what is
+        // missing (the field the form points at), else under `publish`.
+        throw ValidationException::withMessages([
+            ($noImage ? 'images' : 'publish') => CardText::get('missing_title', 'Dərc etmək üçün bunlar doldurulmalıdır:')
+                ."\n".implode("\n", array_map(fn ($line) => '• '.$line, $lines)),
+        ]);
     }
 
     public function updateStock(Request $request, Product $product): JsonResponse
@@ -942,13 +1082,23 @@ class BusinessProductController extends Controller
             ->pluck('storage_key')
             ->all();
 
+        // Category-card documents uploaded for this product (product-docs/ on the
+        // public disk) — their rows cascade away with the product.
+        $cardDocuments = $this->documentPaths($product);
+
         $product->delete();
 
         if ($documentKeys !== []) {
             Storage::disk(LaminateSpecDocument::DISK)->delete($documentKeys);
         }
+        $this->deleteUnusedDocuments($cardDocuments);
 
-        return response()->json(['success' => true]);
+        return response()->json([
+            'success' => true,
+            // Deleting frees a slot of the per-seller product allowance.
+            'message' => $this->msg('business-product-edit.delete.done', 'Məhsul silindi.'),
+            'redirect' => route('business.profile.products'),
+        ]);
     }
 
     // ---------------------------------------------------------------- internals
@@ -1001,8 +1151,27 @@ class BusinessProductController extends Controller
         }
     }
 
-    private function validateProduct(Request $request): array
+    /**
+     * @param  ?Product  $product  on an edit: a legacy product may keep the group/class it
+     *                             already has even if that has been switched off since
+     */
+    private function validateProduct(Request $request, ?Product $product): array
     {
+        $scalar = fn (string $key): ?string => is_scalar($v = $request->input($key)) ? (string) $v : null;
+        $categoryId = $scalar('category_id');
+        $subCategoryId = $scalar('sub_category_id');
+
+        // Only active groups/classes are offered; an inactive one is accepted only as
+        // the value the edited product already carries.
+        $categoryRule = Rule::exists('categories', 'id');
+        if (! ($product && $categoryId !== null && (int) $categoryId === (int) $product->category_id)) {
+            $categoryRule->where('is_active', true);
+        }
+        $subCategoryRule = Rule::exists('sub_categories', 'id')->where('category_id', (int) $categoryId);
+        if (! ($product && $subCategoryId !== null && (int) $subCategoryId === (int) $product->sub_category_id)) {
+            $subCategoryRule->where('is_active', true);
+        }
+
         // Fully empty attribute rows (both fields blank) are UI leftovers, not input —
         // drop them before validation so they can't fail the pair rule below.
         $rows = array_values(array_filter(
@@ -1016,16 +1185,19 @@ class BusinessProductController extends Controller
             'name' => ['required', 'string', 'max:255'],
             // Bölmə (section, a root category). Informational only — products keep
             // storing the GROUP in category_id — but when sent it pins the chain check.
-            'section_id' => ['nullable', 'integer', Rule::exists('categories', 'id')->whereNull('parent_id')],
-            'category_id' => ['required', 'exists:categories,id'],
+            'section_id' => ['bail', 'nullable', 'integer', Rule::exists('categories', 'id')->whereNull('parent_id')],
+            // `bail` + integer first: an array-shaped id (`category_id[]=25`) is a
+            // validation error, not a TypeError further down.
+            'category_id' => ['bail', 'required', 'integer', $categoryRule],
             'sub_category_id' => [
+                'bail',
                 'nullable',
+                'integer',
                 // The class must belong to the chosen group, otherwise a stale
                 // id from a previously selected group could slip through.
-                Rule::exists('sub_categories', 'id')
-                    ->where('category_id', (int) $request->input('category_id')),
+                $subCategoryRule,
             ],
-            'brand_id' => ['nullable', 'exists:brands,id'],
+            'brand_id' => ['bail', 'nullable', 'integer', 'exists:brands,id'],
             'new_brand' => ['nullable', 'string', 'max:100'],
             'applications' => ['nullable', 'array', 'max:50'],
             'applications.*' => ['integer', 'exists:applications,id'],
@@ -1037,8 +1209,9 @@ class BusinessProductController extends Controller
             'features' => ['nullable', 'string', 'max:1500'],
             'sku' => ['nullable', 'string', 'max:64'],
             'barcode' => ['nullable', 'string', 'max:64'],
-            'price' => ['required', 'numeric', 'min:0'],
-            'old_price' => ['nullable', 'numeric', 'min:0'],
+            // The columns are decimal(10,2): anything larger is a 422, not a 500.
+            'price' => ['required', 'numeric', 'min:0', 'max:'.self::MAX_PRICE],
+            'old_price' => ['nullable', 'numeric', 'min:0', 'max:'.self::MAX_PRICE],
             // Stays optional — that is the established contract and the API has
             // callers that rely on it. What changed is that it can no longer be
             // WRONG: the select had no empty option, so an untouched field
@@ -1056,7 +1229,7 @@ class BusinessProductController extends Controller
             'weight_kg' => ['nullable', 'numeric', 'min:0', 'max:100000'],
             'volume_m3' => ['nullable', 'numeric', 'min:0', 'max:1000'],
             'stock' => ['required', 'integer', 'min:0', 'max:1000000'],
-            'min_order' => ['nullable', 'integer', 'min:1'],
+            'min_order' => ['nullable', 'integer', 'min:1', 'max:1000000'],
             'shelf' => ['nullable', 'string', 'max:30'],
             'description' => ['nullable', 'string', 'max:5000'],
             'dimensions' => ['nullable', 'string', 'max:100'],
@@ -1064,10 +1237,15 @@ class BusinessProductController extends Controller
             'color' => ['nullable', 'string', 'max:100'],
             'country' => ['nullable', 'string', 'max:100'],
             'publish' => ['nullable', 'boolean'],
-            'images' => ['nullable', 'array', 'max:5'],
+            'images' => ['nullable', 'array', 'max:'.self::MAX_IMAGES],
             'images.*' => ['image', 'mimes:jpeg,jpg,png,webp', 'max:5120'],
             'kept_image_ids' => ['nullable', 'array'],
             'kept_image_ids.*' => ['integer'],
+        ], [], [
+            'price' => $this->msg('business-product-edit.pricing.price', 'Qiymət'),
+            'old_price' => $this->msg('business-product-edit.pricing.old_price', 'Köhnə qiymət'),
+            'min_order' => $this->msg('business-product-edit.pricing.min_order', 'Minimum sifariş'),
+            'stock' => $this->msg('business-product-edit.pricing.stock', 'Stok'),
         ]);
 
         // Section → group chain: when the three-level cascade is used, the chosen
@@ -1317,11 +1495,10 @@ class BusinessProductController extends Controller
      *                          none of those is stored for it (TZ «Ламинат» §1)
      * @param  ?int  $laminateBrandId  already resolved — laminate never auto-creates a brand
      * @param  ?string  $packArea  canonical m² per pack; it is also the calculator's pack size
+     * @param  ?Product  $product  the edited product (null on create) — see localized()
      */
-    private function productAttributes(array $validated, bool $laminate = false, ?int $laminateBrandId = null, ?string $packArea = null): array
+    private function productAttributes(array $validated, bool $laminate = false, ?int $laminateBrandId = null, ?string $packArea = null, ?Product $product = null): array
     {
-        $locale = app()->getLocale();
-
         // Custom key-value rows live in the same flat `specifications` array the
         // Filament KeyValue field edits, so admin and the product page render both
         // sources identically. Fixed-field keys win a collision (`+` keeps the left).
@@ -1351,8 +1528,8 @@ class BusinessProductController extends Controller
             'sub_category_id' => $validated['sub_category_id'] ?? null,
             'brand_id' => $laminate ? $laminateBrandId : $this->resolveBrandId($validated),
             'sku' => $validated['sku'] ?? null,
-            'name' => [$locale => $validated['name']],
-            'description' => [$locale => $validated['description'] ?? ''],
+            'name' => $this->localized('name', $validated['name'], $product),
+            'description' => $this->localized('description', $validated['description'] ?? '', $product),
             'price' => $validated['price'],
             'old_price' => $validated['old_price'] ?? null,
             'unit' => $laminate ? ($validated['unit'] ?? 'm2') : ($validated['unit'] ?? 'piece'),
@@ -1365,6 +1542,175 @@ class BusinessProductController extends Controller
             'specifications' => $fixed + $custom,
             'features' => $this->featureLines($validated['features'] ?? null),
         ];
+    }
+
+    /**
+     * A translatable text in the UI locale. Azerbaijani is the fallback locale every
+     * other language falls back to, so a product typed from the ru/en interface also
+     * gets the text as its az value — otherwise the az site shows it nameless. An az
+     * value that was only a copy of this locale's previous text follows the edit; one
+     * written separately (in az, or by an admin) is left alone.
+     *
+     * @return array<string, string>
+     */
+    private function localized(string $field, ?string $value, ?Product $product): array
+    {
+        $locale = app()->getLocale();
+        $value = (string) $value;
+        $values = [$locale => $value];
+
+        if ($locale !== 'az') {
+            $stored = $product ? $product->getTranslations($field) : [];
+            $az = (string) ($stored['az'] ?? '');
+
+            if ($az === '' || $az === (string) ($stored[$locale] ?? '')) {
+                $values['az'] = $value;
+            }
+        }
+
+        return $values;
+    }
+
+    /**
+     * Columns only a category card sets, reset for a product saved through the plain
+     * form: it has no field for them, so a value left over from a card class (price on
+     * request, «Sifarişlə», a pack/roll factor on the cart price, the ISO origin) could
+     * never be undone. Only the card form (seller or admin) ever sets them, so a plain
+     * product carries the defaults. The plain form's own country is the free-text
+     * `specifications.country`.
+     *
+     * @return array<string, mixed>
+     */
+    private function plainSaleColumns(): array
+    {
+        return [
+            'quote_only' => false,
+            'availability' => Product::IN_STOCK,
+            'lead_time_days' => null,
+            'sale_factor' => null,
+            'sale_unit' => null,
+            'origin_country' => null,
+            'collection' => null,
+            'is_unbranded' => false,
+        ];
+    }
+
+    /**
+     * Plain-form prices: a product put on sale needs a price above 0 (a card checks
+     * the same in CardProduct::check), and an «old price» is a real, higher one.
+     */
+    private function guardPlainPrices(array $validated, bool $strict): void
+    {
+        $errors = [];
+        $price = (float) $validated['price'];
+
+        if ($strict && $price <= 0) {
+            $errors['price'] = $this->msg('business-product-edit.save.error_price', 'Dərc etmək üçün qiymət 0-dan böyük olmalıdır');
+        }
+
+        $old = $validated['old_price'] ?? null;
+        if ($old !== null && $old !== '' && (float) $old > 0 && (float) $old <= $price) {
+            $errors['old_price'] = CardText::get('old_price', 'Əvvəlki qiymət cari qiymətdən böyük olmalıdır');
+        }
+
+        if ($errors !== []) {
+            throw ValidationException::withMessages($errors);
+        }
+    }
+
+    /**
+     * Images the product will have after this save, checked against the cap (and, when
+     * strict, the «at least one» rule). Returns the count.
+     */
+    private function guardImages(Request $request, ?Product $product, bool $strict): int
+    {
+        $count = $this->imageCountAfterSave($request, $product);
+
+        if ($count > self::MAX_IMAGES) {
+            throw ValidationException::withMessages([
+                'images' => $this->msg('business-product-edit.save.error_image_max', 'Ən çoxu :limit şəkil əlavə etmək olar', ['limit' => self::MAX_IMAGES]),
+            ]);
+        }
+
+        if ($strict && $count === 0) {
+            throw ValidationException::withMessages([
+                'images' => $this->msg('business-product-edit.save.error_image', 'Ən azı 1 şəkil əlavə edin'),
+            ]);
+        }
+
+        return $count;
+    }
+
+    /**
+     * Kept images (only ids that really are this product's) plus new uploads. A request
+     * that says nothing about images leaves the stored ones as they are.
+     */
+    private function imageCountAfterSave(Request $request, ?Product $product): int
+    {
+        $new = count((array) ($request->file('images') ?? []));
+
+        if (! $product) {
+            return $new;
+        }
+
+        if (! $this->touchesImages($request)) {
+            return $product->images()->count();
+        }
+
+        return $product->images()->whereIn('id', $this->keptImageIds($request))->count() + $new;
+    }
+
+    /**
+     * The form always sends `kept_image_ids_present` with its survivors, so removing
+     * every photo (an empty list) is told apart from a client that sends no list.
+     */
+    private function touchesImages(Request $request): bool
+    {
+        return $request->has('kept_image_ids') || $request->boolean('kept_image_ids_present') || $request->hasFile('images');
+    }
+
+    /** @return list<int> */
+    private function keptImageIds(Request $request): array
+    {
+        return array_values(array_map('intval', array_filter((array) $request->input('kept_image_ids', []), 'is_scalar')));
+    }
+
+    /**
+     * Category-card document files the product's stored values point at.
+     *
+     * @return list<string>
+     */
+    private function documentPaths(Product $product): array
+    {
+        return ProductAttributeValue::query()
+            ->where('product_id', $product->id)
+            ->where('value_text', 'like', 'product-docs/%')
+            ->pluck('value_text')
+            ->unique()
+            ->values()
+            ->all();
+    }
+
+    /** Delete document files no product value refers to any more. */
+    private function deleteUnusedDocuments(array $paths): void
+    {
+        foreach (array_unique($paths) as $path) {
+            if (! is_string($path) || ! str_starts_with($path, 'product-docs/') || str_contains($path, '..')) {
+                continue;
+            }
+
+            if (ProductAttributeValue::query()->where('value_text', $path)->doesntExist()) {
+                Storage::disk('public')->delete($path);
+            }
+        }
+    }
+
+    /** A query parameter as a trimmed string; an array-shaped one (`?q[]=x`) is ''. */
+    private function queryString(Request $request, string $key): string
+    {
+        $value = $request->query($key);
+
+        return is_scalar($value) ? trim((string) $value) : '';
     }
 
     /**
@@ -1436,9 +1782,10 @@ class BusinessProductController extends Controller
 
     private function syncImages(Request $request, Product $product): void
     {
-        // Remove images the seller deleted in the form (kept_image_ids = survivors).
-        if ($request->has('kept_image_ids') || $request->hasFile('images')) {
-            $kept = array_map('intval', (array) $request->input('kept_image_ids', []));
+        // Remove images the seller deleted in the form (kept_image_ids = survivors; an
+        // empty list with the `kept_image_ids_present` marker removes them all).
+        if ($this->touchesImages($request)) {
+            $kept = $this->keptImageIds($request);
 
             foreach ($product->images()->whereNotIn('id', $kept)->get() as $stale) {
                 if ($stale->path && ! str_starts_with($stale->path, 'assets/')) {

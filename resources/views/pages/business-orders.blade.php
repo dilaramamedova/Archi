@@ -46,8 +46,20 @@
       {{-- items --}}
       <div class="flex flex-col gap-2.5 border-t border-black/10 px-6 py-4">
         @foreach ($order->items as $item)
+          @php
+            // Quantity in what was sold: the snapshot's unit (Product::saleUnit() at order
+            // time — a laminate pack, a roll), else the product's, else the old «əd».
+            // Snapshots from before 16.12.2026 (no `price_unit`) hold the PRICE unit
+            // in `unit`, so those read the product's sold unit instead.
+            $snap = (array) $item->product_snapshot;
+            $qtyUnit = array_key_exists('price_unit', $snap)
+                ? ($snap['unit'] ?? null)
+                : ($item->product?->saleUnit() ?? ($snap['unit'] ?? null));
+            $qtyLabel = $qtyUnit ? (t('business-product-edit.pricing.units')[$qtyUnit] ?? null) : null;
+            $qtyLabel = $qtyLabel ? mb_strtolower($qtyLabel) : t('business-orders.card.unit_short');
+          @endphp
           <div class="bo-order-item flex items-center justify-between gap-4">
-            <p class="min-w-0 break-words text-sm text-black/50">{{ $item->product_snapshot['name'] ?? $item->product?->name ?? '—' }} · {{ $item->quantity }} {{ t('business-orders.card.unit_short') }}</p>
+            <p class="min-w-0 break-words text-sm text-black/50">{{ $item->product_snapshot['name'] ?? $item->product?->name ?? '—' }} · {{ $item->quantity }} {{ $qtyLabel }}</p>
             <p class="shrink-0 text-sm font-semibold text-black/90">{{ number_format($item->total, 2) }} ₼</p>
           </div>
         @endforeach
@@ -55,7 +67,7 @@
 
       {{-- footer --}}
       <div class="bo-order-footer flex items-center justify-between border-t border-black/10 px-6 py-4 max-[640px]:flex-col max-[640px]:items-start max-[640px]:gap-3">
-        <p class="text-[13px] text-black/40">{{ t('business-orders.card.note_' . $order->status) }}</p>
+        <p class="text-[13px] text-black/40">{{ $order->status === 'cancelled' ? (is_string($own = t('business-orders.card.note_cancelled_own')) && $own !== 'business-orders.card.note_cancelled_own' ? $own : 'Sifarişin sizə aid hissəsi ləğv edilib') : t('business-orders.card.note_' . $order->status) }}</p>
         <div class="bo-order-actions flex gap-2.5">
           <x-ui.button variant="outline" :href="route('business.orders.show', $order)"
                        class="h-[39px] rounded px-[18px] text-sm font-semibold">{{ t('business-orders.card.details') }}</x-ui.button>

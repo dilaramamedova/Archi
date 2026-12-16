@@ -333,7 +333,7 @@ class CatalogController extends Controller
             ->whereIn('v.product_id', $ids)
             ->where('pa.is_filterable', true)
             ->groupBy('v.attribute_id')
-            ->selectRaw('v.attribute_id, COUNT(DISTINCT v.product_id) AS c, MAX(pa.unit) AS unit')
+            ->selectRaw('v.attribute_id, COUNT(DISTINCT v.product_id) AS c, MAX(pa.unit) AS unit, COUNT(DISTINCT pa.unit) AS units')
             ->orderByDesc('c')
             ->limit(8)
             ->get()
@@ -362,6 +362,9 @@ class CatalogController extends Controller
                 return $a;
             })
             ->filter(fn (Attribute $a) => ! $a->field_type->hasOptions() || $a->options->isNotEmpty())
+            // One number range over classes that store it in different units (W on one, kW
+            // on another) filters nonsense — «max 30 W» found a 20 kW boiler (QA 16.12.2026).
+            ->reject(fn (Attribute $a) => ! $a->field_type->hasOptions() && (int) $used[$a->id]->units > 1)
             ->values();
 
         // Two classes' own «Tip» (or «Montaj») are different attributes with one name
@@ -561,7 +564,9 @@ class CatalogController extends Controller
             $slug = $attribute->slug;
 
             if ($attribute->field_type->hasOptions()) {
-                $optionSlugs = array_values(array_filter(explode(',', (string) ($attrParam[$slug] ?? ''))));
+                // attr[x][]=… (an array) used to 500 on the string cast (QA 16.12.2026).
+                $raw = $attrParam[$slug] ?? '';
+                $optionSlugs = is_string($raw) ? array_values(array_filter(explode(',', $raw))) : [];
                 if ($optionSlugs === []) {
                     continue;
                 }

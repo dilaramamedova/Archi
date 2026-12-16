@@ -14,16 +14,23 @@ function buildFilterUrl() {
   // and has no sidebar control, so it is carried over from the current URL — applying
   // a city or a sort used to drop it and dump the visitor back on the full directory.
   // Its own chip (.sp-chip-static) is the way to clear it.
-  const type = new URLSearchParams(window.location.search).get('type');
+  const current = new URLSearchParams(window.location.search);
+  const type = current.get('type');
   if (type) params.set('type', type);
+  // Same for a search term (?q= from the header search): the page has no box to
+  // re-enter it, so a filter or sort must not silently drop it.
+  const q = current.get('q');
+  if (q) params.set('q', q);
 
   // Specialization
   const cat = $('#spSpecBlock .sp-cat[data-on="true"]');
   if (cat) params.set('spec', cat.dataset.spec);
 
-  // City
-  const city = $('#spCityBlock .sp-check[data-on="true"]');
-  if (city) params.set('city', city.dataset.city);
+  // Cities — a checkbox list, so every ticked one is sent, as ONE comma-separated value
+  // (?city=Bakı,Gəncə: array params are dropped server-side); the server splits it and
+  // filters with whereIn. Only the first used to be sent.
+  const cities = $$('#spCityBlock .sp-check[data-on="true"]').map((c) => c.dataset.city);
+  if (cities.length) params.set('city', cities.join(','));
 
   // Experience years
   const year = $('#spYearBlock .sp-year[data-on="true"]');
@@ -101,12 +108,14 @@ export default function init() {
       const was = y.dataset.on === 'true';
       years.forEach((x) => { x.dataset.on = 'false'; });
       if (!was) y.dataset.on = 'true';
+      renderChips();
     })
   );
   const switches = [swVerified, swFree].filter(Boolean);
   switches.forEach((s) =>
     s.addEventListener('click', () => {
       s.dataset.on = s.dataset.on === 'true' ? 'false' : 'true';
+      renderChips();
     })
   );
 
@@ -152,16 +161,14 @@ export default function init() {
       chipSource.set(chip, it.el);
       chipWrap.insertBefore(chip, clearBtn);
     });
-    clearBtn.style.display = items.length ? '' : 'none';
-    // badge on the phone filter trigger — chips only cover spec + city, the
-    // experience chip and the two switches are counted here as well
-    if (sheet) {
-      let n = items.length;
-      if ($('#spYearBlock .sp-year[data-on="true"]')) n += 1;
-      if (swVerified && swVerified.dataset.on === 'true') n += 1;
-      if (swFree && swFree.dataset.on === 'true') n += 1;
-      sheet.setCount(n);
-    }
+    // Chips only cover spec + city; the experience range and the two switches have no
+    // chip but are filters all the same — «Təmizlə» and the phone badge count them too.
+    let n = items.length;
+    if ($('#spYearBlock .sp-year[data-on="true"]')) n += 1;
+    if (swVerified && swVerified.dataset.on === 'true') n += 1;
+    if (swFree && swFree.dataset.on === 'true') n += 1;
+    clearBtn.style.display = n ? '' : 'none';
+    if (sheet) sheet.setCount(n);
   }
 
   if (chipWrap && clearBtn) {

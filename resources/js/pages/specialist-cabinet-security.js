@@ -1,4 +1,4 @@
-import { authFetch, clearErrors, showErrors, setLoading } from '../shared/auth.js';
+import { authFetch, clearErrors, showFailure, failureMessage, setLoading } from '../shared/auth.js';
 import { success, error } from '../shared/popup.js';
 
 export default function init() {
@@ -14,7 +14,7 @@ export default function init() {
       clearErrors(pwdForm);
       setLoading(pwdBtn, true);
 
-      const res = await authFetch('/cabinet/password', {
+      const res = await authFetch(pwdForm.action || '/cabinet/password', {
         current_password: pwdForm.querySelector('[name="current_password"]').value,
         password: pwdForm.querySelector('[name="password"]').value,
         password_confirmation: pwdForm.querySelector('[name="password_confirmation"]').value,
@@ -26,8 +26,8 @@ export default function init() {
         success(res.data.message);
         pwdForm.reset();
       } else {
-        // Per-field messages stay inline; showErrors pops the general part itself.
-        showErrors(pwdForm, res.errors, true);
+        // 422 field errors inline + popup; 419 / 429 / 5xx a translated popup.
+        showFailure(pwdForm, res);
       }
     });
   }
@@ -166,7 +166,7 @@ export default function init() {
           window.location.href = res.data.redirect || '/';
         });
       } else {
-        error(res.errors?.password?.[0] || res.message || document.body.dataset.errGeneric);
+        error(failureMessage(res));
       }
     });
   }

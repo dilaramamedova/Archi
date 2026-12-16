@@ -40,7 +40,7 @@
 
 {{-- Header, settings sidebar and the two-column body come from the cabinet shell. --}}
 <x-cabinet.shell ns="specialist-cabinet-notifications" active="notifications" :nav-items="$specNav"
-                 :view-href="route('specialist.owner')" progress-fill="w-[168px]"
+                 :view-href="($ownProfile = auth()->user()?->specialistProfile) ? route('specialist.show', $ownProfile) : route('specialist.owner')" progress-fill="w-[168px]"
                  class="scn-page text-ink">
 
   {{-- notification types --}}

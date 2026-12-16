@@ -18,7 +18,7 @@ class EnsureUserIsActive
             $request->session()->regenerateToken();
 
             if ($request->expectsJson()) {
-                return response()->json(['error' => 'Account is not active.'], 403);
+                return response()->json(['error' => __('login.errors.not_active'), 'message' => __('login.errors.not_active')], 403);
             }
 
             return redirect()->route('login')

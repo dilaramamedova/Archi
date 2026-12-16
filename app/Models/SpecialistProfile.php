@@ -70,6 +70,29 @@ class SpecialistProfile extends Model
                 ->orWhereHas('services', fn (Builder $s) => $s->where('is_active', true)));
     }
 
+    /**
+     * Copy the account phone into the contact phone when the profile has no way of
+     * contact yet. Registration only stores users.phone, the cabinet form pre-fills it and
+     * the phone API already falls back to it — so a master who filled every onboarding
+     * step but never pressed Save on the main tab believed the number was on the profile,
+     * while scopeListable (which reads only the profile columns) kept them out of the
+     * directory. Called when the master saves the portfolio / services / schedule tab.
+     * It publishes nothing new: the phone API already hands this number out when the
+     * profile has none.
+     */
+    public function adoptAccountPhone(): void
+    {
+        if (filled($this->phone) || filled($this->whatsapp)) {
+            return;
+        }
+
+        $accountPhone = \App\Support\Phone::normalize($this->user?->phone);
+
+        if ($accountPhone !== null) {
+            $this->update(['phone' => $accountPhone]);
+        }
+    }
+
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);

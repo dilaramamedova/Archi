@@ -3,6 +3,7 @@
 namespace App\Notifications;
 
 use App\Models\Order;
+use App\Models\User;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\MailMessage;
@@ -26,10 +27,27 @@ class NewOrderNotification extends Notification implements ShouldQueue
     ) {}
 
     /**
+     * The seller's own notification settings (cabinet «Bildirişlər»,
+     * seller_profiles.notification_settings): «Yeni sifariş» switched off, or the
+     * e-mail channel unticked, sends nothing. E-mail is the only channel that exists;
+     * a seller who never saved the settings gets the e-mail (the page's default).
+     *
      * @return list<string>
      */
     public function via(object $notifiable): array
     {
+        $settings = $notifiable instanceof User ? $notifiable->sellerProfile?->notification_settings : null;
+
+        if (is_array($settings)) {
+            if (array_key_exists('orders', $settings) && ! $settings['orders']) {
+                return [];
+            }
+
+            if (array_key_exists('channels', $settings) && ! in_array('email', (array) $settings['channels'], true)) {
+                return [];
+            }
+        }
+
         return ['mail'];
     }
 

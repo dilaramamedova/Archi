@@ -14,15 +14,13 @@ class CartController extends Controller
     {
         if (auth()->check()) {
             $items = auth()->user()->cartItems()
-                ->with('product.images', 'product.category')
+                ->with('product.images', 'product.category', 'product.user')
                 ->get()
                 // A product the seller has hidden, or one an admin has not approved,
                 // used to keep rendering here with a price on it — and then block the
                 // whole order at checkout with "bu məhsul hazırda satışda deyil". The
                 // items() endpoint already filtered them; the page did not.
-                ->filter(fn (CartItem $item) => $item->product
-                    && $item->product->is_visible
-                    && $item->product->is_approved)
+                ->filter(fn (CartItem $item) => $item->product && $item->product->isOrderable())
                 ->values();
         } else {
             $items = collect();
@@ -42,13 +40,20 @@ class CartController extends Controller
     public function store(Request $request): JsonResponse
     {
         $request->validate([
-            'product_id' => 'required|exists:products,id',
+            'product_id' => 'required|integer|exists:products,id',
             'quantity' => 'integer|min:1|max:'.OrderController::MAX_LINE_QTY,
         ]);
 
+        // Only what can be ordered goes into the account cart, at least the seller's
+        // minimum (QA 16.12.2026: hidden / quote-only ids were accepted).
+        $product = \App\Models\Product::query()->with('user')->find((int) $request->product_id);
+        if (! $product || ! $product->isOrderable()) {
+            return response()->json(['success' => false, 'message' => t('cart.errors.unavailable', ['name' => (string) ($product?->name ?? '')])], 422);
+        }
+
         $item = CartItem::updateOrCreate(
-            ['user_id' => auth()->id(), 'product_id' => $request->product_id],
-            ['quantity' => $request->input('quantity', 1)]
+            ['user_id' => auth()->id(), 'product_id' => $product->id],
+            ['quantity' => max((int) $request->input('quantity', 1), max(1, (int) $product->min_order))]
         );
 
         return response()->json([
@@ -127,11 +132,11 @@ class CartController extends Controller
         }
 
         $items = auth()->user()->cartItems()
-            ->with('product.images', 'product.category')
+            ->with('product.images', 'product.category', 'product.user')
             ->get()
-            ->filter(fn (CartItem $item) => $item->product
-                && $item->product->is_visible
-                && $item->product->is_approved)
+            // Orderable only — quote-only / unavailable / a blocked seller's product would
+            // show a price and then fail at checkout (QA 16.12.2026).
+            ->filter(fn (CartItem $item) => $item->product && $item->product->isOrderable())
             ->map(fn (CartItem $item) => [
                 'id' => $item->product->id,
                 'name' => $item->product->name,
@@ -149,6 +154,7 @@ class CartController extends Controller
                 // The cart page caps its +/- stepper with this; the calculator ignores it.
                 // Made to order: stock does not cap the quantity.
                 'stock' => $item->product->isMadeToOrder() ? 9999 : (int) $item->product->stock,
+                'minOrder' => max(1, (int) $item->product->min_order),
                 'cat' => (string) ($item->product->category?->name ?? ''),
             ])
             ->values();

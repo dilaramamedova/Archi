@@ -18,14 +18,17 @@
 @endphp
 <x-cabinet.shell ns="specialist-cabinet-security" active="security" class="spsec-page"
                  :nav-items="$specNav"
-                 :view-href="route('specialist.owner')"
+                 :view-href="($ownProfile = auth()->user()?->specialistProfile) ? route('specialist.show', $ownProfile) : route('specialist.owner')"
                  progress-fill="w-[168px]">
 
   {{-- Change password --}}
   <x-cabinet.card gap="gap-4"
       :title="t('specialist-cabinet-security.password.title')"
       :desc="t('specialist-cabinet-security.password.desc')">
-    <form id="passwordForm" autocomplete="off">
+    {{-- method/action: a submit before the page JS hydrates must POST, never a GET with the
+         passwords in the URL. The JS intercepts and posts JSON to /cabinet/password. --}}
+    <form id="passwordForm" method="post" action="{{ route('cabinet.password') }}" autocomplete="off">
+      @csrf
       <div class="cab-field-row">
         <x-cabinet.field :label="t('specialist-cabinet-security.password.current_label')" for="spsec-current">
           <x-ui.input variant="b2b" type="password" id="spsec-current" name="current_password" autocomplete="current-password" />

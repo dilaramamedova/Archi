@@ -250,21 +250,32 @@ export default function init() {
     const formData = new FormData();
     formData.append('avatar', file);
 
-    const res = await fetch('/specialist/cabinet/avatar', {
-      method: 'POST',
-      headers: { 'Accept': 'application/json', 'X-CSRF-TOKEN': csrf },
-      body: formData,
-    });
-    const data = await res.json();
-    if (res.ok && avatar) {
-      avatar.innerHTML = '';
-      const image = document.createElement('img');
-      image.className = 'size-full rounded-full object-cover';
-      image.src = data.url;
-      image.alt = file.name;
-      avatar.appendChild(image);
+    // A rejected file (422) or an over-limit upload (a non-JSON 413 from the server) used
+    // to fail silently — or throw on res.json(). Both now say why.
+    try {
+      const res = await fetch('/specialist/cabinet/avatar', {
+        method: 'POST',
+        headers: { 'Accept': 'application/json', 'X-CSRF-TOKEN': csrf },
+        body: formData,
+      });
+      const data = await res.json().catch(() => ({}));
+      if (res.ok && avatar) {
+        avatar.innerHTML = '';
+        const image = document.createElement('img');
+        image.className = 'size-full rounded-full object-cover';
+        image.src = data.url;
+        image.alt = file.name;
+        avatar.appendChild(image);
+      } else if (!res.ok) {
+        error(Object.values(data.errors || {}).flat().join('. ')
+          || data.message
+          || document.body.dataset.errGeneric);
+      }
+    } catch {
+      error(document.body.dataset.errNetwork);
+    } finally {
+      avatarPicker.value = '';
     }
-    avatarPicker.value = '';
   });
 
   root.querySelector('[data-avatar-delete]')?.addEventListener('click', async () => {

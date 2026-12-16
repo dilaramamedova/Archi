@@ -9,12 +9,15 @@
         <p class="text-base leading-[1.5] text-black/55">{{ t('login.head.subtitle') }}</p>
       </div>
 
-      <form class="flex flex-col gap-[18px]" id="loginForm" data-success="{{ t('login.success') }}">
+      {{-- method/action: without JS (or before it hydrates) the form must POST — a GET
+           would put the password in the URL. login.js intercepts and posts JSON. --}}
+      <form class="flex flex-col gap-[18px]" id="loginForm" method="post" action="{{ route('login.store') }}" data-success="{{ t('login.success') }}">
+        @csrf
         <x-ui.field :label="t('login.form.identifier_label')" for="loginIdentifier">
-          <x-ui.input id="loginIdentifier" name="identifier" type="text" :placeholder="t('login.form.identifier_placeholder')" required />
+          <x-ui.input id="loginIdentifier" name="identifier" type="text" :value="is_string(old('identifier')) ? old('identifier') : null" autocomplete="username" :placeholder="t('login.form.identifier_placeholder')" required />
         </x-ui.field>
         <x-ui.field :label="t('login.form.password_label')" for="loginPassword">
-          <x-ui.input id="loginPassword" name="password" type="password" :placeholder="t('login.form.password_placeholder')" required />
+          <x-ui.input id="loginPassword" name="password" type="password" autocomplete="current-password" :placeholder="t('login.form.password_placeholder')" required />
         </x-ui.field>
         <div class="flex items-center justify-between text-sm">
           <x-ui.checkbox name="remember">{{ t('login.form.remember') }}</x-ui.checkbox>

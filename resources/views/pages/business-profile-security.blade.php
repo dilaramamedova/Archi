@@ -15,7 +15,10 @@
   <x-cabinet.card gap="gap-4"
       :title="t('business-profile-security.password.title')"
       :desc="t('business-profile-security.password.desc')">
-    <form id="passwordForm" autocomplete="off">
+    {{-- method/action: a submit before the page JS hydrates must POST, never a GET with the
+         passwords in the URL. The JS intercepts and posts JSON to /cabinet/password. --}}
+    <form id="passwordForm" method="post" action="{{ route('cabinet.password') }}" autocomplete="off">
+      @csrf
       <div class="cab-field-row">
         <x-cabinet.field :label="t('business-profile-security.password.current_label')" for="bpsec-current">
           <x-ui.input variant="b2b" type="password" id="bpsec-current" name="current_password" autocomplete="current-password" />

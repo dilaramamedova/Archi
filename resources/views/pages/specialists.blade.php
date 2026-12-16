@@ -8,14 +8,20 @@
     // Card tints repeat every 4 cards, exactly like the old JS array.
     $tints = ['#f5fbff', '#fdf5ff', '#f5fffb', '#fff5f5'];
 
-    // Active filter values from the request (used to preserve state after reload)
-    $activeSort = request('sort', 'rating');
-    $activeSpec = request('spec', '');
-    $activeCity = request('city', '');
-    $activeMinYears = request('min_years', '');
-    $activeMaxYears = request('max_years', '');
+    // Active filter values, sanitized by SpecialistController::filters() — never read
+    // raw from request(): ?sort[]= / ?spec[]= used to 500 here as an array key or cast.
+    $activeSort = $filters['sort'];
+    $activeSpec = (string) ($filters['spec'] ?? '');
+    $activeCities = $filters['cities'];
+    $activeMinYears = (string) ($filters['min_years'] ?? '');
+    $activeMaxYears = (string) ($filters['max_years'] ?? '');
     $activeVerified = request()->boolean('verified');
     $activeFree = request()->boolean('free');
+
+    // Pluralised keys (ru has three forms, en two); the plain key is the fallback until
+    // the qa_specialists data file is in the database.
+    $plural = fn (string $key, string $fallback, int $n, array $replace) =>
+        \Illuminate\Support\Facades\Lang::has($key) ? trans_choice($key, $n, $replace) : t($fallback, $replace);
 @endphp
 {{-- Each ?type= page has its own title («Memarlar — ARCHİ») — TZ Mütəxəssislər §5, SEO. --}}
 <x-layout page="specialists" :title="$activeCategory ? t('specialists.title_type', ['type' => $activeCategory->label()]) : t('specialists.title')">
@@ -115,7 +121,7 @@
         {{-- Canonical list from App\Enums\City — the label is both the stored value and
              the filter value, so no legacy slug can appear as an extra row. --}}
         @foreach ($cities as $city)
-          <div class="sp-check" data-city="{{ $city }}" data-on="{{ \App\Enums\City::canonical($activeCity) === $city ? 'true' : 'false' }}"><span class="fside-box sp-box"></span><span class="lbl">{{ $city }}</span></div>
+          <div class="sp-check" data-city="{{ $city }}" data-on="{{ in_array($city, $activeCities, true) ? 'true' : 'false' }}"><span class="fside-box sp-box"></span><span class="lbl">{{ $city }}</span></div>
         @endforeach
       </div>
 
@@ -189,7 +195,11 @@
               <span class="t">{{ t('specialists.group.empty') }}</span>
               {{-- Straight to the matching card: a Briqadir / Makler has a card of their own;
                    everyone else signs up as «Usta / Mütəxəssis». --}}
-              <a class="cta" href="{{ route('register', ['role' => in_array($section['group']->value, ['foreman', 'realtor'], true) ? $section['group']->value : 'master']) }}">{{ t('specialists.group.empty_cta') }}</a>
+              {{-- Guests only: /register is behind `guest`, so a signed-in visitor was
+                   silently bounced to the home page. --}}
+              @guest
+                <a class="cta" href="{{ route('register', ['role' => in_array($section['group']->value, ['foreman', 'realtor'], true) ? $section['group']->value : 'master']) }}">{{ t('specialists.group.empty_cta') }}</a>
+              @endguest
             </p>
           @else
             <div class="sp-grid">
@@ -202,6 +212,8 @@
                     if ($s->is_featured) { $badges[] = ['class' => 'top-master', 'label' => $s->topBadgeLabel()]; }
                     // is_verified is the admin-set editorial flag, not the promotion one.
                     if ($s->is_verified) { $badges[] = ['class' => 'ok', 'label' => t('specialists.card.badge_verified')]; }
+                    // Vacation mode: the schedule tab promises the card says so.
+                    if ($s->is_on_vacation) { $badges[] = ['class' => 'busy', 'label' => t('specialists.card.badge_busy')]; }
                     $initials = mb_strtoupper(mb_substr($s->user->first_name ?? $s->user->name, 0, 1) . mb_substr($s->user->last_name ?? '', 0, 1));
                     // Both read denormalized columns (ReviewObserver keeps them current);
                     // the old fallback ran a COUNT query per card.
@@ -226,14 +238,14 @@
                         <div class="avatar">{{ $initials }}</div>
                       @endif
                       <div class="role">{{ $s->craft_label ?: t('specialists.card.default_role') }}</div>
-                      <div class="rate"><img class="st" src="/assets/icon-star-yellow.svg" alt=""><span class="v">{{ $avgRating > 0 ? number_format($avgRating, 1) : '0.0' }}</span><span class="r">{{ t('specialists.card.reviews', ['count' => $revCount]) }}</span></div>
+                      <div class="rate"><img class="st" src="/assets/icon-star-yellow.svg" alt=""><span class="v">{{ $avgRating > 0 ? number_format($avgRating, 1) : '0.0' }}</span><span class="r">{{ $plural('specialists.card.reviews_plural', 'specialists.card.reviews', $revCount, ['count' => $revCount]) }}</span></div>
                     </div>
                   </div>
                   <div class="name">{{ $s->user->name }}</div>
                   {{-- No «0 il təcrübə»: registration never asks for experience (a new
                        Briqadir or Makler has none on file), so an empty value is hidden,
                        as on the profile page. --}}
-                  <div class="meta">@if ($s->experience_years)<span class="m">{{ t('specialists.card.exp', ['years' => $s->experience_years]) }}</span><span class="d">·</span>@endif<span class="m">{{ \App\Enums\City::display($s->city) ?? '' }}</span></div>
+                  <div class="meta">@if ($s->experience_years)<span class="m">{{ $plural('specialists.card.exp_plural', 'specialists.card.exp', (int) $s->experience_years, ['years' => $s->experience_years]) }}</span><span class="d">·</span>@endif<span class="m">{{ \App\Enums\City::display($s->city) ?? '' }}</span></div>
                   {{-- Briqadir / Makler only: «Briqada: 8 nəfər» / «Agentlik: X». --}}
                   @php $kindLine = \App\Support\SpecialistDetails::summary($s); @endphp
                   @if ($kindLine)
@@ -253,6 +265,15 @@
         </section>
       @empty
         <p class="sp-empty">{{ t('specialists.empty') }}</p>
+        {{-- A ?type= with nobody in it yet (e.g. Mebel şirkətləri) is an empty trade, not a
+             failed search: offer the same sign-up line as an empty section. --}}
+        @if ($activeCategory && $specialists->total() === 0)
+          @guest
+            <p class="sp-sec-empty">
+              <a class="cta" href="{{ route('register', ['role' => in_array($activeCategory->value, ['foreman', 'realtor'], true) ? $activeCategory->value : 'master']) }}">{{ t('specialists.group.empty_cta') }}</a>
+            </p>
+          @endguest
+        @endif
       @endforelse
       <p class="sp-empty" id="spEmpty" hidden>{{ t('specialists.empty') }}</p>
     </div>

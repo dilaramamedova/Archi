@@ -49,22 +49,25 @@
         </div>
       </div>
 
-      <form class="flex flex-col gap-[18px]" id="regForm">
+      {{-- method/action: a submit before register.js hydrates (or with JS off) must POST —
+           a GET would put the password in the URL. register.js intercepts and posts JSON. --}}
+      <form class="flex flex-col gap-[18px]" id="regForm" method="post" action="{{ route('register.store') }}">
+        @csrf
         {{-- The CARD that is selected (buyer … realtor); register.js turns foreman /
              realtor into role=master + kind on submit. --}}
         <input type="hidden" name="role" value="{{ $role }}">
         <div class="flex gap-3.5 max-[640px]:flex-col">
           <x-ui.field class="flex-1" :label="t('register.form.first_name_label')">
-            <x-ui.input name="first_name" type="text" :placeholder="t('register.form.first_name_placeholder')" required />
+            <x-ui.input name="first_name" :value="is_string(old('first_name')) ? old('first_name') : null" type="text" :placeholder="t('register.form.first_name_placeholder')" required />
           </x-ui.field>
           <x-ui.field class="flex-1" :label="t('register.form.last_name_label')">
-            <x-ui.input name="last_name" type="text" :placeholder="t('register.form.last_name_placeholder')" required />
+            <x-ui.input name="last_name" :value="is_string(old('last_name')) ? old('last_name') : null" type="text" :placeholder="t('register.form.last_name_placeholder')" required />
           </x-ui.field>
         </div>
 
         {{-- Seller only · [&[hidden]]:hidden is required because `flex` beats the UA [hidden] rule. --}}
         <x-ui.field class="[&[hidden]]:hidden" data-for="seller" :hidden="$role !== 'seller'" :label="t('register.form.company_label')">
-          <x-ui.input name="company_name" type="text" :placeholder="t('register.form.company_placeholder')" />
+          <x-ui.input name="company_name" :value="is_string(old('company_name')) ? old('company_name') : null" type="text" :placeholder="t('register.form.company_placeholder')" />
         </x-ui.field>
 
         {{-- Specialists (master / foreman / realtor). data-for is a comma list —
@@ -83,18 +86,22 @@
 
         <div class="flex gap-3.5 max-[640px]:flex-col">
           <x-ui.field class="flex-1" :label="t('register.form.email_label')">
-            <x-ui.input name="email" type="email" :placeholder="t('register.form.email_placeholder')" required />
+            <x-ui.input name="email" :value="is_string(old('email')) ? old('email') : null" type="email" :placeholder="t('register.form.email_placeholder')" required />
           </x-ui.field>
           <x-ui.field class="flex-1" :label="t('register.form.phone_label')">
-            <x-ui.input name="phone" type="tel" :placeholder="t('register.form.phone_placeholder')" required />
+            {{-- Any spacing is fine: the server normalises to +994XXXXXXXXX. --}}
+            <x-ui.input name="phone" :value="is_string(old('phone')) ? old('phone') : null" type="tel" inputmode="tel" autocomplete="tel" aria-describedby="regPhoneHint" :placeholder="t('register.form.phone_placeholder')" required />
+            <p class="text-[13px] leading-[1.4] text-black/45" id="regPhoneHint">{{ t('register.form.phone_hint') }}</p>
           </x-ui.field>
         </div>
         <div class="flex gap-3.5 max-[640px]:flex-col">
           <x-ui.field class="flex-1" :label="t('register.form.password_label')">
-            <x-ui.input name="password" type="password" :placeholder="t('register.form.password_placeholder')" required />
+            <x-ui.input name="password" type="password" autocomplete="new-password" aria-describedby="regPasswordHint" :placeholder="t('register.form.password_placeholder')" required />
+            {{-- Same rule as the server: 8+ characters, a letter and a digit (max 72). --}}
+            <p class="text-[13px] leading-[1.4] text-black/45" id="regPasswordHint">{{ t('auth.password_hint') }}</p>
           </x-ui.field>
           <x-ui.field class="flex-1" :label="t('register.form.password_confirm_label')">
-            <x-ui.input name="password_confirmation" type="password" :placeholder="t('register.form.password_confirm_placeholder')" required />
+            <x-ui.input name="password_confirmation" type="password" autocomplete="new-password" :placeholder="t('register.form.password_confirm_placeholder')" required />
           </x-ui.field>
         </div>
 

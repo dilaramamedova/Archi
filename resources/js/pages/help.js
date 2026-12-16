@@ -34,14 +34,19 @@ export default function init() {
 
   // Search: filter questions across all topics; empty query restores tab behaviour.
   const search = document.getElementById('helpSearch');
+  const noMatch = document.getElementById('helpNoMatch');
   search?.addEventListener('input', () => {
     const q = search.value.trim().toLowerCase();
     if (!q) {
+      // Un-hide what a previous search hid (QA 16.12.2026: the FAQ stayed empty until reload).
       tabs.forEach((t) => (t.hidden = false));
+      panels.forEach((p) => p.querySelectorAll('[data-faq-item]').forEach((item) => { item.hidden = false; }));
+      if (noMatch) noMatch.hidden = true;
       activate(tabs.find((t) => t.dataset.active === 'true')?.dataset.slug || tabs[0].dataset.slug);
       return;
     }
     // Show every panel, filter items by text match.
+    let found = false;
     tabs.forEach((t) => (t.dataset.active = 'false'));
     panels.forEach((p) => {
       let anyVisible = false;
@@ -52,7 +57,9 @@ export default function init() {
         if (match) { anyVisible = true; item.dataset.open = 'true'; refresh(item); }
       });
       p.hidden = !anyVisible;
+      if (anyVisible) found = true;
     });
+    if (noMatch) noMatch.hidden = found;
   });
 
   activate(tabs[0].dataset.slug);

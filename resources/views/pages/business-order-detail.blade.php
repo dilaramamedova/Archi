@@ -7,6 +7,16 @@
   $isCancelled = $order->status === 'cancelled';
   $customerName = $order->delivery_name ?: ($order->user?->name ?? '—');
   $prevOrders = $order->user ? $order->user->orders()->where('id', '!=', $order->id)->count() : 0;
+
+  // Translate, falling back to a literal while a key is still missing from the
+  // translations table (t() echoes the key back otherwise).
+  $tOr = function (string $key, string $fallback, array $replace = []) {
+      $v = t($key, $replace);
+      return is_string($v) && $v !== $key ? $v : strtr($fallback, array_combine(
+          array_map(fn ($k) => ':'.$k, array_keys($replace)),
+          array_map('strval', array_values($replace)),
+      ));
+  };
 @endphp
 
 <x-cabinet.shell ns="business-order-detail" active="orders" class="text-ink"
@@ -19,7 +29,7 @@
       <p class="text-[13px] text-black/40">{{ t('business-order-detail.stepper.received_at', ['date' => $order->created_at->format('d.m.Y, H:i')]) }}</p>
     </div>
     @if ($isCancelled)
-      <p class="rounded bg-[#fdecec] px-4 py-3 text-sm font-semibold text-[#e5484d]">{{ t('business-order-detail.stepper.cancelled') }}</p>
+      <p class="rounded bg-[#fdecec] px-4 py-3 text-sm font-semibold text-[#e5484d]">{{ $tOr('business-order-detail.stepper.cancelled_own', 'Sifarişin sizə aid hissəsi ləğv edilib') }}</p>
     @else
       <div class="flex items-center gap-0 overflow-x-auto py-1" id="orderStepper">
         @foreach ($steps as $i => $step)
@@ -96,22 +106,39 @@
     <div class="flex flex-col">
       @foreach ($order->items as $item)
         @php
-          $stock = $item->product?->stock;
+          // Made to order / on request keeps no stock count — no «qalıq 0» for it.
+          $countsStock = $item->product && ! $item->product->quote_only && ! $item->product->isMadeToOrder();
+          $stock = $countsStock ? $item->product->stock : null;
           $lowStock = $stock !== null && $stock <= \App\Http\Controllers\Cabinet\BusinessProductController::LOW_STOCK_THRESHOLD;
           $shelf = $item->product?->specifications['shelf'] ?? null;
+          // Quantities in what was sold (snapshot unit = Product::saleUnit() at order
+          // time — a laminate pack, a roll); the remaining stock in the product's own.
+          $unitName = fn (?string $unit) => $unit && ($l = t('business-product-edit.pricing.units')[$unit] ?? null) ? mb_strtolower($l) : null;
+          // Snapshots from before 16.12.2026 (no `price_unit`) hold the PRICE unit in
+          // `unit`, so those read the product's sold unit instead.
+          $snap = (array) $item->product_snapshot;
+          $qtyUnit = array_key_exists('price_unit', $snap)
+              ? ($snap['unit'] ?? null)
+              : ($item->product?->saleUnit() ?? ($snap['unit'] ?? null));
+          $qtyLabel = $unitName($qtyUnit) ?? t('business-order-detail.items.qty');
+          $stockUnit = $unitName($item->product?->saleUnit());
         @endphp
         <div class="flex items-center justify-between gap-4 border-b border-black/8 py-3.5 last:border-0">
           <div class="flex min-w-0 flex-col gap-0.5">
             <p class="truncate text-sm font-semibold text-black/90">{{ $item->product_snapshot['name'] ?? $item->product?->name ?? '—' }}</p>
             <p class="text-[13px] {{ $lowStock ? 'text-[#b86114]' : 'text-black/40' }}">
               @if ($shelf){{ t('business-order-detail.items.shelf', ['shelf' => $shelf]) }} · @endif
-              @if ($stock !== null)
+              @if ($stock !== null && $stockUnit !== null)
+                {{ $lowStock
+                    ? $tOr('business-order-detail.items.stock_low_unit', 'qalıq :count :unit — azalır', ['count' => $stock, 'unit' => $stockUnit])
+                    : $tOr('business-order-detail.items.stock_left_unit', 'qalıq :count :unit', ['count' => $stock, 'unit' => $stockUnit]) }}
+              @elseif ($stock !== null)
                 {{ $lowStock ? t('business-order-detail.items.stock_low', ['count' => $stock]) : t('business-order-detail.items.stock_left', ['count' => $stock]) }}
               @endif
             </p>
           </div>
           <div class="flex shrink-0 items-center gap-6">
-            <p class="text-sm text-black/50">{{ $item->quantity }} {{ t('business-order-detail.items.qty') }}</p>
+            <p class="text-sm text-black/50">{{ $item->quantity }} {{ $qtyLabel }}</p>
             <p class="w-24 text-right text-sm font-semibold text-black/90">{{ number_format($item->total, 2) }} ₼</p>
           </div>
         </div>
@@ -144,7 +171,8 @@
   @if (! $isCancelled && $order->status !== 'delivered')
     <div class="cab-card flex items-center justify-between gap-4 p-5 px-6 max-[900px]:flex-col max-[900px]:items-stretch">
       <p class="text-sm text-black/50">{{ t('business-order-detail.actions.hint') }}</p>
-      <div class="flex gap-2.5 max-[640px]:flex-col" id="orderActions" data-order-id="{{ $order->id }}">
+      <div class="flex gap-2.5 max-[640px]:flex-col" id="orderActions" data-order-id="{{ $order->id }}"
+           data-cancel-confirm-body="{{ $tOr('business-order-detail.actions.cancel_confirm_own', 'Bu sifarişdə yalnız sizə aid məhsullar ləğv ediləcək və onların sayı stoka qaytarılacaq. Davam edilsin?') }}">
         <button type="button" data-order-status data-order-id="{{ $order->id }}" data-next="cancelled" data-confirm="true"
                 class="h-[41px] rounded border border-[#e5484d] px-5 text-sm font-semibold text-[#e5484d] transition hover:bg-[#fdecec]">{{ t('business-order-detail.actions.cancel') }}</button>
         <button type="button" onclick="window.print()"

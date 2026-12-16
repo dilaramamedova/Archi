@@ -18,7 +18,7 @@ final class StoreTenderSubmission extends FormRequest
 
     protected function prepareForValidation(): void
     {
-        $clean = fn (string $key): ?string => filled($this->input($key)) ? trim((string) $this->input($key)) : null;
+        $clean = fn (string $key): ?string => is_scalar($this->input($key)) && filled($this->input($key)) ? trim((string) $this->input($key)) : null;
         $number = fn (string $key): ?string => ($v = $clean($key)) !== null ? str_replace([' ', ','], ['', '.'], $v) : null;
 
         $this->merge([

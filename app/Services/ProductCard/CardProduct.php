@@ -51,8 +51,13 @@ final class CardProduct
             }
         }
 
+        // A draft «saves whatever is there»: an unanswered availability / basis / sales
+        // unit is something still missing for publishing, not an error. A value that
+        // was given but is wrong stays an error either way.
         $availability = (string) ($data['availability'] ?? '');
-        if (! in_array($availability, Product::AVAILABILITIES, true)) {
+        if ($availability === '' && ! $strict) {
+            $missing[] = CardText::get('availability', 'Mövcudluq');
+        } elseif (! in_array($availability, Product::AVAILABILITIES, true)) {
             $errors['availability'] = CardText::get('availability_required', 'Mövcudluğu seçin');
         } elseif ($availability !== Product::ON_ORDER && ($schema['sale']['on_order_when'] ?? null)
             && CardSchema::holds($schema['sale']['on_order_when'], $result['answers'])) {
@@ -63,7 +68,10 @@ final class CardProduct
         $basis = null;
         if ($schema['sale']['type'] === CardSchema::SALE_BOARD) {
             $basis = (string) ($data['price_basis'] ?? '');
-            if (! in_array($basis, CardSchema::BOARD_BASES, true)) {
+            if ($basis === '' && ! $strict) {
+                $missing[] = CardText::get('price_basis', 'Qiymət bazası');
+                $basis = null;
+            } elseif (! in_array($basis, CardSchema::BOARD_BASES, true)) {
                 $errors['price_basis'] = CardText::get('basis_required', 'Qiymət bazasını seçin');
                 $basis = null;
             }
@@ -76,6 +84,9 @@ final class CardProduct
                 // answers point to (a custom size → m²).
                 $basis = collect($schema['sale']['units'])
                     ->first(fn ($u) => ! isset($unitWhen[$u]) || CardSchema::holds($unitWhen[$u], $result['answers']));
+            } elseif ($basis === '' && ! $strict) {
+                $missing[] = CardText::get('sale_unit', 'Satış vahidi');
+                $basis = null;
             } elseif (! in_array($basis, $schema['sale']['units'], true)) {
                 $errors['price_basis'] = CardText::get('sale_unit_required', 'Satış vahidini seçin');
                 $basis = null;

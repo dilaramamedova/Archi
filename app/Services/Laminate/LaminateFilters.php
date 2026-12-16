@@ -220,7 +220,8 @@ final class LaminateFilters
             ->join('products', 'products.id', '=', 'laminate_specs.product_id')
             ->where('products.sub_category_id', $classId)
             ->where('products.is_visible', true)
-            ->where('products.is_approved', true);
+            ->where('products.is_approved', true)
+            ->where(fn ($q) => $q->whereNull('products.user_id')->orWhereIn('products.user_id', \App\Models\User::query()->select('id')->where('status', \App\Enums\UserStatus::Active)));
 
         $countries = $base()->whereNotNull('country_code')
             ->groupBy('country_code')->selectRaw('country_code, count(*) as n')->pluck('n', 'country_code');

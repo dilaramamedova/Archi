@@ -21,8 +21,10 @@
 @endphp
 <x-layout page="specialist-cabinet" :title="t('specialist-cabinet.title')" bodyClass="bg-gray-soft2">
 
+{{-- «Profilə bax» opens the real public page (every specialist-cabinet-* tab does the
+     same): the owner-mode copy at /specialist/owner drifted from what customers see. --}}
 <x-cabinet.shell ns="specialist-cabinet" active="main" :nav-items="$specNav"
-                 :view-href="route('specialist.owner')" progress-fill="w-[168px]"
+                 :view-href="($ownProfile = auth()->user()?->specialistProfile) ? route('specialist.show', $ownProfile) : route('specialist.owner')" progress-fill="w-[168px]"
                  class="sc-page text-ink">
 
   {{-- profile photo --}}

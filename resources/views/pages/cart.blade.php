@@ -81,6 +81,8 @@
             'cat' => $item->product->category?->name ?? '',
             // Made to order: stock does not cap the quantity.
             'stock' => $item->product->isMadeToOrder() ? 9999 : (int) $item->product->stock,
+            // The stepper does not go below the seller's minimum (QA 16.12.2026).
+            'minOrder' => max(1, (int) $item->product->min_order),
         ])
         ->values();
 @endphp

@@ -22,6 +22,10 @@ class RegisterController extends Controller
 {
     public function store(Request $request): JsonResponse|RedirectResponse
     {
+        if (is_string($request->input('phone')) && \App\Support\Phone::normalize($request->input('phone')) !== null) {
+            $request->merge(['phone' => \App\Support\Phone::normalize($request->input('phone'))]);
+        }
+
         if (is_numeric($request->input('specialist_specialty_id'))) {
             $request->merge(['specialist_specialty_id' => (int) $request->input('specialist_specialty_id')]);
         }
@@ -42,8 +46,9 @@ class RegisterController extends Controller
             'first_name' => ['required', 'string', 'max:100'],
             'last_name' => ['required', 'string', 'max:100'],
             'email' => ['required', 'email', 'max:255', 'unique:users,email'],
-            'phone' => ['required', 'string', 'max:30', 'unique:users,phone'],
-            'password' => ['required', 'confirmed', Password::min(6)],
+            // Normalised above: one number, one account, whatever the spacing.
+            'phone' => ['required', 'string', 'max:30', 'regex:/^\+\d{10,15}$/', 'unique:users,phone'],
+            'password' => ['required', 'confirmed', 'max:72', Password::min(8)->letters()->numbers()],
             'role' => ['required', 'in:buyer,seller,master'],
             'terms' => ['accepted'],
             // Seller-only
@@ -111,6 +116,9 @@ class RegisterController extends Controller
                     'specialist_specialty_id' => $specialty->id,
                     'craft' => $specialty->getTranslation('name', 'az', false),
                     'city' => City::canonical($validated['city']),
+                    // The contact number of the profile is the one just registered (it was only on
+                    // the account, so a finished onboarding still left the master unlisted).
+                    'phone' => $validated['phone'],
                 ]);
             }
 

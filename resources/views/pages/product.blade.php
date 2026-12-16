@@ -30,9 +30,11 @@
     if ($sale) {
         $inStock = $sale['availability'] === 'in_stock' && (int) $product->stock > 0;
     }
-    $onOrder = $sale && $sale['availability'] === 'on_order';
-    $quote = $sale && $sale['quote'];
-    $canBuy = ! $sale || (! $quote && ($inStock || $onOrder));
+    // A plain product reads the same flags from itself: out of stock, unavailable or
+    // quote-only is not buyable either (QA 16.12.2026 — it used to be, for every non-card one).
+    $onOrder = $sale ? $sale['availability'] === 'on_order' : $product->availability === \App\Models\Product::ON_ORDER;
+    $quote = $sale ? (bool) $sale['quote'] : (bool) $product->quote_only;
+    $canBuy = $product->isOrderable() && ! $quote && ($inStock || $onOrder);
     $cartUnit = $sale && $sale['sold_unit'] ? $unitName($sale['sold_unit']) : $unitName($product->unit);
 
     // Only the specs the seller actually filled in; rows without data are omitted.
@@ -156,10 +158,10 @@
           @if ($product->old_price && $product->old_price > $product->price)
             <span class="old">{{ number_format($product->old_price, 2) }} ₼</span>
           @endif
-          @if ($product->discount_percent && $product->old_price > $product->price)
-            <span class="off">-{{ $product->discount_percent }}%</span>
-          @elseif ($product->old_price && $product->old_price > $product->price)
-            <span class="off">-{{ round((1 - $product->price / $product->old_price) * 100) }}%</span>
+          {{-- Computed from the two prices, like the catalog card — the stored
+               discount_percent can be stale (QA 16.12.2026). --}}
+          @if ($product->discountLabel())
+            <span class="off">{{ $product->discountLabel() }}</span>
           @endif
         </div>
         {{-- One format for every product: «10.00 ₼ / ədəd» (TZ İqlim 30.11.2026 §3). --}}
@@ -202,7 +204,7 @@
         @endphp
         <div class="pd-feats">
           @if ($product->features_text)
-            <div class="f-rich">{!! $product->features_text !!}</div>
+            <div class="f-rich">{!! \App\Support\SafeHtml::render($product->features_text) !!}</div>
           @elseif ($product->features)
             @foreach ($product->features as $key => $feat)
               <div class="f"><span class="tick"><img src="/assets/icon-check-green.svg" alt=""></span> {{ is_string($key) ? $key . ': ' . $feat : $feat }}</div>
@@ -262,7 +264,8 @@
                   data-btn-goto-cart="{{ t('common.go_to_cart') }}"
                   data-btn-continue="{{ t('common.continue') }}"
                   data-cart-unit="{{ $cartUnit ?: t('product.info.cart_unit') }}"
-                  @if ($sale) data-cart-price="{{ number_format($product->salePrice(), 2, '.', '') }}" @endif
+                  {{-- Always: the JS used to scrape «1,250.00 ₼» and read 1.25 (QA 16.12.2026). --}}
+                  data-cart-price="{{ number_format($product->salePrice(), 2, '.', '') }}"
                   {{-- brand?->name, not the model itself (which stringifies to JSON) --}}
                   data-cart-brand="{{ $product->brand?->name ?? $product->category?->name ?? t('common.site_name') }}"
                   data-cart-img="{{ $mainImg ?? '' }}"
@@ -361,7 +364,7 @@
       <div class="pd-pane" data-on="true" data-pane="desc">
         <div class="pd-desc">
           @if ($product->description)
-            {!! $product->description !!}
+            {!! \App\Support\SafeHtml::render($product->description) !!}
           @else
             <p class="text-sm text-black/45">{{ $tOr('product.about.empty', 'Bu məhsul üçün təsvir əlavə edilməyib.') }}</p>
           @endif

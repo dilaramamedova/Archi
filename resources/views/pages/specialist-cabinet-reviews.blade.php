@@ -36,7 +36,7 @@
     ns="specialist-cabinet-reviews"
     active="reviews"
     :nav-items="$specNav"
-    :view-href="route('specialist.owner')"
+    :view-href="($ownProfile = auth()->user()?->specialistProfile) ? route('specialist.show', $ownProfile) : route('specialist.owner')"
     progress-fill="w-[168px]"
     class="scr-page">
 

@@ -32,20 +32,34 @@
       @endif
     </x-slot:action>
 
-    @isset($quota)
-      @unless ($quota['reached'])
-        <p class="text-[13px] leading-[normal] text-black/50">
+    @php
+      $tOr = function (string $key, string $fallback, array $replace = []) {
+          $v = t($key, $replace);
+          return is_string($v) && $v !== $key ? $v : strtr($fallback, array_combine(
+              array_map(fn ($k) => ':'.$k, array_keys($replace)),
+              array_map('strval', array_values($replace)),
+          ));
+      };
+    @endphp
+
+    {{-- The allowance counts every product the seller owns — drafts and rejected ones
+         too — so the page says so, and that deleting one frees its slot. Admins have
+         no limit (limit null) and see nothing. --}}
+    @if (isset($quota) && $quota['limit'] !== null)
+      <p class="text-[13px] leading-[normal] text-black/50">
+        @unless ($quota['reached'])
           {{ t('business-product-edit.limit.remaining', [
               'remaining' => $quota['remaining'],
               'used' => $quota['used'],
               'limit' => $quota['limit'],
           ]) }}
-        </p>
-      @endunless
-    @endisset
+        @endunless
+        {{ $tOr('business-product-edit.limit.note', 'Bir satıcı ən çoxu :limit məhsul yerləşdirə bilər (qaralamalar və rədd edilənlər daxil). Məhsulu silmək yer boşaldır.', ['limit' => $quota['limit']]) }}
+      </p>
+    @endif
 
     {{-- Filters: server-side via GET. Status chips only. --}}
-    @php $curStatus = request('status'); @endphp
+    @php $curStatus = is_string(request('status')) ? request('status') : null; @endphp
     <div class="flex flex-wrap gap-2">
       @foreach ([
         'all' => t('business-inventory.filters.all') . ' · ' . $counts['all'],
@@ -82,6 +96,13 @@
             data-product-id="{{ $product->id }}"
             :aria-label="t('business-profile-products.list.toggle')" />
         <x-ui.button variant="outline" class="cab-btn-edit items-start text-xs" :href="route('business.products.edit', $product)">{{ t('business-profile-products.list.edit') }}</x-ui.button>
+        <button type="button" class="bpp-del" data-product-delete data-product-id="{{ $product->id }}"
+                data-confirm="{{ $tOr('business-product-edit.delete.confirm', '«:name» məhsulu silinsin? Bu əməliyyat geri qaytarıla bilməz.', ['name' => (string) $product->name]) }}"
+                data-confirm-text="{{ $tOr('business-product-edit.delete.button', 'Sil') }}"
+                aria-label="{{ $tOr('business-product-edit.delete.button', 'Sil') }}"
+                title="{{ $tOr('business-product-edit.delete.button', 'Sil') }}">
+          <svg viewBox="0 0 24 24" class="size-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/></svg>
+        </button>
       </x-cabinet.row>
     @empty
       <p class="bpp-empty">{{ t('business-profile-products.list.empty') }}</p>

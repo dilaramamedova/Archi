@@ -63,6 +63,8 @@ final class ProfessionalCabinetQaTest extends TestCase
             'user_id' => $user->id,
             'specialist_specialty_id' => $specialty->id,
             'city' => 'Bakı',
+            // Registration copies the account phone into the profile (QA 16.12.2026).
+            'phone' => '+994501234567',
         ]);
 
         return $user;

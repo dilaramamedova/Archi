@@ -31,11 +31,14 @@ final class Complements
     {
         $items = collect();
 
-        $accessories = $product->accessoryProducts()->visible()->approved()->with(['images', 'category', 'subCategory'])->get();
+        $accessories = $product->accessoryProducts()->visible()->approved()->with(['images', 'category', 'subCategory', 'user'])->get();
         if ($accessories->isEmpty() && ! empty($product->frequently_bought_together)) {
             $accessories = Product::query()->whereIn('id', $product->frequently_bought_together)
                 ->visible()->approved()->with(['images', 'category', 'subCategory'])->get();
         }
+        // Only what can be put in the cart (QA 16.12.2026): no quote-only, unavailable or
+        // sold-out product next to an «add to cart» button.
+        $accessories = $accessories->filter(fn (Product $p): bool => self::buyable($p))->values();
         foreach ($accessories as $accessory) {
             $items->push(['product' => $accessory, 'class' => $accessory->subCategory, 'required' => false]);
         }
@@ -72,6 +75,12 @@ final class Complements
         return self::pick($rules, $classes, $products->pluck('brand_id')->filter()->unique()->values()->all(), $limit, $products->pluck('id')->all());
     }
 
+    /** In stock (or made to order) and orderable. */
+    private static function buyable(Product $product): bool
+    {
+        return $product->isOrderable() && ((int) $product->stock > 0 || $product->availability === Product::ON_ORDER);
+    }
+
     /**
      * @param  Collection<int, SubCategoryComplement>  $rules
      * @param  list<int>  $skipClasses
@@ -96,6 +105,9 @@ final class Complements
 
             $query = Product::query()->visible()->approved()
                 ->where('sub_category_id', $class->id)
+                ->where('quote_only', false)
+                ->where(fn ($q) => $q->whereNull('availability')->orWhere('availability', '<>', Product::UNAVAILABLE))
+                ->where(fn ($q) => $q->where('stock', '>', 0)->orWhere('availability', Product::ON_ORDER))
                 ->whereNotIn('id', $skipProducts)
                 ->with(['images', 'category', 'subCategory']);
             if ($brands !== []) {

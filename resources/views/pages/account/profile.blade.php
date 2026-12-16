@@ -59,7 +59,7 @@
           <label class="text-sm font-medium text-black/70" for="phone">{{ t('account.phone') }}</label>
           <input type="tel" id="phone" name="phone" value="{{ old('phone', $user->phone) }}"
                  class="border border-black/15 px-4 py-3 text-[15px] outline-none transition focus:border-black/40"
-                 placeholder="+994 XX XXX XX XX">
+                 placeholder="{{ t('register.form.phone_placeholder') }}">
           @error('phone') <p class="text-xs text-red">{{ $message }}</p> @enderror
         </div>
       </div>
@@ -70,7 +70,10 @@
     </form>
 
     {{-- security: change password (POST /cabinet/password, shared by all roles) --}}
-    <form id="passwordForm" autocomplete="off" class="mt-8 border border-black/12 bg-white p-8 shadow-[-4px_4px_4px_rgba(0,0,0,0.05)]">
+    {{-- method/action: a submit before the page JS hydrates must POST, never a GET with the
+         passwords in the URL. The JS intercepts and posts JSON to /cabinet/password. --}}
+    <form id="passwordForm" method="post" action="{{ route('cabinet.password') }}" autocomplete="off" class="mt-8 border border-black/12 bg-white p-8 shadow-[-4px_4px_4px_rgba(0,0,0,0.05)]">
+      @csrf
       <h2 class="mb-6 text-lg font-semibold text-ink">{{ t('account.security.title') }}</h2>
 
       <div class="flex flex-col gap-5">
@@ -82,8 +85,10 @@
         <div class="flex gap-4 max-[560px]:flex-col">
           <div class="flex flex-1 flex-col gap-1.5">
             <label class="text-sm font-medium text-black/70" for="password">{{ t('account.security.new') }}</label>
-            <input type="password" id="password" name="password" autocomplete="new-password"
+            <input type="password" id="password" name="password" autocomplete="new-password" aria-describedby="passwordHint"
                    class="border border-black/15 px-4 py-3 text-[15px] outline-none transition focus:border-black/40">
+            {{-- Same rule as the server: 8+ characters, a letter and a digit (max 72). --}}
+            <p class="text-xs text-black/40" id="passwordHint">{{ t('auth.password_hint') }}</p>
           </div>
           <div class="flex flex-1 flex-col gap-1.5">
             <label class="text-sm font-medium text-black/70" for="password_confirmation">{{ t('account.security.repeat') }}</label>

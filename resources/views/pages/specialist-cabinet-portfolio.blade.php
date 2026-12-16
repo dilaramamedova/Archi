@@ -28,7 +28,7 @@
     ns="specialist-cabinet-portfolio"
     active="portfolio"
     :nav-items="$specNav"
-    :view-href="route('specialist.owner')"
+    :view-href="($ownProfile = auth()->user()?->specialistProfile) ? route('specialist.show', $ownProfile) : route('specialist.owner')"
     progress-fill="w-[168px]"
     class="scp-page">
 
@@ -48,11 +48,14 @@
       @foreach ($portfolioItems as $item)
         <div class="scp-tile" draggable="true" data-drag="false" data-over="false" data-id="{{ $item->id }}">
           <img src="{{ storage_url($item->image_path) }}" alt="{{ $item->title ?? t('specialist-cabinet-portfolio.tile.untitled') }}">
-          <p class="scp-status" data-status="{{ $item->status->value }}">{{ $item->status->label() }}</p>
+          {{-- PortfolioStatus::label() is the admin's Azerbaijani; the master reads it in
+               their own language (the new-tile template already did). --}}
+          @php $statusKey = 'specialist-cabinet-portfolio.tile.status_' . $item->status->value; @endphp
+          <p class="scp-status" data-status="{{ $item->status->value }}">{{ \Illuminate\Support\Facades\Lang::has($statusKey) ? t($statusKey) : $item->status->label() }}</p>
           <p class="scp-cover" @if (! $item->is_cover) hidden @endif>{{ t('specialist-cabinet-portfolio.tile.cover') }}</p>
           <button type="button" class="scp-del" data-del
                   aria-label="{{ t('specialist-cabinet-portfolio.tile.remove_label') }}">{{ t('specialist-cabinet-portfolio.tile.remove') }}</button>
-          <p class="scp-cap" contenteditable="true">{{ $item->title ?? '' }}</p>
+          <p class="scp-cap" contenteditable="true" data-placeholder="{{ t('specialist-cabinet-portfolio.tile.caption_ph') }}">{{ $item->title ?? '' }}</p>
         </div>
       @endforeach
 
@@ -70,7 +73,7 @@
         <p class="scp-cover" hidden>{{ t('specialist-cabinet-portfolio.tile.cover') }}</p>
         <button type="button" class="scp-del" data-del
                 aria-label="{{ t('specialist-cabinet-portfolio.tile.remove_label') }}">{{ t('specialist-cabinet-portfolio.tile.remove') }}</button>
-        <p class="scp-cap" contenteditable="true"></p>
+        <p class="scp-cap" contenteditable="true" data-placeholder="{{ t('specialist-cabinet-portfolio.tile.caption_ph') }}"></p>
       </div>
     </template>
 

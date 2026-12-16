@@ -22,6 +22,9 @@
 
   /* caption (831:11954) — 126px from the top of the tile, per Figma */
   .scp-cap   { @apply absolute top-[126px] left-2.5 rounded-ds bg-white/95 px-2 py-1 text-[11px] leading-[normal] font-semibold whitespace-nowrap text-ink; }
+  /* Captions start empty (the file name used to be published as one); the hint is a
+     pseudo-element, so it is never read back as the title. */
+  .scp-cap:empty::before { content: attr(data-placeholder); @apply font-normal text-black/40; }
   /* "cover photo" badge (831:11958) — only the first tile carries it */
   .scp-cover { @apply absolute top-2.5 left-2.5 rounded-ds bg-yellow px-2 py-[3px] text-[10px] leading-[normal] font-bold whitespace-nowrap text-ink; }
   .scp-status { @apply absolute top-2.5 right-10 rounded-ds bg-white/95 px-2 py-[3px] text-[10px] leading-[normal] font-bold whitespace-nowrap text-ink; }

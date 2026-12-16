@@ -59,6 +59,8 @@
   .bpp-info .n        { @apply w-full overflow-hidden text-sm leading-[normal] font-semibold text-ellipsis text-ink; }
   .bpp-info .c        { @apply w-full overflow-hidden text-xs leading-[normal] font-normal text-ellipsis text-black/50; }
   .bpp-price          { @apply shrink-0 text-sm leading-[normal] font-bold whitespace-nowrap text-ink; }
+  /* delete — a square icon button after «Redaktə et», red only on hover/focus */
+  .bpp-del            { @apply flex size-[34px] shrink-0 cursor-pointer items-center justify-center rounded-ds border border-black/15 bg-white text-black/45 transition-colors duration-150 hover:border-error hover:text-error focus-visible:border-error focus-visible:text-error disabled:cursor-default disabled:opacity-40; }
 
   /* pagination */
   .bpp-pager          { @apply flex w-full items-start justify-center gap-1.5 overflow-hidden pt-1.5; }

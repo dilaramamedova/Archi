@@ -11,14 +11,15 @@
 
       <form class="flex flex-col gap-[18px]" id="resetForm" method="post" action="{{ route('password.update') }}">
         @csrf
-        <input type="hidden" name="token" value="{{ request('token') }}">
-        <input type="hidden" name="email" value="{{ request('email') }}">
+        {{-- is_string: ?token[]=… used to 500 in htmlspecialchars() (QA 16.12.2026). --}}
+        <input type="hidden" name="token" value="{{ is_string(request('token')) ? request('token') : '' }}">
+        <input type="hidden" name="email" value="{{ is_string(request('email')) ? request('email') : '' }}">
 
         <x-ui.field :label="t('auth.reset_new_pw')" for="resetPassword">
-          <x-ui.input id="resetPassword" name="password" type="password" :placeholder="t('auth.reset_pw_placeholder')" required />
+          <x-ui.input id="resetPassword" name="password" type="password" autocomplete="new-password" :placeholder="t('auth.reset_pw_placeholder')" required />
         </x-ui.field>
         <x-ui.field :label="t('auth.reset_confirm_pw')" for="resetPasswordConfirm">
-          <x-ui.input id="resetPasswordConfirm" name="password_confirmation" type="password" :placeholder="t('auth.reset_confirm_placeholder')" required />
+          <x-ui.input id="resetPasswordConfirm" name="password_confirmation" type="password" autocomplete="new-password" :placeholder="t('auth.reset_confirm_placeholder')" required />
         </x-ui.field>
 
         <div class="rounded bg-[#f5f7f9] px-[18px] py-4">
@@ -31,9 +32,10 @@
               <span class="rule-icon size-4 rounded-full border border-black/20 group-data-[on=true]:border-yellow group-data-[on=true]:bg-yellow"></span>
               <span class="text-black/50 group-data-[on=true]:text-ink">{{ t('auth.rule_digit') }}</span>
             </div>
-            <div class="group flex items-center gap-2 text-sm" data-on="false" id="ruleUpper">
+            {{-- The server rule is min 8 + a letter + a digit (no case rule since QA 16.12.2026). --}}
+            <div class="group flex items-center gap-2 text-sm" data-on="false" id="ruleLetter">
               <span class="rule-icon size-4 rounded-full border border-black/20 group-data-[on=true]:border-yellow group-data-[on=true]:bg-yellow"></span>
-              <span class="text-black/50 group-data-[on=true]:text-ink">{{ t('auth.rule_upper') }}</span>
+              <span class="text-black/50 group-data-[on=true]:text-ink">{{ t('auth.rule_letter') }}</span>
             </div>
           </div>
         </div>

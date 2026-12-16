@@ -131,6 +131,7 @@ export default function init() {
 
   // Stock per product id, filled from whatever the server told us about a row.
   const stockById = new Map();
+  const minById = new Map();
 
   // The database price is the one the order is charged at, so it also has to be
   // the one the cart shows. A localStorage row keeps the price (and the locale)
@@ -144,6 +145,7 @@ export default function init() {
     // What one cart unit is — «paket», «rulon» — shown next to the unit price.
     if (s.unitLabel) row.unitLabel = s.unitLabel;
     if (Number.isFinite(+s.stock)) stockById.set(+row.id, +s.stock);
+    if (Number.isFinite(+s.minOrder)) minById.set(+row.id, Math.max(1, +s.minOrder));
     return row;
   }
 
@@ -278,7 +280,7 @@ export default function init() {
           popup.error(tr(T.errOutOfStock, { name: item.name, available: stock }));
           return;
         }
-        item.qty = a === 'inc' ? item.qty + 1 : Math.max(1, item.qty - 1);
+        item.qty = a === 'inc' ? item.qty + 1 : Math.max(minById.get(+item.id) || 1, item.qty - 1);
         syncServer('qty', item);
         const qtyEl = row.querySelector('[data-qty]');
         const lineEl = row.querySelector('[data-line]');
@@ -343,7 +345,7 @@ export default function init() {
       // The shared module has already written localStorage and told the account cart;
       // bring this page's copy of the cart in line and redraw the list.
       onAdded({ id, qty, row }) {
-        const existing = cart.find((c) => (id && +c.id === id) || c.name === row.name);
+        const existing = cart.find((c) => (id && +c.id === id) || (!c.id && c.name === row.name));
         if (existing) existing.qty = qty;
         else cart.push({ ...row });
         save();

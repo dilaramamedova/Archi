@@ -39,7 +39,7 @@
 
 {{-- Header, settings sidebar and the two-column body come from the cabinet shell. --}}
 <x-cabinet.shell ns="specialist-cabinet-schedule" active="schedule" :nav-items="$specNav"
-                 :view-href="route('specialist.owner')" progress-fill="w-[168px]"
+                 :view-href="($ownProfile = auth()->user()?->specialistProfile) ? route('specialist.show', $ownProfile) : route('specialist.owner')" progress-fill="w-[168px]"
                  class="sch-page text-ink">
 
   {{-- weekly schedule --}}
@@ -81,7 +81,10 @@
   {{-- vacation mode --}}
   <x-cabinet.card gap="gap-[14px]" :title="t('specialist-cabinet-schedule.vacation.heading')">
     <div class="sch-vacation">
-      <p class="txt">{{ t('specialist-cabinet-schedule.vacation.desc') }}</p>
+      {{-- desc_v2 says what vacation mode really does (card status + out of the «free
+           this week» filter); the old copy promised that new requests stop, and there is
+           no request flow to stop. --}}
+      <p class="txt">{{ \Illuminate\Support\Facades\Lang::has('specialist-cabinet-schedule.vacation.desc_v2') ? t('specialist-cabinet-schedule.vacation.desc_v2') : t('specialist-cabinet-schedule.vacation.desc') }}</p>
       <x-ui.toggle size="md" :on="$isOnVacation"
                    :aria-label="t('specialist-cabinet-schedule.vacation.heading')" />
     </div>

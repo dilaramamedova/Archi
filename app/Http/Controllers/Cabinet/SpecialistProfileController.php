@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Cabinet;
 
 use App\Enums\City;
 use App\Http\Controllers\Controller;
+use App\Support\Phone;
 use App\Support\SpecialistDetails;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -24,6 +25,17 @@ class SpecialistProfileController extends Controller
         // SAVED, not the one on file — switching kind in the same request is allowed.
         $kind = SpecialistDetails::kindOfSpecialtyId($request->input('specialist_specialty_id'));
 
+        // One stored form for the contact numbers (+994XXXXXXXXX), then a format check:
+        // «zəng et» used to be saved, made the profile listable and came back from the
+        // phone API with an empty tel: link. Text without a single digit is kept as typed
+        // so the rule below rejects it instead of it quietly becoming «no phone».
+        foreach (['phone', 'whatsapp'] as $field) {
+            $value = $request->input($field);
+            if (is_string($value) && trim($value) !== '') {
+                $request->merge([$field => Phone::normalize($value) ?? $value]);
+            }
+        }
+
         $request->validate([
             'first_name' => ['required', 'string', 'max:100'],
             'last_name' => ['required', 'string', 'max:100'],
@@ -37,14 +49,18 @@ class SpecialistProfileController extends Controller
             ],
             'experience_years' => ['nullable', 'integer', 'min:0', 'max:99'],
             'city' => ['nullable', Rule::in(City::acceptedValues())],
-            'phone' => ['nullable', 'string', 'max:30'],
-            'whatsapp' => ['nullable', 'string', 'max:30'],
+            'phone' => ['nullable', 'string', 'regex:/^\+\d{10,15}$/'],
+            'whatsapp' => ['nullable', 'string', 'regex:/^\+\d{10,15}$/'],
             'about' => ['nullable', 'string', 'max:400'],
             'skills' => ['nullable', 'array', 'max:20'],
             'skills.*' => ['string', 'max:32'],
             'details' => ['nullable', 'array'],
             ...SpecialistDetails::rules($kind, 'details.', $request->exists('details')),
-        ], SpecialistDetails::messages($kind), SpecialistDetails::attributes($kind));
+        ], [
+            ...SpecialistDetails::messages($kind),
+            'phone.regex' => t('specialist-cabinet.main.phone_invalid'),
+            'whatsapp.regex' => t('specialist-cabinet.main.whatsapp_invalid'),
+        ], SpecialistDetails::attributes($kind));
 
         DB::transaction(function () use ($request, $kind): void {
             $user = $request->user();

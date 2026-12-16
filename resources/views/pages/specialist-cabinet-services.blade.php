@@ -25,7 +25,7 @@
     ns="specialist-cabinet-services"
     active="services"
     :nav-items="$specNav"
-    :view-href="route('specialist.owner')"
+    :view-href="($ownProfile = auth()->user()?->specialistProfile) ? route('specialist.show', $ownProfile) : route('specialist.owner')"
     progress-fill="w-[168px]"
     class="scs-page">
 
@@ -34,9 +34,7 @@
       gap="gap-3.5"
       :title="t('specialist-cabinet-services.list.title', ['count' => count($services)])"
       :desc="t('specialist-cabinet-services.list.summary')"
-      data-title-tpl="{{ t('specialist-cabinet-services.list.title', ['count' => ':n']) }}"
-      data-new-name="{{ t('specialist-cabinet-services.list.new_name') }}"
-      data-new-desc="{{ t('specialist-cabinet-services.list.new_desc') }}">
+      data-title-tpl="{{ t('specialist-cabinet-services.list.title', ['count' => ':n']) }}">
     <x-slot:action>
       <x-ui.button variant="primary" class="cab-btn-add" data-add>{{ t('specialist-cabinet-services.list.add') }}</x-ui.button>
     </x-slot:action>
@@ -52,7 +50,9 @@
             <p class="d" contenteditable="true">{{ $service->description ?? '' }}</p>
           </div>
 
-          <input type="text" inputmode="decimal" class="scs-price" value="{{ $service->price ? number_format($service->price, 0) : '' }}"
+          {{-- The raw stored value, never number_format(): the input is posted back as is,
+               so «1,500» failed `numeric` and 8.50 came back as 9. «1500.00» → «1500». --}}
+          <input type="text" inputmode="decimal" class="scs-price" value="{{ $service->price !== null ? rtrim(rtrim((string) $service->price, '0'), '.') : '' }}"
                  aria-label="{{ t('specialist-cabinet-services.list.price_label') }}">
 
           <select class="scs-unit" aria-label="{{ t('specialist-cabinet-services.list.unit_label') }}">
@@ -75,9 +75,11 @@
     <template id="specialistServiceRowTemplate">
       <x-cabinet.row>
         <button type="button" class="scs-grip" data-grip aria-label="{{ t('specialist-cabinet-services.list.reorder') }}"></button>
+        {{-- Hints, not content: a master who only typed a name and price used to
+             publish «Qısa təsvir əlavə edin» as the real description. --}}
         <div class="scs-info">
-          <p class="n" contenteditable="true"></p>
-          <p class="d" contenteditable="true"></p>
+          <p class="n" contenteditable="true" data-placeholder="{{ t('specialist-cabinet-services.list.new_name') }}"></p>
+          <p class="d" contenteditable="true" data-placeholder="{{ t('specialist-cabinet-services.list.new_desc') }}"></p>
         </div>
         <input type="text" inputmode="decimal" class="scs-price" value=""
                aria-label="{{ t('specialist-cabinet-services.list.price_label') }}">
@@ -86,7 +88,8 @@
             <option value="{{ $unit }}">{{ t('specialist-cabinet-services.units.' . $unit) }}</option>
           @endforeach
         </select>
-        <x-ui.toggle :on="false" size="sm" tone="ok"
+        {{-- A new service is visible by default; hiding it is the deliberate choice. --}}
+        <x-ui.toggle :on="true" size="sm" tone="ok"
                      :aria-label="t('specialist-cabinet-services.list.toggle')" />
         <x-ui.button variant="ghost" class="scs-del" data-del>{{ t('specialist-cabinet-services.list.delete') }}</x-ui.button>
       </x-cabinet.row>

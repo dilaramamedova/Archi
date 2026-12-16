@@ -85,6 +85,9 @@
   .pp-stat              { @apply flex items-center justify-between text-sm; }
   .pp-stat .k           { @apply text-black/50; }
   .pp-stat .v           { @apply font-medium text-ink; }
+  /* weekly hours under the contact button */
+  .pp-hours             { @apply flex flex-col gap-1.5; }
+  .pp-hours-h           { @apply text-sm font-semibold text-ink; }
   .pp-free              { @apply flex items-center gap-2 text-xs font-semibold text-ok; }
   .pp-free .d           { @apply size-2 shrink-0 rounded-full bg-ok; }
 
@@ -120,7 +123,7 @@
 
   /* services */
   .pp-svc-list        { @apply flex flex-col; }
-  .pp-svc             { @apply flex cursor-pointer items-center justify-between gap-4 py-4; }
+  .pp-svc             { @apply flex items-center justify-between gap-4 py-4; }
   .pp-svc + .pp-svc   { @apply border-t border-black/10; }
   .pp-svc .l          { @apply flex min-w-0 flex-1 flex-col gap-1; }
   .pp-svc .t          { @apply text-base font-medium text-ink; }
@@ -129,6 +132,22 @@
   .pp-svc .pr         { @apply font-medium text-ink; }
   .pp-svc .ar         { @apply text-black/50 transition-transform duration-[250ms]; }
   .pp-svc:hover .ar   { @apply translate-x-1; }
+
+  /* portfolio gallery (specialist.js) — a full-screen <dialog>, so a click on the empty
+     area lands on the dialog itself and closes it. */
+  .pp-lb              { @apply m-0 h-dvh max-h-none w-screen max-w-none items-center justify-center gap-4 border-none bg-black/90 p-6 text-white; }
+  .pp-lb[open]        { @apply flex; }
+  .pp-lb::backdrop    { @apply bg-black/60; }
+  .pp-lb-fig          { @apply m-0 flex max-h-full min-w-0 flex-col items-center gap-3; }
+  .pp-lb-fig img      { @apply max-h-[calc(100dvh-120px)] max-w-full rounded-ds object-contain; }
+  .pp-lb-fig figcaption { @apply text-sm text-white/85; }
+  .pp-lb-x            { @apply absolute top-4 right-4 flex size-10 cursor-pointer items-center justify-center rounded-full border-none bg-white/10 text-lg text-white hover:bg-white/20; }
+  .pp-lb-nav          { @apply flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-full border-none bg-white/10 text-3xl leading-none text-white hover:bg-white/20; }
+  .pp-lb-n            { @apply absolute bottom-4 left-1/2 -translate-x-1/2 text-xs text-white/70; }
+  @media (max-width: 640px) {
+    .pp-lb            { @apply gap-1 p-2; }
+    .pp-lb-nav        { @apply size-9 text-2xl; }
+  }
 
   /* reviews */
   .pp-score        { @apply flex items-center gap-1.5; }
