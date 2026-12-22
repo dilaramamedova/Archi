@@ -146,6 +146,14 @@
         </div>
         @endif
 
+        @if ($product->subCategory?->card_settings['digital'] ?? false)
+        {{-- TZ «Kataloq — yekun» §7: house plans — files / a link after payment. --}}
+        <div class="pd-quote">
+          <p class="pd-quote-t">{{ t('product.digital.badge') }}</p>
+          <p class="pd-quote-d">{{ t('product.digital.note') }}</p>
+        </div>
+        @endif
+
         @if ($quote)
         {{-- Custom size: no automatic price — the buyer asks for an estimate. --}}
         <div class="pd-quote">
@@ -416,6 +424,9 @@
             <div class="row"><div class="k">{{ $row['name'] }}</div><div class="v">
               @if (! empty($row['url']))
                 <a class="pd-spec-link" href="{{ $row['url'] }}" target="_blank" rel="noopener noreferrer">{{ $row['value'] }} ↗</a>
+              @elseif (! empty($row['material']))
+                {{-- TZ «Kataloq — yekun» §8: every product in this material, across classes. --}}
+                <a class="pd-spec-link" href="{{ $row['material'] }}" title="{{ t('product.material_link') }}">{{ $row['value'] }}</a>
               @else
                 {{ $row['value'] }}
               @endif

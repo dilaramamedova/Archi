@@ -935,9 +935,10 @@ return [
     // Old classes the cards replace: the moved products get the old class as «Hissə» / «Tip».
     'merge' => [
         'perdeler-ucun-luversler-ve-halqalar' => ['into' => 'perde-asilma-ve-montaj-hisseleri', 'set' => ['kart-tx06-1-hisse' => 'halqa']],
-        'interyer-dekoru-panno-guzguler-vazalar-isiq-dekoru' => ['into' => 'dekorativ-fiqurlar-ve-esyalar', 'set' => ['kart-tx15-2-tip' => 'dekorativ-obyekt']],
-        // Lamps belong to the Elektrik section; the old link goes to «Masa lampaları» (TZ 02.12.2026 §4).
-        'dekorativ-isiqlandirma-cihazi-masa-lampasidoseme-lampasidivar-lampasi' => 'masa-lampalari',
+        // TZ «Kataloq — yekun» §5: the old links go to «Dekorativ güzgülər» (205) and to
+        // «Divar işıqlandırıcıları və bralar» (359, Elektrik); before: fiqurlar / masa lampaları.
+        'interyer-dekoru-panno-guzguler-vazalar-isiq-dekoru' => 'dekorativ-guzguler',
+        'dekorativ-isiqlandirma-cihazi-masa-lampasidoseme-lampasidivar-lampasi' => 'divar-isiqlandiricilari-ve-bralar',
     ],
     'retire_groups' => [
         'perdelik-ve-uzluk-parcalar', 'jaluzler-rulon-ve-roma-sistemleri', 'karnizler-ve-motorlasdirma', 'xalcalar',

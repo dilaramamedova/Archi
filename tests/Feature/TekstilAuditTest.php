@@ -33,7 +33,7 @@ class TekstilAuditTest extends TestCase
         SubCategory::create(['category_id' => $old->id, 'slug' => 'dekorativ-isiqlandirma-cihazi-masa-lampasidoseme-lampasidivar-lampasi', 'name' => ['az' => 'Lampa'], 'is_active' => true]);
         $light = Category::create(['parent_id' => Category::create(['name' => ['az' => 'Elektrik'], 'slug' => 'elektrik-x', 'is_active' => true])->id,
             'name' => ['az' => 'İşıqlandırma'], 'slug' => 'isiqlandirma-x', 'is_active' => true]);
-        SubCategory::create(['category_id' => $light->id, 'slug' => 'masa-lampalari', 'name' => ['az' => 'Masa lampaları'], 'is_active' => true]);
+        SubCategory::create(['category_id' => $light->id, 'slug' => 'divar-isiqlandiricilari-ve-bralar', 'name' => ['az' => 'Divar işıqlandırıcıları və bralar'], 'is_active' => true]);
 
         app(CardImporter::class)->importFile('tekstil');
     }
@@ -107,8 +107,8 @@ class TekstilAuditTest extends TestCase
 
     public function test_the_closed_lamp_class_points_at_elektrik(): void
     {
-        $this->assertSame('masa-lampalari', SubCategory::where('slug', 'dekorativ-isiqlandirma-cihazi-masa-lampasidoseme-lampasidivar-lampasi')->first()->card_settings['merged_into']);
+        $this->assertSame('divar-isiqlandiricilari-ve-bralar', SubCategory::where('slug', 'dekorativ-isiqlandirma-cihazi-masa-lampasidoseme-lampasidivar-lampasi')->first()->card_settings['merged_into']);
         $this->get('/catalog?class=dekorativ-isiqlandirma-cihazi-masa-lampasidoseme-lampasidivar-lampasi')
-            ->assertStatus(301)->assertRedirect(route('catalog', ['class' => 'masa-lampalari']));
+            ->assertStatus(301)->assertRedirect(route('catalog', ['class' => 'divar-isiqlandiricilari-ve-bralar']));
     }
 }

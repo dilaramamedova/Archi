@@ -77,8 +77,11 @@ class MebelCardTest extends TestCase
         $groups = Category::where('parent_id', $section->id)->where('is_active', true)->orderBy('sort_order')->get();
         $cards = SubCategory::whereIn('category_id', $groups->pluck('id'))->where('card_enabled', true)->where('is_active', true)->get();
 
-        $this->assertSame(64, $cards->count());
-        $this->assertSame(27, $groups->filter(fn ($g) => $cards->contains('category_id', $g->id))->count());
+        // 64 cards in 27 groups; «Bağ və açıq məkan mebeli» (M15_1 / M15_2) was switched off
+        // on prod and stays off (TZ «Kataloq — yekun» §0).
+        $this->assertSame(62, $cards->count());
+        $this->assertSame(26, $groups->filter(fn ($g) => $cards->contains('category_id', $g->id))->count());
+        $this->assertSame(2, SubCategory::whereIn('slug', ['bag-masalari-ve-oturacaqlari', 'sezlonqlar-ve-bag-mebel-destleri'])->where('card_enabled', true)->where('is_active', false)->count());
         // Furniture first (0–14), then hardware (15–26).
         $this->assertSame('divanlar', $groups->first()->slug);
         $this->assertSame(15, $groups->firstWhere('slug', 'mebel-tutacaqlari')->sort_order);
@@ -96,7 +99,7 @@ class MebelCardTest extends TestCase
         // Re-import in the same order changes nothing.
         app(CardImporter::class)->importFile('mebel_furnitura');
         app(CardImporter::class)->importFile('mebel');
-        $this->assertSame(64, SubCategory::where('card_enabled', true)->where('is_active', true)->count());
+        $this->assertSame(62, SubCategory::where('card_enabled', true)->where('is_active', true)->count());
     }
 
     public function test_a_mattress_sells_by_the_piece_and_needs_its_firmness(): void

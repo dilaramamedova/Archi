@@ -34,6 +34,54 @@ class SubCategory extends Model
         });
     }
 
+    /**
+     * Where a switched-off class's old links go (TZ «Kataloq — yekun» §5): a class
+     * (`card_settings.merged_into`, its products move there too) or a group
+     * (`card_settings.redirect_group`, links only). Null: the nearest live parent.
+     *
+     * @return array{type: 'class'|'group', slug: string}|null
+     */
+    public function redirectTarget(): ?array
+    {
+        $settings = $this->card_settings ?? [];
+
+        return match (true) {
+            is_string($settings['merged_into'] ?? null) => ['type' => 'class', 'slug' => $settings['merged_into']],
+            is_string($settings['redirect_group'] ?? null) => ['type' => 'group', 'slug' => $settings['redirect_group']],
+            default => null,
+        };
+    }
+
+    /** Set (or clear) the redirect target; the rest of the card settings stays. */
+    public function setRedirectTarget(?string $type, ?string $slug): void
+    {
+        $settings = $this->card_settings ?? [];
+        unset($settings['merged_into'], $settings['redirect_group']);
+        if ($slug !== null && $slug !== '') {
+            $settings[$type === 'group' ? 'redirect_group' : 'merged_into'] = $slug;
+        }
+        $this->card_settings = $settings === [] ? null : $settings;
+    }
+
+    /**
+     * A switched-off class with a class target hands its products over (§5: «məhsullar
+     * avtomatik köçsün»). Returns how many moved.
+     */
+    public function moveProductsToRedirectTarget(): int
+    {
+        $target = $this->redirectTarget();
+        if ($this->is_active || ($target['type'] ?? null) !== 'class') {
+            return 0;
+        }
+        $into = self::query()->where('slug', $target['slug'])->where('is_active', true)->first();
+        if (! $into || $into->id === $this->id) {
+            return 0;
+        }
+
+        return Product::query()->where('sub_category_id', $this->id)
+            ->update(['sub_category_id' => $into->id, 'category_id' => $into->category_id]);
+    }
+
     public function category(): BelongsTo
     {
         return $this->belongsTo(Category::class);

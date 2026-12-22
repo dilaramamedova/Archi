@@ -22,6 +22,7 @@
   // saved into products.category_id) → Sinif (product classes, sub_category_id).
   $subCategories ??= collect();
   $groups ??= collect();
+  $classSearch ??= [];
   $comboData = [
       'brands' => $brands->map(fn ($b) => ['id' => $b->id, 'name' => (string) $b->name])->values(),
       'sections' => $categories->map(fn ($c) => ['id' => $c->id, 'name' => (string) $c->name])->values(),
@@ -30,6 +31,8 @@
       ])->values(),
       'classes' => $subCategories->map(fn ($s) => [
           'id' => $s->id, 'group_id' => $s->category_id, 'name' => (string) $s->name,
+          // «Sinfi axtar» (TZ «Kataloq — yekun» §9): path, synonyms and materials, lower-cased.
+          'q' => $classSearch[$s->id] ?? mb_strtolower((string) $s->name),
       ])->values(),
   ];
 
@@ -131,6 +134,15 @@
          products.category_id stores; the section id rides along so the backend can
          verify the chain. --}}
     <x-cabinet.card gap="gap-4" :title="$tOr('product-card.section.category', 'Kateqoriya')" class="overflow-visible!">
+      {{-- «Sinfi axtar»: «tezgah», «akril», «kamin», «moyka» → the class with its full
+           path; a pick fills the three levels below (TZ «Kataloq — yekun» §9). --}}
+      <x-cabinet.field full class="overflow-visible!" :label="t('business-product-edit.class_search.label')" for="pClassSearch">
+        <div class="relative w-full" data-class-search data-l-empty="{{ t('business-product-edit.class_search.empty') }}">
+          <input type="search" id="pClassSearch" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="pClassSearchList"
+                 placeholder="{{ t('business-product-edit.class_search.placeholder') }}" class="{{ $comboInputCls }}">
+          <ul id="pClassSearchList" data-class-search-list class="{{ $comboListCls }}"></ul>
+        </div>
+      </x-cabinet.field>
       <div class="cab-field-row overflow-visible!">
         <x-cabinet.field class="overflow-visible!" :label="$tOr('product-form-attrs.cascade.section', 'Bölmə') . ' *'" for="pSection">
           <div class="relative w-full" data-combo="section"

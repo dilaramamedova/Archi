@@ -788,10 +788,8 @@ $data = [
                     $measure,
                 ], $madeToOrder),
                 'mebel-tezgahlari' => $card('F12_2', $n('Mebel tezgahları', 'Столешницы', 'Worktops'), ['piece', 'lm', 'm2'], [
-                    $f('F12_2', 'material', $n('Material', 'Материал', 'Material'), 'dropdown', ['required' => true, 'filter' => true, 'options' => [...$opts([
-                        ['Laminatlı plitə', 'laminatli-plite'], ['Kompakt HPL', 'kompakt-hpl'], ['Massiv ağac', 'massiv-agac'], ['Akril daş', 'akril-das'],
-                        ['Kvars kompozit', 'kvars-kompozit'], ['Təbii daş', 'tebii-das'], ['Keramika', 'keramika'], ['Paslanmayan polad', 'paslanmayan-polad'],
-                    ]), $other()]] + $hint('Yalnız hazır tezgah; xam daş və plitə burada deyil.', 'Только готовая столешница; необработанный камень и плиты — не здесь.', 'Finished worktops only; raw stone and slabs go elsewhere.')),
+                    // TZ «Kataloq — yekun» §8: the shared material dictionary (/catalog?material=…).
+                    \App\Support\MaterialCatalog::field('tezgah-materiali', ['required' => true, 'filter' => true] + $hint('Yalnız hazır tezgah; xam daş və plitə burada deyil.', 'Только готовая столешница; необработанный камень и плиты — не здесь.', 'Finished worktops only; raw stone and slabs go elsewhere.')),
                     $length() + $hint('Metrlə satılırsa — plitənin maksimum uzunluğu.', 'При продаже метрами — максимальная длина плиты.', 'If sold by the metre, the maximum slab length.'),
                     $depth() + ['filter' => true],
                     $thick() + ['filter' => true],

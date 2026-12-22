@@ -241,6 +241,8 @@ class ProductResource extends Resource
                             'pack' => 'Paket',
                             'pallet' => 'Palet',
                             'sheet' => 'Vərəq',
+                            'm3' => 'm³',
+                            'ton' => 'Ton',
                         ])
                         ->default('piece')
                         ->visible(fn (callable $get): bool => ! CardForm::isCard($get)),

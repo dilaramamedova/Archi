@@ -67,7 +67,7 @@ class TranslationsSeeder extends Seeder
         }
 
         // Pre-launch QA (16.12.2026) copy; the last files win.
-        foreach (['qa_main_translations', 'qa_auth_translations', 'qa_specialists_translations', 'qa_seller_translations'] as $file) {
+        foreach (['qa_main_translations', 'qa_auth_translations', 'qa_specialists_translations', 'qa_seller_translations', 'yekun_translations'] as $file) {
             if (is_file($path = database_path("seeders/data/{$file}.php"))) {
                 foreach (require $path as $group => $items) {
                     $groups[$group] = array_merge($groups[$group] ?? [], $items);

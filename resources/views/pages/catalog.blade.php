@@ -424,6 +424,15 @@
          pagination became a third column and rendered beside the cards instead of
          under them. --}}
     <div class="cat-main">
+    {{-- TZ «Kataloq — yekun» §6.1: the section's groups / the group's classes, shown even
+         when nothing is on sale yet, so the structure is visible to buyers and sellers. --}}
+    @if ($tiles->isNotEmpty() && ! request()->filled('q'))
+      <nav class="cat-tiles" aria-label="{{ t($selectedGroup ? 'catalog.tiles.classes' : 'catalog.tiles.groups') }}">
+        @foreach ($tiles as $tile)
+          <a class="cat-tile" href="{{ $tile['href'] }}"><span class="t">{{ $tile['name'] }}</span><span class="n">{{ $tile['count'] }}</span></a>
+        @endforeach
+      </nav>
+    @endif
     <div class="cat-grid" id="catGrid">
       @forelse ($products as $product)
         <x-pcard
@@ -441,7 +450,9 @@
             data-rate="{{ $product->averageRating }}"
             data-cat="{{ $product->category?->slug }}" />
       @empty
-        <p class="cat-empty">{{ t('catalog.empty') }}</p>
+        {{-- An empty section / group / class with nothing filtered: not «no match» — nothing yet. --}}
+        @php $unfiltered = $classifierNode && collect(request()->except(['section', 'group', 'class', 'sort', 'page']))->filter(fn ($v) => $v !== null && $v !== '' && $v !== [])->isEmpty(); @endphp
+        <p class="cat-empty">{{ ! $unfiltered ? t('catalog.empty') : ($tiles->isNotEmpty() ? t('catalog.empty_section') : t('catalog.empty_class')) }}</p>
       @endforelse
     </div>
 

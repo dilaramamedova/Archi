@@ -33,7 +33,7 @@ final class CardSchema
     public const SALE_UNIT = 'unit';
 
     /** Every unit a SALE_UNIT class may offer. */
-    public const SALE_UNITS = ['piece', 'lm', 'pack', 'set', 'pair', 'roll', 'm2', 'sheet', 'kg', 'litre'];
+    public const SALE_UNITS = ['piece', 'lm', 'pack', 'set', 'pair', 'roll', 'm2', 'sheet', 'kg', 'litre', 'm3', 'ton'];
 
     /** The «Başqa ölçü» choice of an open size list (`rules.open`): the size is typed. */
     public const OTHER_SIZE = '__other__';
@@ -95,6 +95,8 @@ final class CardSchema
                 'on_order_when' => $settings['on_order_when'] ?? null,
                 // SALE_AREA cut from a roll: by the running metre (lm) or by m².
                 'cut_unit' => $settings['cut_unit'] ?? 'lm',
+                // TZ «Kataloq — yekun» §7: house plans — files / a link after payment.
+                'digital' => (bool) ($settings['digital'] ?? false),
             ],
             'country_required' => (bool) ($settings['country_required'] ?? true),
             'fields' => $subCategory->attributes

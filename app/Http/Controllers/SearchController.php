@@ -8,6 +8,7 @@ use App\Models\Product;
 use App\Models\SpecialistProfile;
 use App\Models\SubCategory;
 use App\Services\SearchService;
+use App\Support\MaterialCatalog;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
@@ -29,6 +30,7 @@ class SearchController extends Controller
         $masters = collect();
         $posts = collect();
         $classSuggestions = collect();
+        $materialSuggestions = collect();
         $productCount = 0;
         $masterCount = 0;
         $postCount = 0;
@@ -54,9 +56,13 @@ class SearchController extends Controller
             // "kvars vinil" resolves through search_synonyms to a product class
             // that simply has no listings yet. Instead of a bare "no results"
             // page, offer the class (and its section) in the catalog.
-            if ($productCount === 0) {
-                $classSuggestions = $this->classSuggestions($searchTerm);
-            }
+            // TZ «Kataloq — yekun» §10: a synonym («kamin», «perforator», «moyka») also
+            // leads to its classes when products were found.
+            $classSuggestions = $this->classSuggestions($searchTerm);
+            // …and a material («akril daş», «кварц») to its cross-class page (§8).
+            $materialSuggestions = collect(SearchService::materialSuggestions($searchTerm))->take(2)
+                ->map(fn (string $slug) => ['slug' => $slug, 'name' => MaterialCatalog::name($slug)])
+                ->filter(fn (array $m) => $m['name'] !== null)->values();
         }
 
         // Masters -- fetch when showing "all" or "usta" tab
@@ -103,6 +109,7 @@ class SearchController extends Controller
             'masters',
             'posts',
             'classSuggestions',
+            'materialSuggestions',
             'productCount',
             'masterCount',
             'postCount',

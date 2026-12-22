@@ -73,17 +73,26 @@
          through the classifier (class name or a seeded search synonym) but the
          class has no listings yet, so route the buyer into the catalog instead
          of leaving a dead end (classifier sheet 8, rec. R7). --}}
-    @if ($classSuggestions->isNotEmpty())
+    @if ($classSuggestions->isNotEmpty() || $materialSuggestions->isNotEmpty())
     <div class="flex flex-col gap-6 [&[hidden]]:hidden" data-sec="prod" @if ($tab !== 'all' && $tab !== 'prod') hidden @endif>
       <div class="sr-suggest">
-        <p class="sr-suggest-title">{{ t('search.suggest.title') }}</p>
-        <p class="sr-suggest-desc">{{ t('search.suggest.desc', ['query' => $displayQuery]) }}</p>
+        {{-- No products: «did you mean this class?»; with products, the classes and
+             materials the query names are a shortcut (TZ «Kataloq — yekun» §10). --}}
+        @if ($productCount === 0)
+          <p class="sr-suggest-title">{{ t('search.suggest.title') }}</p>
+          <p class="sr-suggest-desc">{{ t('search.suggest.desc', ['query' => $displayQuery]) }}</p>
+        @else
+          <p class="sr-suggest-title">{{ t('search.suggest.classes') }}</p>
+        @endif
         <div class="flex flex-wrap gap-2">
+          @foreach ($materialSuggestions as $material)
+            <a class="sr-tab" href="{{ route('catalog', ['material' => $material['slug']]) }}">{{ t('search.suggest.material', ['name' => $material['name']]) }}</a>
+          @endforeach
           @foreach ($classSuggestions as $class)
             <a class="sr-tab" href="{{ route('catalog', ['class' => $class->slug]) }}">{{ $class->name }}</a>
           @endforeach
         </div>
-        @php $suggestSection = $classSuggestions->first()->category?->parent; @endphp
+        @php $suggestSection = $classSuggestions->first()?->category?->parent; @endphp
         @if ($suggestSection)
           <a class="sr-more self-start" href="{{ route('catalog', ['section' => $suggestSection->slug]) }}">{{ t('search.suggest.section', ['name' => $suggestSection->name]) }}</a>
         @endif

@@ -10,8 +10,16 @@ qurulduğunun xəritəsidir. İlk bölmə: **Döşəmə örtükləri** (D01–D1
 
 - Kart **məlumatdır, kod deyil.** Hər bölmənin kartları bir PHP faylındadır:
   `database/seeders/data/product_cards/<bölmə>.php`. Fayl
-  `php artisan product-cards:import <bölmə>` ilə bazaya yüklənir (təkrar işlətmək
-  təhlükəsizdir — faylı dəyişib yenidən işlədin).
+  `php artisan product-cards:import <bölmə>` ilə bazaya yüklənir. **Qorunan rejim**
+  (22.12.2026, TZ «Kataloq — yekun» §2): komanda admində edilən dəyişiklikləri geri
+  qaytarmır — yalnız yeni sahələri / variantları əlavə edir, fərqləri hesabatda
+  göstərir («! … kept»). `--dry-run` heç nə yazmadan hesabatı verir, `--force` köhnə
+  kimi faylı tam tətbiq edir. Hər sinfin `card_settings.imported`-ı son importun
+  izidir (sahə → barmaq izi): admin toxunmadığı sahə fayl dəyişəndə yenilənir, toxunduğu
+  saxlanılır, sildiyi geri əlavə olunmur. İzi olmayan köhnə kart üçün fayl özü baza
+  götürülür; həmin importda yeni olan sahələr `->fresh([...])` ilə verilir. Kartı
+  olmayan sinif (switch off, iz yoxdur) ilk kartını tam alır. Miqrasiyalar, testlər və
+  seeder importu köhnə (qorunmasız) rejimdə çağırır.
 - Parametrlər mövcud `attributes` / `attribute_options` / `attribute_sub_category`
   cədvəllərindədir; kartın davranışı pivot və option sütunlarına yazılır.
 - `sub_categories.card_enabled = true` olan sinifdə məhsul **həm saytda (satıcı forması),
@@ -655,3 +663,24 @@ Mənbə: `TZ_Tamamlayici_mehsullar_04.12.2026.docx`.
 - **Sinifləri.** 9 sifarişli mebel sinfi bu ixtisasa bağlanıb (miqrasiya 2026_12_07_100100).
 
 **Otaq bitkiləri.** Yeni kart T15_7 Tekstil → İnteryer dekoru qrupundadır, «Süni bitkilər» sinfinin yanında.
+
+## Kataloq — yekun (22.12.2026)
+
+TZ «Kataloq — yekun» (16.12.2026). Fayllar: `catalog_yekun_tree.php` (prod admində
+yaradılan 2 bölmə, qruplar, 535–594 + 529–533 sinifləri — `CatalogTree::ensure` yalnız
+çatışmayanı yaradır), `product_cards/yekun.php` (66 kart, `parts` formatı, Y529–Y594 +
+Y068), `material_dictionary.php` (26 material), `yekun_synonyms.php` (axtarış sinonimləri),
+`yekun_translations.php`. Miqrasiyalar `2026_12_22_100000/120000/130000`.
+
+- **Material lüğəti** (`App\Support\MaterialCatalog`): 8 sinfin öz material atributu
+  (`tezgah-materiali`, `onluk-materiali`, `eluzyuyan-materiali`, `canaq-materiali`,
+  `vanna-materiali`, `dus-altligi-materiali`, `pencere-altligi-materiali`; `slab-materiali`
+  slab sinfi yaranana qədər bağlanmayıb) eyni slug-lu variantlarla. Köhnə «Material»
+  sahələri çıxarılıb, cavablar köçürülüb. `/catalog?material=<slug>` — siniflərarası səhifə;
+  məhsul kartında material dəyəri ora linkdir.
+- **Yönləndirmə**: söndürülmüş sinfin `card_settings.merged_into` (sinif, məhsullar da köçür)
+  və ya `redirect_group` (qrup, yalnız link). Admində sinif söndürüləndə «Yönləndirmə hədəfi».
+- **Qiymət sorğusu**: `quote_when: {all: []}` — şərt həmişə doğrudur (553, 556, 591–593).
+  `digital: true` (594) — məhsul səhifəsində «Rəqəmsal məhsul» qeydi.
+- Satıcı formasında «Sinfi axtar»: sinfin adları, yolu, `search_synonyms` və material
+  sözləri (`BusinessProductController::formCatalog`); passiv bölmə/qrupun sinifləri gizlidir.

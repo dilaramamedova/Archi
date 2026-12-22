@@ -24,6 +24,14 @@ class SellController extends Controller
             return $guard;
         }
 
+        // TZ «Kataloq — yekun» §9: a seller posts through the cabinet form — the full
+        // catalog with class search and the card's parameters; this page only knew the
+        // old sections. A guest lands there after login / registration.
+        if ($request->user()) {
+            return redirect()->route('business.products.create');
+        }
+        $request->session()->put('url.intended', route('business.products.create'));
+
         // Pull top-level product categories from the database for the category dropdown.
         // Fall back to the hardcoded translation keys if no categories exist yet.
         $dbCategories = Category::roots()->active()->ordered()->get();

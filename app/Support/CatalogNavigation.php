@@ -35,6 +35,13 @@ class CatalogNavigation
     ];
 
     /**
+     * Sections outside the five clusters (TZ «Kataloq — yekun» §6: «Alətlər və
+     * avadanlıq», «Hazır evlər və layihələr», sort 20/21) — a sixth block, so a new
+     * section never drops out of the rail and the mega panel.
+     */
+    public const MORE = 'clusters.more';
+
+    /**
      * Active root sections with their active groups — the shape every cluster
      * consumer needs.
      */
@@ -57,13 +64,17 @@ class CatalogNavigation
      */
     public static function clusters(Collection $sections): Collection
     {
-        return collect(self::CLUSTERS)
+        $clusters = collect(self::CLUSTERS)
             ->map(fn (array $orders, string $key) => [
                 'key' => $key,
                 'label' => self::label($key),
                 'sections' => $sections->filter(fn ($s) => in_array((int) $s->sort_order, $orders, true))->values(),
             ])
             ->values();
+
+        $more = $sections->filter(fn ($s) => self::clusterKeyFor((int) $s->sort_order) === self::MORE)->values();
+
+        return $more->isEmpty() ? $clusters : $clusters->push(['key' => self::MORE, 'label' => self::label(self::MORE), 'sections' => $more]);
     }
 
     /**
@@ -88,7 +99,7 @@ class CatalogNavigation
         // slug => sort_order for the live sections (one query for the whole menu)
         $orderBySlug = Category::roots()->active()->ordered()->pluck('sort_order', 'slug');
 
-        $buckets = array_fill_keys(array_keys(self::CLUSTERS), []);
+        $buckets = array_fill_keys([...array_keys(self::CLUSTERS), self::MORE], []);
         $ungrouped = [];
 
         foreach ($items as $item) {
@@ -211,7 +222,7 @@ class CatalogNavigation
         });
     }
 
-    private static function clusterKeyFor(int $sortOrder): ?string
+    private static function clusterKeyFor(int $sortOrder): string
     {
         foreach (self::CLUSTERS as $key => $orders) {
             if (in_array($sortOrder, $orders, true)) {
@@ -219,7 +230,7 @@ class CatalogNavigation
             }
         }
 
-        return null;
+        return self::MORE;
     }
 
     private static function label(string $key): string

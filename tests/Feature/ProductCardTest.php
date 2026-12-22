@@ -51,6 +51,9 @@ class ProductCardTest extends TestCase
         $this->section = Category::create(['name' => ['az' => 'Döşəmələr'], 'slug' => 'dosemeler', 'is_active' => true]);
 
         app(CardImporter::class)->importFile('doseme');
+        // Switched off on prod (TZ «Kataloq — yekun» §0), but its card is still the
+        // one with option-dependent answers these tests need.
+        SubCategory::where('slug', 'terras-lovhesi-dpk')->update(['is_active' => true]);
     }
 
     // ── helpers ─────────────────────────────────────────────────────────────

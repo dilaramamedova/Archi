@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources;
 
+use App\Filament\Support\NameSlug;
 use App\Filament\Resources\ApplicationResource\Pages;
 use App\Models\Application;
 use Filament\Actions;
@@ -32,15 +33,7 @@ class ApplicationResource extends Resource
                     ->required()
                     ->translatable()
                     ->live(onBlur: true)
-                    ->afterStateUpdated(function ($state, callable $set, $record) {
-                        if (! $record) {
-                            $value = $state;
-                            while (is_array($value)) {
-                                $value = $value['az'] ?? reset($value) ?: '';
-                            }
-                            $set('slug', \Illuminate\Support\Str::slug((string) $value));
-                        }
-                    }),
+                    ->afterStateUpdated(NameSlug::sync()),
 
                 Forms\Components\TextInput::make('slug')
                     ->label('Slug')

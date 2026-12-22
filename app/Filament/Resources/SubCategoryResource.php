@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources;
 
+use App\Filament\Support\NameSlug;
 use App\Filament\Resources\SubCategoryResource\Pages;
 use App\Filament\Resources\SubCategoryResource\RelationManagers\AttributesRelationManager;
 use App\Filament\Resources\SubCategoryResource\RelationManagers\ComplementsRelationManager;
@@ -50,15 +51,7 @@ class SubCategoryResource extends Resource
                     ->required()
                     ->translatable()
                     ->live(onBlur: true)
-                    ->afterStateUpdated(function ($state, callable $set, $record) {
-                        if (! $record) {
-                            $value = $state;
-                            while (is_array($value)) {
-                                $value = $value['az'] ?? reset($value) ?: '';
-                            }
-                            $set('slug', \Illuminate\Support\Str::slug((string) $value));
-                        }
-                    }),
+                    ->afterStateUpdated(NameSlug::sync()),
 
                 Forms\Components\TextInput::make('slug')
                     ->label('Slug')
@@ -101,7 +94,19 @@ class SubCategoryResource extends Resource
 
                 Forms\Components\Toggle::make('is_active')
                     ->label('Aktiv')
+                    ->live()
                     ->default(true),
+
+                // TZ «Kataloq — yekun» §5: a switched-off class sends its old links
+                // (/catalog?class=…) to another class or group with a 301; a class target
+                // also takes over its products on save.
+                Forms\Components\Select::make('redirect_to')
+                    ->label('Yönləndirmə hədəfi')
+                    ->options(fn (?SubCategory $record): array => static::redirectOptions($record))
+                    ->searchable()
+                    ->placeholder('Yoxdur — ən yaxın aktiv qrupa / bölməyə gedir')
+                    ->helperText('Sinif söndürüləndə köhnə linklər 301 ilə bura yönləndirilir. Hədəf sinifdirsə, bu sinfin məhsulları da yadda saxlananda ora köçür.')
+                    ->visible(fn (callable $get, string $operation): bool => $operation === 'edit' && ! $get('is_active')),
 
                 // Category card (docs/product-cards.md): this class's products are
                 // added with its own parameter form, on the site and here.
@@ -154,6 +159,26 @@ class SubCategoryResource extends Resource
                 Actions\DeleteAction::make(),
             ])
             ->bulkActions([Actions\DeleteBulkAction::make()]);
+    }
+
+    /**
+     * Active classes («Bölmə → Qrup → Sinif») and groups («Bölmə → Qrup»), keyed
+     * `class:<slug>` / `group:<slug>`.
+     *
+     * @return array<string, array<string, string>>
+     */
+    public static function redirectOptions(?SubCategory $record): array
+    {
+        $classes = SubCategory::query()->where('is_active', true)
+            ->when($record, fn (Builder $q) => $q->whereKeyNot($record->id))
+            ->with('category.parent')->get()
+            ->mapWithKeys(fn (SubCategory $c) => ['class:'.$c->slug => trim(($c->category?->parent?->name ? $c->category->parent->name.' → ' : '').($c->category?->name ? $c->category->name.' → ' : '').$c->name)])
+            ->sort()->all();
+        $groups = Category::query()->where('is_active', true)->whereNotNull('parent_id')->with('parent')->get()
+            ->mapWithKeys(fn (Category $g) => ['group:'.$g->slug => trim(($g->parent?->name ? $g->parent->name.' → ' : '').$g->name)])
+            ->sort()->all();
+
+        return ['Siniflər' => $classes, 'Qruplar (yalnız link)' => $groups];
     }
 
     public static function getRelations(): array

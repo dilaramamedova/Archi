@@ -45,8 +45,9 @@ class SellGuardTest extends TestCase
     {
         $this->get('/sell')->assertOk();
 
+        // A seller posts through the cabinet form (TZ «Kataloq — yekun» §9).
         $seller = User::factory()->seller()->create();
-        $this->actingAs($seller)->get('/sell')->assertOk();
+        $this->actingAs($seller)->get('/sell')->assertRedirect(route('business.products.create'));
     }
 
     public function test_flash_error_is_localized(): void

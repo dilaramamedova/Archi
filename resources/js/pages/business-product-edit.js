@@ -139,6 +139,8 @@ function combobox(root, { options = [], allowCreate = false, onPick = null } = {
   return {
     setOptions(next) { opts = next.slice(); },
     clear() { input.value = ''; idInput.value = ''; if (newInput) newInput.value = ''; lastValid = { id: '', name: '' }; },
+    // A pick made from outside (the class search): cascades like a click.
+    pick(o) { choose(o); },
     get id() { return idInput.value; },
   };
 }
@@ -551,6 +553,75 @@ export default function () {
   if (classCombo) {
     classCombo.setOptions(classesFor(groupCombo?.id ?? ''));
     if (classCombo.id) classForm.load(classCombo.id, true);
+  }
+
+  // ─── «Sinfi axtar» (TZ «Kataloq — yekun» §9) ───
+  // Matches the class's names, path, search synonyms and materials (all lower-cased
+  // server-side, `q`); every word typed must occur. A pick fills Bölmə → Qrup → Sinif.
+  const searchRoot = form.querySelector('[data-class-search]');
+  if (searchRoot && sectionCombo && groupCombo && classCombo) {
+    const searchInput = searchRoot.querySelector('input');
+    const searchList = searchRoot.querySelector('[data-class-search-list]');
+    const fold = (s) => String(s).toLocaleLowerCase('az')
+      .replace(/ə/g, 'e').replace(/ı/g, 'i').replace(/ö/g, 'o').replace(/ü/g, 'u')
+      .replace(/ç/g, 'c').replace(/ş/g, 's').replace(/ğ/g, 'g');
+    const groupById = new Map(allGroups.map((g) => [String(g.id), g]));
+    const sectionById = new Map((comboData.sections || []).map((s) => [String(s.id), s]));
+    const index = allClasses.map((c) => {
+      const group = groupById.get(String(c.group_id));
+      const section = group ? sectionById.get(String(group.parent_id)) : null;
+      return { c, group, section, path: [section?.name, group?.name, c.name].filter(Boolean).join(' → '), hay: fold(c.q || c.name) };
+    }).filter((e) => e.group && e.section);
+    let shown = [];
+    let cursor = -1;
+
+    const closeSearch = () => { searchList.classList.add('hidden'); searchInput.setAttribute('aria-expanded', 'false'); cursor = -1; };
+    const pickEntry = (e) => {
+      sectionCombo.pick(e.section);
+      groupCombo.pick(e.group);
+      classCombo.pick(e.c);
+      searchInput.value = '';
+      closeSearch();
+    };
+    const renderSearch = () => {
+      const words = fold(searchInput.value).split(/\s+/).filter((w) => w.length >= 2);
+      searchList.innerHTML = '';
+      if (!words.length) { closeSearch(); return; }
+      shown = index.filter((e) => words.every((w) => e.hay.includes(w)))
+        // a hit in the class name itself first
+        .sort((a, b) => Number(words.some((w) => fold(b.c.name).includes(w))) - Number(words.some((w) => fold(a.c.name).includes(w))))
+        .slice(0, 12);
+      shown.forEach((e, i) => {
+        const li = document.createElement('li');
+        li.className = 'cursor-pointer px-3.5 py-2 text-sm text-ink hover:bg-gray-soft2' + (i === cursor ? ' bg-gray-soft2' : '');
+        li.textContent = e.path;
+        li.addEventListener('mousedown', (ev) => { ev.preventDefault(); pickEntry(e); });
+        searchList.appendChild(li);
+      });
+      if (!shown.length) {
+        const li = document.createElement('li');
+        li.className = 'px-3.5 py-2 text-sm text-black/40';
+        li.textContent = searchRoot.dataset.lEmpty || '—';
+        searchList.appendChild(li);
+      }
+      searchList.classList.remove('hidden');
+      searchInput.setAttribute('aria-expanded', 'true');
+    };
+    searchInput.addEventListener('input', () => { cursor = -1; renderSearch(); });
+    searchInput.addEventListener('blur', closeSearch);
+    searchInput.addEventListener('keydown', (ev) => {
+      if (ev.key === 'ArrowDown' || ev.key === 'ArrowUp') {
+        ev.preventDefault();
+        cursor = ev.key === 'ArrowDown' ? Math.min(cursor + 1, shown.length - 1) : Math.max(cursor - 1, 0);
+        renderSearch();
+      } else if (ev.key === 'Enter') {
+        ev.preventDefault();
+        const e = shown[cursor] ?? shown[0];
+        if (e) pickEntry(e);
+      } else if (ev.key === 'Escape') {
+        closeSearch();
+      }
+    });
   }
 
   // ─── Key-value attribute rows ("Xüsusiyyət əlavə et") ───

@@ -26,9 +26,11 @@ use App\Services\ProductCard\CardText;
 use App\Services\SearchService;
 use App\Support\IsoCountries;
 use App\Support\ClassifierFields;
+use App\Support\MaterialCatalog;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
@@ -62,7 +64,7 @@ class BusinessProductController extends Controller
      * admin editing a label must not be able to widen what the API accepts.
      * Keep in step with the `business-product-edit.pricing.units` keys.
      */
-    public const UNITS = ['kg', 'litre', 'lm', 'm2', 'pack', 'piece', 'roll', 'set', 'pallet', 'pair', 'sheet'];
+    public const UNITS = ['kg', 'litre', 'lm', 'm2', 'pack', 'piece', 'roll', 'set', 'pallet', 'pair', 'sheet', 'm3', 'ton'];
 
     // ---------------------------------------------------------------- pages
 
@@ -106,16 +108,57 @@ class BusinessProductController extends Controller
         return view('pages.business-profile-products', compact('products', 'categories', 'counts', 'quota'));
     }
 
+    /**
+     * The form's catalog (TZ «Kataloq — yekun» §9): only what is live on the site — a
+     * group of a switched-off section and a class of a switched-off group are left
+     * out — plus, per class, the text «Sinfi axtar» matches: its path, its search
+     * synonyms and the materials of its material attribute («akril» → worktops, basins…).
+     *
+     * @return array{categories: Collection, groups: Collection, subCategories: Collection, classSearch: array<int, string>}
+     */
+    private function formCatalog(): array
+    {
+        $categories = Category::roots()->active()->ordered()->get();
+        $groups = Category::active()->ordered()->whereIn('parent_id', $categories->pluck('id'))->get();
+        $subCategories = SubCategory::active()->ordered()->whereIn('category_id', $groups->pluck('id'))->get();
+
+        $synonyms = DB::table('search_synonyms')->whereIn('sub_category_id', $subCategories->pluck('id'))
+            ->get(['sub_category_id', 'phrase'])->groupBy('sub_category_id');
+        $materialPhrases = (require database_path('seeders/data/yekun_synonyms.php'))['materials'] ?? [];
+        $materialsOf = [];
+        foreach (MaterialCatalog::ATTRIBUTES as [$classSlug, $slugs]) {
+            if ($classSlug !== null) {
+                $materialsOf[$classSlug] = collect($slugs)->flatMap(fn (string $m) => [
+                    ...array_map(fn ($l) => (string) $l, MaterialCatalog::dictionary()[$m] ?? []),
+                    ...($materialPhrases[$m] ?? []),
+                ])->all();
+            }
+        }
+
+        $byId = $groups->keyBy('id');
+        $sections = $categories->keyBy('id');
+        $classSearch = [];
+        foreach ($subCategories as $class) {
+            $group = $byId[$class->category_id] ?? null;
+            $classSearch[$class->id] = mb_strtolower(implode(' | ', array_filter([
+                ...array_values($class->getTranslations('name')),
+                $group?->name, $sections[$group?->parent_id]?->name ?? null,
+                ...($synonyms[$class->id] ?? collect())->pluck('phrase')->all(),
+                ...($materialsOf[$class->slug] ?? []),
+            ])));
+        }
+
+        return compact('categories', 'groups', 'subCategories', 'classSearch');
+    }
+
     public function create(Request $request)
     {
         app()->setLocale(session('locale', config('app.locale')));
 
         return view('pages.business-product-edit', [
             'product' => null,
-            'categories' => Category::roots()->active()->ordered()->get(),
-            'groups' => Category::active()->ordered()->whereNotNull('parent_id')->get(),
+            ...$this->formCatalog(),
             'brands' => Brand::orderBy('name->az')->get(),
-            'subCategories' => SubCategory::active()->ordered()->get(),
             'quota' => $this->productQuota($request->user()),
             'countries' => IsoCountries::options(),
             'cardInitial' => null,
@@ -131,10 +174,8 @@ class BusinessProductController extends Controller
 
         return view('pages.business-product-edit', [
             'product' => $product,
-            'categories' => Category::roots()->active()->ordered()->get(),
-            'groups' => Category::active()->ordered()->whereNotNull('parent_id')->get(),
+            ...$this->formCatalog(),
             'brands' => Brand::orderBy('name->az')->get(),
-            'subCategories' => SubCategory::active()->ordered()->get(),
             // Editing an existing product never consumes quota.
             'quota' => ['limit' => null, 'used' => 0, 'remaining' => null, 'reached' => false],
             // The laminate card in the payload's own shape, for the form to pre-fill.

@@ -260,7 +260,8 @@ return [
                         ['Tezgahüstü', 'tezgahustu'], ['Tezgaha gömülən', 'gomulen'], ['Tezgahaltı', 'tezgahalti'], ['Divardan asılan', 'divardan-asilan'],
                         ['Postamentli', 'postamentli'], ['Sərbəst dayanan', 'serbest'], ['Mebelüstü', 'mebelustu'],
                     ]), 'hint' => $n('Mebelüstü modeldə uyğun mebel seriyasını təsvirdə göstərin.', 'Для модели на мебель укажите серию мебели в описании.', 'For a furniture basin, name the matching furniture series in the description.')]),
-                    ['required' => true, 'filter' => true] + $sanMaterial,
+                    // TZ «Kataloq — yekun» §8: the shared material dictionary (/catalog?material=…).
+                    \App\Support\MaterialCatalog::field('eluzyuyan-materiali', ['required' => true, 'filter' => true]),
                     ...$dims(),
                     ...$look,
                     $f('S02', 'canaq-sayi', $n('Çanaq sayı', 'Число чаш', 'Bowls'), 'dropdown', ['options' => [$a('1', ['slug' => '1']), $a('2', ['slug' => '2']), $other()]]),
@@ -281,9 +282,7 @@ return [
             'name' => $n('Mətbəx çanaqları', 'Кухонные мойки', 'Kitchen sinks'),
             'classes' => [
                 'metbex-canaqlari' => $card('S03', $n('Mətbəx çanaqları', 'Кухонные мойки', 'Kitchen sinks'), $pieceOrSet, [
-                    $f('S03', 'material', $n('Material', 'Материал', 'Material'), 'dropdown', ['filter' => true, 'required' => true, 'options' => [...$opts([
-                        ['Paslanmayan polad', 'paslanmayan-polad'], ['Qranit kompozit', 'qranit-kompozit'], ['Keramika', 'keramika'], ['Mineral kompozit', 'mineral-kompozit'],
-                    ]), $other()]]),
+                    \App\Support\MaterialCatalog::field('canaq-materiali', ['filter' => true, 'required' => true]),
                     $f('S03', 'montaj', $n('Montaj', 'Монтаж', 'Mounting'), 'dropdown', ['filter' => true, 'required' => true, 'options' => $opts([
                         ['Üstdən oturdulan', 'ustden'], ['Tezgahaltı', 'tezgahalti'], ['Tezgahla eyni səviyyədə', 'eyni-seviyye'], ['Tumbaüstü', 'tumbaustu'],
                     ])]),
@@ -479,9 +478,7 @@ return [
             'name' => $n('Vannalar', 'Ванны', 'Bathtubs'),
             'classes' => [
                 'vannalar' => $card('S07', $n('Vannalar', 'Ванны', 'Bathtubs'), $pieceOrSet, [
-                    $f('S07', 'material', $n('Material', 'Материал', 'Material'), 'dropdown', ['filter' => true, 'required' => true, 'options' => [...$opts([
-                        ['Akril', 'akril'], ['Emallı polad', 'emalli-polad'], ['Çuqun', 'cuqun'], ['Mineral kompozit', 'mineral-kompozit'],
-                    ]), $other()]]),
+                    \App\Support\MaterialCatalog::field('vanna-materiali', ['filter' => true, 'required' => true]),
                     $f('S07', 'montaj', $n('Montaj növü', 'Тип монтажа', 'Mounting'), 'dropdown', ['filter' => true, 'required' => true, 'options' => $opts([
                         ['Sərbəst dayanan', 'serbest'], ['Divara bitişik', 'divara'], ['Gömülən', 'gomulen'], ['Künc', 'kunc'],
                     ])]),
@@ -552,9 +549,7 @@ return [
                     ...$guarantee,
                 ]),
                 'dus-altliqlari' => $card('S08_4', $n('Duş altlıqları', 'Душевые поддоны', 'Shower trays'), $pieceOrSet, [
-                    $f('S08_4', 'material', $n('Material', 'Материал', 'Material'), 'dropdown', ['filter' => true, 'required' => true, 'options' => [...$opts([
-                        ['Akril', 'akril'], ['Emallı polad', 'emalli-polad'], ['Keramika', 'keramika'], ['Mineral kompozit', 'mineral-kompozit'],
-                    ]), $other()]]),
+                    \App\Support\MaterialCatalog::field('dus-altligi-materiali', ['filter' => true, 'required' => true]),
                     ...$dims(),
                     $f('S08_4', 'forma', $n('Forma', 'Форма', 'Shape'), 'dropdown', ['filter' => true, 'options' => [...$opts([
                         ['Kvadrat', 'kvadrat'], ['Düzbucaqlı', 'duzbucaqli'], ['Dairəvi künc', 'dairevi-kunc'],

@@ -156,6 +156,20 @@
   .cat-grid .cat-empty[hidden] { @apply hidden; }
   .cat-empty { @apply col-span-full py-16 text-center text-[15px] text-black/50; }
 
+  /* Group / class tiles above the grid (TZ «Kataloq — yekun» §6.1) */
+  .cat-tiles { @apply mb-4 grid grid-cols-4 gap-2 max-[1280px]:grid-cols-3 max-[980px]:grid-cols-2; }
+  .cat-tile  { @apply flex min-h-[56px] items-center justify-between gap-3 rounded-xl border border-black/10 bg-white
+                      px-4 py-3 text-[14px] font-medium leading-snug text-black transition-colors hover:border-black/30; }
+  .cat-tile .n { @apply shrink-0 rounded-full bg-black/5 px-2 py-0.5 text-[12px] font-normal text-black/55; }
+
+  /* Cross-class material page (§8): one block per class */
+  .cat-mat-lead  { @apply mt-2 max-w-[720px] text-[15px] text-black/60; }
+  .cat-mat-block { @apply mt-10; }
+  .cat-mat-head  { @apply mb-4 flex flex-wrap items-baseline justify-between gap-3; }
+  .cat-mat-head h2 { @apply text-[22px] font-semibold text-black; }
+  .cat-mat-head h2 .n { @apply ml-1 text-[15px] font-normal text-black/45; }
+  .cat-mat-more  { @apply text-[14px] font-medium text-black underline underline-offset-4 hover:text-black/60; }
+
   /* ==========================================================================
      MOBILE FILTER SHEET (`.fsheet`)
      The Figma has no mobile frame for the filtered listings. Rendered inline, the

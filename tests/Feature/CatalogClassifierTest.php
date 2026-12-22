@@ -27,7 +27,9 @@ class CatalogClassifierTest extends TestCase
 
     public function test_tree_has_twelve_active_root_sections(): void
     {
-        $this->assertSame(12, Category::roots()->active()->count());
+        // …plus the two the admin added on prod (TZ «Kataloq — yekun», migration 2026_12_22_100000).
+        $this->assertSame(12, Category::roots()->active()->whereNotIn('slug', ['aletler-ve-avadanliq', 'hazir-evler-ve-layiheler'])->count());
+        $this->assertSame(2, Category::roots()->active()->whereIn('slug', ['aletler-ve-avadanliq', 'hazir-evler-ve-layiheler'])->count());
         $this->assertSame(12, Category::roots()->active()->showOnHome()->count());
 
         // Every group hangs off a section, every class off a group.

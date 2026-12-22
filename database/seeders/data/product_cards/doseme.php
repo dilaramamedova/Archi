@@ -217,7 +217,8 @@ $floorCards = [
     // ── D04 ──────────────────────────────────────────────────────────────
     'parket-ve-massiv-taxta' => [
         'code' => 'D04',
-        'name' => $n('Parket və massiv taxta', 'Паркет и массивная доска', 'Parquet and solid wood'),
+        // Renamed in the prod admin (TZ «Kataloq — yekun» §0).
+        'name' => $n('Massiv taxta döşəmə lövhəsi', 'Массивная доска', 'Solid wood flooring'),
         'sale' => 'area',
         'fields' => [
             ['slug' => 'kart-parket-mehsul-novu', 'name' => $n('Məhsul növü', 'Тип товара', 'Product type'), 'type' => 'dropdown', 'required' => true, 'filter' => true, 'options' => [
@@ -700,5 +701,6 @@ return [
 
     // Class 255 duplicates Landşaft's paving card: the admin switched it off; it keeps
     // its card and products, and a re-import leaves it off.
-    'hide_classes' => ['seki-pliteleri-ve-tamet'],
+    // Switched off in the admin (TZ «Kataloq — yekun» §0: 255, 26).
+    'hide_classes' => ['seki-pliteleri-ve-tamet', 'terras-lovhesi-dpk'],
 ];

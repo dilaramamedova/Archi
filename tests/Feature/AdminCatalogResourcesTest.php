@@ -171,7 +171,7 @@ class AdminCatalogResourcesTest extends TestCase
             ->call('create')
             ->assertHasFormErrors(['phrase']);
 
-        $this->assertSame(1, SearchSynonym::count());
+        $this->assertSame(1, SearchSynonym::where('phrase', 'mənzil üçün laminat')->count());
 
         // The rule is scoped: the same phrase in another locale is legitimate.
         Livewire::test(CreateSearchSynonym::class)
@@ -193,7 +193,7 @@ class AdminCatalogResourcesTest extends TestCase
             ->call('create')
             ->assertHasNoFormErrors();
 
-        $this->assertSame(3, SearchSynonym::count());
+        $this->assertSame(3, SearchSynonym::where('phrase', 'mənzil üçün laminat')->count());
 
         // ignoreRecord: re-saving the row itself must not trip its own rule.
         Livewire::test(EditSearchSynonym::class, ['record' => SearchSynonym::first()->getRouteKey()])

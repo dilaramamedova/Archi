@@ -746,6 +746,38 @@ class SearchService
     }
 
     /**
+     * Materials a query names (TZ «Kataloq — yekun» §10: «akril daş», «corian», «кварц»
+     * → akril-das, kvars-aqlomerat): dictionary slugs, the longest matching phrase
+     * first. The phrase list is the `materials` block of yekun_synonyms.php.
+     *
+     * @return list<string>
+     */
+    public static function materialSuggestions(string $query): array
+    {
+        $folded = self::normalizeAzeri(self::lower(trim($query)));
+        if (mb_strlen($folded) < 3) {
+            return [];
+        }
+
+        static $phrases = null;
+        $phrases ??= (require database_path('seeders/data/yekun_synonyms.php'))['materials'] ?? [];
+
+        $hits = [];
+        foreach ($phrases as $slug => $list) {
+            foreach ($list as $phrase) {
+                $p = self::normalizeAzeri(self::lower($phrase));
+                // The query names the material («akril daş tezgah»), or is the start of it («akril da»).
+                if (str_contains($folded, $p) || (mb_strlen($folded) >= 4 && str_starts_with($p, $folded))) {
+                    $hits[$slug] = max($hits[$slug] ?? 0, mb_strlen($p));
+                }
+            }
+        }
+        arsort($hits);
+
+        return array_keys($hits);
+    }
+
+    /**
      * Strip Azerbaijani diacritics to allow fuzzy matching.
      */
     public static function normalizeAzeri(string $text): string

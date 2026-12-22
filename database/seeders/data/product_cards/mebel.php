@@ -1053,6 +1053,9 @@ $data = [
         'mebel-pliteleri-ve-fasadlari', 'korpus-ve-yumsaq-mebel', 'mebel-furniturasi-ve-mexanizmleri', 'metbex-texnikasi-ve-moykalar-kohne',
         'qonaq-otagi', 'yataq-otagi', 'yemek-qrupu',
     ],
+    // Switched off in the admin (TZ «Kataloq — yekun» §0: group 183, classes 527 / 528).
+    'hide_groups' => ['bag-ve-aciq-mekan-mebeli'],
+    'hide_classes' => ['bag-masalari-ve-oturacaqlari', 'sezlonqlar-ve-bag-mebel-destleri'],
 ];
 
 return $data;

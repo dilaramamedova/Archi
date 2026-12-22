@@ -1118,4 +1118,6 @@ return [
     ],
 
     'retire_groups' => ['rozetkalar-ve-acarlar', 'zeif-cereyan-sistemleri-ve-agilli-ev'],
+    // Switched off in the admin (TZ «Kataloq — yekun» §0).
+    'hide_classes' => ['perde-ve-jaluz-muherrikleri', 'perde-avtomatikasi-destleri'],
 ];

@@ -6,6 +6,7 @@ namespace App\Services\ProductCard;
 
 use App\Models\Product;
 use App\Support\IsoCountries;
+use App\Support\MaterialCatalog;
 
 /**
  * What the buyer sees of a card product (TZ «Alıcı kartında»): brand, country, the
@@ -109,7 +110,15 @@ final class CardPresenter
 
             $value = self::value($field, $values->get($field['id']));
             if ($value !== null) {
-                $rows[] = ['name' => $field['name'], 'value' => $value];
+                $row = ['name' => $field['name'], 'value' => $value];
+                // A dictionary material links to every product in it (TZ «Kataloq — yekun» §8).
+                if (in_array($field['slug'], MaterialCatalog::attributeSlugs(), true)) {
+                    $picked = collect($field['options'] ?? [])->firstWhere('id', $values->get($field['id'])?->first()?->attribute_option_id);
+                    if ($picked && $picked['slug'] !== 'diger' && MaterialCatalog::name($picked['slug']) !== null) {
+                        $row['material'] = route('catalog', ['material' => $picked['slug']]);
+                    }
+                }
+                $rows[] = $row;
             }
         }
 

@@ -960,9 +960,7 @@ $data = [
                     $kit('D11_4', [['Kipləşdirici', 'kiplesdirici'], ['Birləşdirici', 'birlesdirici']]),
                 ]),
                 'pencerealti' => $card('D11_5', $n('Pəncərə altlıqları', 'Подоконники', 'Window sills'), ['piece', 'lm', 'm2'], [
-                    $f('D11_5', 'material', $n('Material', 'Материал', 'Material'), 'dropdown', ['required' => true, 'filter' => true, 'options' => [...$opts([
-                        ['PVC', 'pvc'], ['Ağac', 'agac'], ['MDF', 'mdf'], ['Təbii daş', 'tebii-das'], ['Süni daş', 'suni-das'], ['Metal', 'metal'],
-                    ]), $other()]]),
+                    \App\Support\MaterialCatalog::field('pencere-altligi-materiali', ['required' => true, 'filter' => true]),
                     $length,
                     ['filter' => 'secondary'] + $depth + $hint('Dərinlik və qalınlıq olmadan metr qiyməti müqayisə edilmir.', 'Без глубины и толщины цену за метр не сравнить.', 'Per-metre prices compare only with depth and thickness.'),
                     $thickness,

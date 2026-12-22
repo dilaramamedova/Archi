@@ -17,6 +17,7 @@ use App\Services\Laminate\LaminateCatalog;
 use App\Services\Laminate\LaminateFilters;
 use App\Services\SearchService;
 use App\Support\CatalogNavigation;
+use App\Support\MaterialCatalog;
 use App\Support\VersionedCache;
 use Illuminate\Database\Eloquent\Relations\Pivot;
 use Illuminate\Http\Request;
@@ -38,6 +39,11 @@ class CatalogController extends Controller
         // array and returned a 500. Such a value cannot mean anything here, so
         // it is dropped and the page renders unfiltered.
         $this->dropArrayParams($request);
+
+        // TZ «Kataloq — yekun» §8: one material across classes (/catalog?material=akril-das).
+        if ($request->filled('material')) {
+            return $this->materialPage((string) $request->query('material'));
+        }
 
         $query = Product::visible()->approved()->with(['images', 'category']);
 
@@ -248,6 +254,25 @@ class CatalogController extends Controller
             ? SubCategory::active()->ordered()->where('category_id', $selectedGroup->id)->get()
             : collect();
 
+        // TZ «Kataloq — yekun» §6.1: a section page lists its groups, a group page its
+        // classes, as tiles above the products — even with no products yet, so a new
+        // section («Alətlər və avadanlıq») shows its structure instead of looking broken.
+        $tiles = match (true) {
+            (bool) $selectedClass => collect(),
+            (bool) $selectedGroup => $groupClasses->map(fn (SubCategory $c) => [
+                'href' => route('catalog', ['class' => $c->slug]),
+                'name' => $c->name,
+                'count' => (int) ($classCounts[$c->id] ?? 0),
+            ]),
+            (bool) $selectedSection => ($sections->firstWhere('id', $selectedSection->id)?->children ?? collect())
+                ->map(fn (Category $g) => [
+                    'href' => route('catalog', ['group' => $g->slug]),
+                    'name' => $g->name,
+                    'count' => (int) ($groupCounts[$g->id] ?? 0),
+                ]),
+            default => collect(),
+        };
+
         // The four blocks below are identical for every visitor and every filter
         // combination, but used to be recomputed on each request — two full
         // aggregate scans for the price slider and a COUNT per brand chip. They
@@ -299,6 +324,7 @@ class CatalogController extends Controller
             'selectedClass',
             'clusters',
             'groupClasses',
+            'tiles',
             'sectionCounts',
             'groupCounts',
             'classCounts',
@@ -415,9 +441,13 @@ class CatalogController extends Controller
             if (! $class) {
                 return null;
             }
-            $into = $class->card_settings['merged_into'] ?? null;
-            if (is_string($into) && SubCategory::active()->where('slug', $into)->exists()) {
-                return ['class' => $into];
+            // The admin's target (TZ «Kataloq — yekun» §5): a class or a group.
+            $target = $class->redirectTarget();
+            if ($target && $target['type'] === 'class' && SubCategory::active()->where('slug', $target['slug'])->exists()) {
+                return ['class' => $target['slug']];
+            }
+            if ($target && $target['type'] === 'group' && Category::active()->whereNotNull('parent_id')->where('slug', $target['slug'])->exists()) {
+                return ['group' => $target['slug']];
             }
 
             return $this->liveParent($class->category);
@@ -463,6 +493,44 @@ class CatalogController extends Controller
     }
 
     /**
+     * Every product in one dictionary material, grouped by class: an acrylic-stone
+     * worktop, basin and window sill on one page. Each block links to the class page
+     * filtered by that class's own material attribute.
+     */
+    private function materialPage(string $slug)
+    {
+        $name = MaterialCatalog::name($slug);
+        abort_if($name === null, 404);
+
+        $options = AttributeOption::query()->where('slug', $slug)
+            ->whereHas('attribute', fn ($q) => $q->whereIn('slug', MaterialCatalog::attributeSlugs()))
+            ->with('attribute:id,slug')->get();
+
+        $products = $options->isEmpty() ? collect() : Product::visible()->approved()
+            ->whereHas('attributeValues', fn ($q) => $q->whereIn('attribute_option_id', $options->pluck('id')))
+            ->with(['images', 'category', 'subCategory.category.parent', 'attributeValues' => fn ($q) => $q->whereIn('attribute_option_id', $options->pluck('id'))])
+            ->latest('id')->limit(240)->get();
+
+        $attributeOf = $options->mapWithKeys(fn (AttributeOption $o) => [$o->id => $o->attribute->slug]);
+        $blocks = $products->groupBy('sub_category_id')
+            ->map(function ($items) use ($slug, $attributeOf) {
+                $class = $items->first()->subCategory;
+                $attribute = $attributeOf[$items->first()->attributeValues->first()?->attribute_option_id] ?? null;
+
+                return [
+                    'class' => $class,
+                    'href' => route('catalog', array_filter(['class' => $class?->slug, 'attr' => $attribute ? [$attribute => $slug] : null])),
+                    'products' => $items->take(8),
+                    'count' => $items->count(),
+                ];
+            })
+            ->filter(fn (array $b) => $b['class']?->is_active)
+            ->sortByDesc('count')->values();
+
+        return view('pages.catalog-material', ['material' => $slug, 'materialName' => $name, 'blocks' => $blocks]);
+    }
+
+    /**
      * Strip array values from the query parameters that are read as scalars,
      * both here and in the catalog blade. `attr`, `attr_min` and `attr_max` are
      * excluded on purpose — those are arrays by contract.
@@ -470,7 +538,7 @@ class CatalogController extends Controller
     private function dropArrayParams(Request $request): void
     {
         $scalarKeys = [
-            'q', 'sort', 'page', 'category', 'section', 'group', 'class',
+            'q', 'sort', 'page', 'category', 'section', 'group', 'class', 'material',
             'brand', 'size', 'surface', 'min_price', 'max_price',
             'in_stock', 'free_delivery', 'on_sale', 'sale', 'featured',
             ...LaminateFilters::PARAMS,

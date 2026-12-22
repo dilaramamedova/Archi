@@ -13,6 +13,8 @@ return [
         'pricing.units.pallet' => $r('Palet', 'Паллета', 'Pallet'),
         'pricing.units.pair' => $r('Cüt', 'Пара', 'Pair'),
         'pricing.units.sheet' => $r('Vərəq', 'Лист', 'Sheet'),
+        'pricing.units.m3' => $r('m³', 'м³', 'm³'),
+        'pricing.units.ton' => $r('Ton', 'Тонна', 'Ton'),
     ],
 
     'product-card' => [
