@@ -239,6 +239,13 @@ class CatalogYekunTest extends TestCase
 
     public function test_the_new_specialties_are_offered_at_registration(): void
     {
+        // Another test class may have truncated the migration-seeded rows: run the step again
+        // (it is idempotent — that is part of what is checked).
+        $migration = require database_path('migrations/2026_12_22_120000_apply_katalog_yekun.php');
+        (fn () => $this->specialties())->call($migration);
+        (fn () => $this->specialties())->call($migration);
+        $this->assertSame(1, DB::table('specialist_specialties')->where('slug', 'kamin-ustasi')->count());
+
         foreach (['kamin-ustasi', 'qaz-ustasi', 'sauna-ustasi', 'gunes-paneli-qurasdiricisi', 'pilleken-ve-meheccer-ustasi'] as $slug) {
             $this->assertDatabaseHas('specialist_specialties', ['slug' => $slug, 'is_active' => true]);
         }

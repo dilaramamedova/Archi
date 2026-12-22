@@ -133,12 +133,20 @@ class SearchController extends Controller
             return collect();
         }
 
+        // A synonym can stand for a whole group / section («perforator» → every tool
+        // class); a class that names the query itself («Elektrik alətləri (drel,
+        // perforator…)») comes first.
+        $folded = SearchService::normalizeAzeri(mb_strtolower($searchTerm));
+
         return SubCategory::active()
             ->whereIn('id', $ids)
             ->with('category.parent')
             ->ordered()
+            ->take(30)
+            ->get()
+            ->sortBy(fn (SubCategory $c) => str_contains(SearchService::normalizeAzeri(mb_strtolower((string) $c->name)), $folded) ? 0 : 1)
             ->take(3)
-            ->get();
+            ->values();
     }
 
     public function autocomplete(Request $request): JsonResponse
